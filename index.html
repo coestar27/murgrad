@@ -148,6 +148,18 @@ textarea{width:100%;min-height:90px;border:3px solid var(--outline);border-radiu
 .celebrate .cel{width:160px;margin:4px auto 0}
 .celebrate .cel svg{width:100%;height:auto;display:block}
 input.name{font:inherit;font-size:18px;border:3px solid var(--outline);border-radius:12px;padding:6px 10px;width:70%;background:var(--card);color:var(--ink)}
+.order.weird{border-color:var(--violet,#5B4BC4)}
+.order.weird .who{color:#5B4BC4;font-weight:800}
+.tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.cdx{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.cdxe{background:var(--card);border:3px solid var(--outline);border-radius:18px;padding:8px;text-align:center;box-shadow:0 3px 0 var(--outline)}
+.cdxe .art{max-width:110px;margin:0 auto}
+.cdxe .k{font-size:11px;color:var(--muted)} .cdxe .nm{font-weight:900}
+.cdxe .hint{font-size:12px;margin-top:3px;line-height:1.3}
+.cdxe:not(.on){border-style:dashed;box-shadow:none}
+.sil svg{filter:brightness(0);opacity:.16}
+.lvrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px}
+.pz .hdr .pa{flex:0 0 auto} .pz .hdr > div:last-child{flex:1;min-width:0} .pz .hdr.two svg{width:44px}
 </style>
 </head>
 <body>
@@ -173,7 +185,7 @@ input.name{font:inherit;font-size:18px;border:3px solid var(--outline);border-ra
    1. КОНФИГУРАЦИЯ, КОНСТАНТЫ И ТАБЛИЦЫ ДАННЫХ
    Всё, что балансируется (цены, шансы, гены, тексты), — только здесь.
    ===================================================================== */
-const SAVE_VERSION = 2;      // версия формата общего сохранения (2: заказы, головоломки, обучение)
+const SAVE_VERSION = 3;      // версия формата общего сохранения (2: заказы, головоломки, обучение; 3: бродячие коты, генератор, странные заказы)
 const GENOME_VERSION = 1;    // версия формата генома (таблиц генов)
 const CODE_VERSION = 1;      // версия кода обмена котом
 const KEY_PREFIX = 'murgrad_';
@@ -191,6 +203,9 @@ const CONFIG = {
   previewMinWeight: 0.05,   // варианты генотипа реже 5% не расширяют диапазон прогноза
   previewSamples: 1500,     // выборка для оценки шанса редкого котёнка
   rewards: { stars:{ 1:15, 2:25, 3:40 }, improve:5, breedOrder:10 }, // монеты за заказы; improve — за каждую новую звезду при перепрохождении
+  rewardsMore: { weird:30, genBreed:12, genFeature:4, genPuzzle:20, discovery:10 }, // странный заказ недели (раз в неделю), генератор, открытия в Котопедии
+  ordersVisible: { puzzle:2, breed:2 }, // сколько заказов каждого типа открыто одновременно
+  strays: { hours:4, count:3 },          // бродячие коты: новая компания раз в N часов
   limits: { name:24, owner:24, note:140, catCode:4000, saveCode:500000, cats:2000 },
 };
 
@@ -313,7 +328,26 @@ const BREEDS = [
     hint:'Маленький, пушистый, длинношёрстный.', desc:'Если положить на противень, можно перепутать с булочкой.' },
   { id:'boatswain', name:'Портовый боцман', need:{ loud:'loud', agile:'agile', tail:'bob' }, grants:['command'],
     hint:'Громкий, ловкий, хвост коротким.', desc:'Командует чайками. Чайки не слушаются, но уважают.' },
+  { id:'watchman', name:'Ночной дозорный', need:{ color:'black', eyes:'amber', quiet:'quiet' }, grants:['see'],
+    hint:'Угольный, с янтарными глазами и тихий.', desc:'Видит в темноте всё. Особенно то, что плохо лежит.' },
+  { id:'acrobat', name:'Рыжий акробат', need:{ color:'orange', agile:'agile', tail:'long' }, grants:['jump2'],
+    hint:'Рыжий, ловкий, с длинным хвостом.', desc:'Делает сальто без всякой причины. Причина — зрители.' },
+  { id:'slipper', name:'Тёплый тапочек', need:{ paws:'mittens', fluffy:'fluffy', ears:'round' }, grants:['warm'],
+    hint:'Пушистый, в варежках и с круглыми ушами.', desc:'Если сунуть в него ногу — мурчит. Если не сунуть — обижается.' },
 ];
+/* Подсказки Котопедии для мутаций, пока они не открыты. */
+const MUT_HINTS = {
+  'color:lilac':'Мутация окраса, рецессивная. Скрещивай побольше — однажды кто-то родится цвета лаванды.',
+  'pattern:swirl':'Мутация узора, рецессивная. Ищи котёнка, похожего на выпечку.',
+  'ears:tufted':'Мутация ушей, доминантная: если появилась — видно сразу.',
+  'eyes:third':'Самая редкая мутация глаз, доминантная. Такой кот находит потайные ходы без всякого любопытства.',
+  'eyes:odd':'Мутация глаз, рецессивная: может прятаться несколько поколений.',
+  'mouth:moustache':'Мутация мордочки, рецессивная. Загляни к внукам.',
+  'paws:beans':'Мутация лап, доминантная. Посчитай пальчики у новорождённых.',
+  'tail:spring':'Мутация хвоста, рецессивная. Даёт двойной прыжок.',
+  'fur:rex':'Мутация шерсти, рецессивная. Два тайных носителя — и кудри обеспечены.',
+  'fluffy:toasty':'Мутация пушистости, рецессивная. С таким котом тесто поднимается само.',
+};
 ACTIONS.read = { name:'Читать' }; ACTIONS.command = { name:'Командовать' };
 
 /* Редкость: считается только по фенотипу (видимым признакам). */
@@ -356,11 +390,17 @@ const TEXTS = {
   saveNewer: 'Это сохранение из более новой версии игры. Обнови страницу (возможно, браузер показывает старую копию).',
 };
 
-/* Уровни-головоломки. Легенда карты: # полка, . пол, S старт, B цель (книга), G спящий сторож,
-   c свеча (пушистый тушит), h потайной ход (выглядит как полка, любопытный находит).
-   Сторож просыпается, если наступить рядом с ним (не тихому коту), и мягко относит кота ко входу — без поражений.
-   Громкий (мяу) или ловкий (столкнуть книгу) отвлекают сторожа: он уходит пить чай.
-   par — сколько ходов нужно на 3 и 2 звезды; 1 звезда — за любое прохождение. */
+/* Уровни-головоломки. Общая легенда: # стена (полка, кнехт, прилавок), . пол, S старт (T — старт второго кота в парных уровнях),
+   c свеча (пушистый тушит, ловкий перепрыгивает), h потайной ход (любопытный находит).
+   Библиотека: B цель (книга), G спящий сторож — просыпается, если наступить рядом (не тихому коту), и мягко относит кота ко входу.
+     Громкий (мяу) или ловкий (столкнуть книгу) отвлекают сторожа: он уходит пить чай.
+   Порт: ~ вода, x ящик (ловкий перепрыгивает), r крыса. Поймать всех крыс. Не тихий кот пугает соседнюю крысу — она отбегает
+     (прямо от кота, иначе вбок); крыса в тупике никуда не денется. Громкий «МЯУ» гонит крыс на одной линии до препятствия.
+   Пекарня: d миска с тестом (толкается), = тёплое место у печки. Тесто поднимается на тёплом месте, под пухом пушистого
+     или рядом с тёплым котом. Цель — поднять всё тесто.
+   rule — правило странного заказа: hush (сторож просыпается от тишины), slide (скользкий причал), sticky (липкое тесто).
+   pair — уровень для пары котов. par — сколько ходов нужно на 3 и 2 звезды; 1 звезда — за любое прохождение.
+   Проходимость любым котом проверяет отладка («Запустить проверки»). */
 const LEVELS = {
   library1: { building:'library', name:'Книга на верхней полке',
     map:['#..B....#', '#.#.###.#', '#.#.G##.#', '#.h.###.#', '#c#.###.#', '#.#.###.#', '#..S....#'],
@@ -368,16 +408,154 @@ const LEVELS = {
     hints:['Сторож спит чутко, а короткий путь идёт прямо мимо него. Может, его и не надо будить? Или наоборот — разбудить заранее?',
            'Тихий кот прокрадётся мимо сторожа. Громкий или ловкий может отвлечь его шумом. Пушистый погасит свечу, любопытный найдёт потайной ход.'],
     intro:'Сова Петровна уронила любимую книгу на верхнюю полку. Сторож спит чутко.' },
+  library2: { building:'library', name:'Свечной коридор',
+    map:['#########', '#B.c.c.S#', '#.#####.#', '#.h...#.#', '#.#.#.#.#', '#...#...#', '#########'],
+    par:{ 3:8, 2:15 },
+    hints:['Короткая дорога к книге — прямо по коридору, но там горят свечи. А в обход — очень далеко.',
+           'Пушистый погасит свечи, ловкий перепрыгнет их. Любопытный срежет обход через потайной ход.'],
+    intro:'В читальном зале зажгли свечи «для атмосферы». Атмосфера есть, прохода нет.' },
+  library3: { building:'library', name:'Сторож у двери',
+    map:['#########', '#.......#', '#.#####.#', '#.#.B...#', '#.#G.##.#', '#.##.##h#', '#...S...#', '#########'],
+    par:{ 3:4, 2:10 },
+    hints:['Книга совсем рядом, но дверь — прямо возле сторожа. Обход вокруг всего зала очень длинный.',
+           'Тихий проскользнёт мимо, громкий или ловкий спровадит сторожа на чай. Любопытный найдёт потайной ход справа.'],
+    intro:'Сторож задремал прямо у двери в редкий фонд. Котам туда очень надо — там пахнет старой бумагой.' },
+  library4: { building:'library', pair:true, name:'Вдвоём в читальном зале',
+    map:['#########', '#B.c..T.#', '#.##G##.#', '#.#####.#', '#.......#', '#######S#', '#########'],
+    par:{ 3:7, 2:9 },
+    hints:['Второй кот стоит у короткой дороги, но там и сторож, и свеча. Первый кот далеко — зато он может помочь издалека.',
+           'Пусть первый кот мяукнет или столкнёт книгу — сторож уйдёт. А второй, пушистый или ловкий, справится со свечой. Решай, кого куда поставить!'],
+    intro:'Сова Петровна просит двоих: один отвлекает, другой несёт. Классика библиотечного дела.' },
+  port1: { building:'port', name:'Крысы на причале',
+    map:['~~~~~~~~~', '~.~.~r~.~', '~.~.~.~.~', '~.......~', '~..r....~', '~...S...~', '~~~~~~~~~'],
+    par:{ 3:7, 2:9 },
+    hints:['Испуганная крыса отбегает от кота. Но в конце узких мостков ей бежать некуда.',
+           'Тихий кот подкрадётся вплотную — крысы его не заметят. Ловкий перепрыгнет воду между мостками.'],
+    intro:'Капитан Чайкин: «Крысы утащили сухари! Двое ещё на причале. Ловите, пока не уплыли!»' },
+  port2: { building:'port', name:'Загнать в угол',
+    map:['~~~~~~~~~', '~.~.~.~.~', '~.~.~.~.~', '~..r....~', '~.....r.~', '~...S...~', '~~~~~~~~~'],
+    par:{ 3:7, 2:11 },
+    hints:['Крыса бежит прямо от тебя. Подходи так, чтобы ей осталось бежать только в узкий тупик.',
+           'Тихий кот ловит без погони. Громкий «МЯУ» сразу загоняет крысу на линии в конец мостков.'],
+    intro:'Крысы бегают по пирсу и хихикают. Капитан Чайкин считает это неуважением к флоту.' },
+  port3: { building:'port', name:'Ящики и сухари',
+    map:['~~~~~~~~~', '~.~.r.~.~', '~.xx.xx.~', '~.......~', '~x.x.x.x~', '~r.~S~.r~', '~~~~~~~~~'],
+    par:{ 3:12, 2:21 },
+    hints:['Три крысы в разных углах, а между ними ящики. Дорога в обход длинная.',
+           'Ловкий кот перепрыгивает ящики и воду — так путь между крысами становится вдвое короче.'],
+    intro:'Груз печенья прибыл. Крысы прибыли раньше.' },
+  port4: { building:'port', pair:true, name:'Облава вдвоём',
+    map:['~~~~~~~~~', '~.~r~.~.~', '~.~.~r~.~', '~.......~', '~.x.~.x.~', '~S.....T~', '~~~~~~~~~'],
+    par:{ 3:7, 2:10 },
+    hints:['Два кота с разных сторон причала. Крыса, убегая от одного, может прибежать прямо ко второму.',
+           'Ловкий кот перепрыгивает воду и ящики, тихий ловит без погони. Поставь их так, чтобы каждому досталась ближняя крыса.'],
+    intro:'Капитан Чайкин объявил облаву. Чайки обещали помочь, но только морально.' },
+  bakery1: { building:'bakery', name:'Тесто не поднимается',
+    map:['#########', '#=.....=#', '#..d.d..#', '#.......#', '#...S...#', '#########'],
+    par:{ 3:4, 2:12 },
+    hints:['Тесто подходит в тепле. Тёплые места — у печки, в углах.',
+           'Миски можно толкать к печке. А пушистый кот просто садится на тесто — и оно поднимается от уюта.'],
+    intro:'Пекарь Пышкин: «Печка горит, а тесто сидит, как приклеенное. Нужен кто-то тёплый и мягкий!»' },
+  bakery2: { building:'bakery', name:'Две печки',
+    map:['#########', '#.=.#.=.#', '#...#...#', '#.d...d.#', '#.......#', '#...S...#', '#########'],
+    par:{ 3:7, 2:10 },
+    hints:['Каждой миске — своя печка. Толкай миску снизу вверх, чтобы она встала на тёплое место.',
+           'Пушистому не нужно толкать: укрыть пухом быстрее, чем таскать миски.'],
+    intro:'Пекарь Пышкин поставил вторую печку. Теперь тепла в два раза больше, а путаницы — в три.' },
+  bakery3: { building:'bakery', name:'Кладовая',
+    map:['#########', '#=..#...#', '#...h.d.#', '#.d.#...#', '#...#..=#', '#......S#', '#########'],
+    par:{ 3:12, 2:18 },
+    hints:['Пекарня разделена стеной. Обойти её можно только снизу.',
+           'Любопытный найдёт дверь кладовой и срежет путь. Пушистому не придётся толкать миски вовсе.'],
+    intro:'Мука в кладовой, тесто в зале, Пекарь Пышкин — в отчаянии.' },
+  bakery4: { building:'bakery', pair:true, name:'Пекарня на двоих',
+    map:['#########', '#=..#..=#', '#...#...#', '#.d.#.d.#', '#...#...#', '#S.....T#', '#########'],
+    par:{ 3:10, 2:12 },
+    hints:['Два зала, две миски, два кота. Каждый работает в своём зале.',
+           'Пушистый кот поднимет тесто за один ход. Если пушистый только один — подумай, кому какой зал достанется.'],
+    intro:'Большой заказ: сто булочек к празднику. Пекарь Пышкин просит двух котов сразу.' },
+  // ---- Странные заказы недели: одно правило переворачивает знакомую механику ----
+  weird_library: { building:'library', rule:'hush', name:'Подозрительная тишина',
+    map:['#..B....#', '#.#.###.#', '#.#.G##.#', '#.h.###.#', '#c#.###.#', '#.#.###.#', '#..S....#'],
+    par:{ 3:6, 2:11 },
+    hints:['На этой неделе сторожу снится, что он сторожит. От обычных шагов он только крепче спит — а вот тишина его будит!',
+           'Обычный кот спокойно топает мимо сторожа. Тихому придётся идти в обход или нарочно шуметь.'],
+    intro:'Странный заказ: сторож просыпается не от шума, а от подозрительной тишины.' },
+  weird_port: { building:'port', rule:'slide', name:'Скользкий причал',
+    map:['~~~~~~~~~', '~r...#..~', '~...x...~', '~.#...r.~', '~.....x.~', '~#..S..r~', '~~~~~~~~~'],
+    par:{ 3:7, 2:10 },
+    hints:['Причал намазали рыбьим жиром: кот едет, пока во что-нибудь не упрётся. Крысы от смеха даже не убегают.',
+           'Ищи «упоры»: ящики и кнехты останавливают кота. Иногда, чтобы попасть в нужное место, надо сначала уехать в другое.'],
+    intro:'Странный заказ: причал скользкий. Остановиться можно только об ящик, кнехт или крысу.' },
+  weird_bakery: { building:'bakery', rule:'sticky', name:'Липкое тесто',
+    map:['#########', '#.......#', '#.=...=.#', '#..d.d..#', '#.......#', '#...S...#', '#########'],
+    par:{ 3:10, 2:16 },
+    hints:['Тесто такое липкое, что толкать его нельзя. Зато если отойти от миски, она поедет следом за котом.',
+           'Встань рядом с миской и отходи в ту сторону, куда её нужно утащить. Пушистому тянуть не нужно.'],
+    intro:'Странный заказ: тесто прилипает к лапам. Миски не толкаются — только тянутся.' },
 };
-/* Заказы. type: puzzle — головоломка (проходима всегда), breed — цель разведения без срока.
-   Выполнивший заказ-головоломку кот переезжает работать в здание. */
+/* Странные заказы недели ходят по кругу: каждую неделю — следующий. */
+const WEIRD = ['weird_library', 'weird_port', 'weird_bakery'];
+
+/* Здания с заказами. Цель и подсказки по чертам для экрана головоломки. */
+const BUILDINGS = { library:'Библиотека', port:'Порт', bakery:'Пекарня' };
+const BUILDING_INFO = {
+  library:{ goal:'Доберись до книги.', win:'Книга добыта!', job:'в библиотеке',
+    traits:{ sneak:'Тихий: крадётся мимо сторожа', read:'Шептун: крадётся и видит потайные ходы', jump:'Ловкий: перепрыгивает свечу', jump2:'Пружинка: перепрыгивает свечу',
+      knock:'Ловкий: может столкнуть книгу и отвлечь сторожа', command:'Боцман: командует шумом', smother:'Пушистый: гасит свечу', warm:'Тёплый: гасит свечу',
+      search:'Любопытный: находит потайной ход', see:'Видит невидимое: находит потайной ход', meow:'Громкий: может разбудить сторожа заранее' } },
+  port:{ goal:'Поймай всех крыс: наступи на крысу. Испуганная крыса отбегает — загоняй её в тупик.', win:'Все крысы пойманы!', job:'в порту',
+    traits:{ sneak:'Тихий: подкрадывается — крысы не убегают', read:'Шептун: подкрадывается бесшумно', jump:'Ловкий: перепрыгивает ящики и воду', jump2:'Пружинка: перепрыгивает ящики и воду',
+      meow:'Громкий: «МЯУ» гонит крыс на одной линии до препятствия', command:'Боцман: командует — крысы бегут по линии', search:'Любопытный: находит спрятанные сходни', see:'Видит невидимое: находит сходни' } },
+  bakery:{ goal:'Подними всё тесто: дотолкай миски до тёплых клеток у печки.', win:'Тесто подошло!', job:'в пекарне',
+    traits:{ smother:'Пушистый: укрывает тесто пухом — оно поднимается', warm:'Тёплый: греет всё тесто вокруг за один ход', jump:'Ловкий: перепрыгивает миски',
+      jump2:'Пружинка: перепрыгивает миски', search:'Любопытный: находит дверь кладовой', see:'Видит невидимое: находит дверь кладовой', read:'Шептун: находит дверь кладовой' } },
+};
+/* Жители, которые делают заказы (b — здание). Генератор берёт их отсюда. */
+const RESIDENTS = [
+  { name:'Сова Петровна', b:'library' }, { name:'Бабушка Ёжикова', b:'library' },
+  { name:'Капитан Чайкин', b:'port' }, { name:'Почтальон Барсуков', b:'port' },
+  { name:'Пекарь Пышкин', b:'bakery' }, { name:'Кондитерша Зефирова', b:'bakery' },
+];
+/* Заказы. type: puzzle — головоломка (проходима всегда), breed — цель разведения без срока (need — видимые признаки).
+   Одновременно открыто CONFIG.ordersVisible заказов каждого типа — по порядку этого списка.
+   Выполнивший заказ-головоломку кот переезжает работать в здание. Когда ручные заказы кончаются, их место занимает генератор. */
 const ORDERS = [
   { id:'breed_quiet', type:'breed', need:{ quiet:'quiet' }, from:'Сова Петровна', building:'Библиотека',
     text:'Мне бы тихого котика. Говорят, в роду у {A} и {B} были тихони…' },
   { id:'library1', type:'puzzle', level:'library1', from:'Сова Петровна', building:'Библиотека',
     text:'Достаньте книгу с верхней полки. Только тихо — сторож спит!' },
+  { id:'port1', type:'puzzle', level:'port1', from:'Капитан Чайкин', building:'Порт', text:'Крысы утащили сухари! Поймайте разбойниц на причале.' },
+  { id:'breed_fluffy', type:'breed', need:{ fluffy:'fluffy' }, from:'Пекарь Пышкин', building:'Пекарня', text:'Ищу пушистого помощника. Тесто любит мягких.' },
+  { id:'bakery1', type:'puzzle', level:'bakery1', from:'Пекарь Пышкин', building:'Пекарня', text:'Тесто сидит и не поднимается. Нужен кто-то тёплый!' },
+  { id:'breed_orange_tail', type:'breed', need:{ color:'orange', tail:'long' }, from:'Капитан Чайкин', building:'Порт', text:'На корабль нужен рыжий кот с длинным хвостом. Для солидности.' },
+  { id:'library2', type:'puzzle', level:'library2', from:'Сова Петровна', building:'Библиотека', text:'В читальном зале горят свечи. Книгу бы достать…' },
+  { id:'breed_curious_blue', type:'breed', need:{ curious:'curious', eyes:'blue' }, from:'Бабушка Ёжикова', building:'Библиотека', text:'Хочу любопытного котика с голубыми глазами — чтобы читал со мной детективы.' },
+  { id:'port2', type:'puzzle', level:'port2', from:'Капитан Чайкин', building:'Порт', text:'Крысы бегают по пирсу и хихикают. Загоните их в угол!' },
+  { id:'breed_loud_socks', type:'breed', need:{ loud:'loud', paws:'socks' }, from:'Почтальон Барсуков', building:'Порт', text:'Нужен громкий кот в носочках — будить адресатов.' },
+  { id:'bakery2', type:'puzzle', level:'bakery2', from:'Пекарь Пышкин', building:'Пекарня', text:'У меня теперь две печки. И две миски. И ни одной идеи.' },
+  { id:'breed_cream', type:'breed', need:{ color:'cream' }, from:'Кондитерша Зефирова', building:'Пекарня', text:'Мечтаю о кремовом котике. В тон безе!' },
+  { id:'library3', type:'puzzle', level:'library3', from:'Сова Петровна', building:'Библиотека', text:'Сторож уснул прямо у двери в редкий фонд. Проберётесь?' },
+  { id:'breed_agile_bob', type:'breed', need:{ agile:'agile', tail:'bob' }, from:'Капитан Чайкин', building:'Порт', text:'Юнга нужен: ловкий и с коротким хвостом, чтобы не цеплялся за канаты.' },
+  { id:'port3', type:'puzzle', level:'port3', from:'Капитан Чайкин', building:'Порт', text:'Прибыл груз печенья. Крысы прибыли раньше.' },
+  { id:'breed_tortie', type:'breed', need:{ color:'tortie' }, from:'Бабушка Ёжикова', building:'Библиотека', text:'Черепаховую кошечку бы! Говорят, нужен угольный папа и рыжая мама. Или наоборот.' },
+  { id:'bakery3', type:'puzzle', level:'bakery3', from:'Пекарь Пышкин', building:'Пекарня', text:'Мука в кладовой, тесто в зале, я в отчаянии.' },
+  { id:'breed_ears_quiet', type:'breed', need:{ ears:'long', quiet:'quiet' }, from:'Сова Петровна', building:'Библиотека', text:'Тихий котик с длинными ушами — чтобы слышал, о чём шепчут книги.' },
+  { id:'library4', type:'puzzle', level:'library4', from:'Сова Петровна', building:'Библиотека', text:'Нужны двое: один отвлекает сторожа, другой несёт книгу.' },
+  { id:'breed_small_mittens', type:'breed', need:{ size:'small', paws:'mittens' }, from:'Кондитерша Зефирова', building:'Пекарня', text:'Маленький котик в варежках! Будет лепить пельмени. Ну, или спать на них.' },
+  { id:'port4', type:'puzzle', level:'port4', from:'Капитан Чайкин', building:'Порт', text:'Облава! Нужны два кота с разных сторон причала.' },
+  { id:'breed_patches_green', type:'breed', need:{ pattern:'patches', eyes:'green' }, from:'Почтальон Барсуков', building:'Порт', text:'Трёхцветного с зелёными глазами — на счастье. Посылки теряются реже.' },
+  { id:'bakery4', type:'puzzle', level:'bakery4', from:'Пекарь Пышкин', building:'Пекарня', text:'Сто булочек к празднику! Нужны два кота сразу.' },
+  { id:'breed_big_fur', type:'breed', need:{ size:'big', fur:'long' }, from:'Пекарь Пышкин', building:'Пекарня', text:'Большой длинношёрстный кот — греть пекарню зимой. Как шуба, только мурчит.' },
+  { id:'breed_whisperer', type:'breed', need:{ quiet:'quiet', curious:'curious', ears:'long' }, from:'Сова Петровна', building:'Библиотека', text:'Мечта всей жизни — настоящий Библиотечный шептун.' },
+  { id:'breed_bun', type:'breed', need:{ fluffy:'fluffy', size:'small', fur:'long' }, from:'Кондитерша Зефирова', building:'Пекарня', text:'Пекарская плюшка! Маленькая, пушистая, длинношёрстная. Я уже купила противень.' },
+  { id:'breed_boatswain', type:'breed', need:{ loud:'loud', agile:'agile', tail:'bob' }, from:'Капитан Чайкин', building:'Порт', text:'Флоту нужен Портовый боцман: громкий, ловкий, хвост коротким.' },
 ];
-const BUILDINGS = { library:'Библиотека' };
+/* Тексты генератора заказов: {need} — список признаков, {level} — название поля. */
+const GEN_TEXTS = {
+  breed:['Хочу котика, чтобы был: {need}.', 'Мечтаю о коте: {need}. Без спешки!', 'Нужен помощник: {need}. Буду ждать сколько надо.', 'Ищу кота: {need}. Обещаю вкусняшки.'],
+  puzzle:['Пусть придёт кот: {need} — и пройдёт «{level}».', 'Нужен кот ({need}) для задания «{level}».'],
+};
 
 /* Обучение действием (первые 10 минут): шаги и подсказки-«совы». */
 const TUTORIAL = {
@@ -557,7 +735,7 @@ function newState(){
   return { saveVersion: SAVE_VERSION, genomeVersion: GENOME_VERSION, created: Date.now(), updated: Date.now(),
     coins: CONFIG.startCoins, day: 1, playerName: '', cats: {}, notebook: {}, codex: { genes:{}, breeds:{} },
     settings: { music:.5, sfx:.7, muted:false, useHypo:false }, flags: { tutorial:0, expert:0 }, lastSeen: Date.now(), lastBackupReminder: 0,
-    puzzles: {}, orders: {} };
+    puzzles: {}, orders: {}, strays: { at:0, list:[] }, gen: { n:0, list:[] }, weekly: { w:0, done:0 } };
 }
 function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 function randSeed(){ return (Math.random() * 4294967296) >>> 0; }
@@ -699,6 +877,16 @@ function validateCatRecord(c){
   if (!Array.isArray(c.tags) || c.tags.length > 20 || !c.tags.every(t => typeof t === 'string' && t.length <= 20)) return 'плохие теги';
   return null;
 }
+/** Проверка заказа из генератора: только известные гены, варианты, поля и жители. */
+function validateGenOrder(o){
+  if (!isObj(o) || typeof o.id !== 'string' || !/^gen_\d{1,7}$/.test(o.id)) return 'id';
+  if (o.type !== 'breed' && o.type !== 'puzzle') return 'тип';
+  if (!isObj(o.need) || !Object.keys(o.need).length || Object.keys(o.need).length > 4) return 'признаки';
+  for (const [g, v] of Object.entries(o.need)) if (!GENES[g] || !Genetics.phenoIds(g).includes(v)) return 'признак';
+  if (o.type === 'puzzle' && (!LEVELS[o.level] || LEVELS[o.level].pair || LEVELS[o.level].rule)) return 'поле';
+  if (!isInt(o.who, 0, RESIDENTS.length - 1) || !isInt(o.reward, 0, 1000)) return 'числа';
+  return null;
+}
 function validateSave(s){
   const errs = [];
   if (!isObj(s)) return ['сохранение — не объект'];
@@ -715,7 +903,10 @@ function validateSave(s){
   else for (const k of ['music', 'sfx']) if (!isNum(s.settings[k], 0, 1)) errs.push('громкость');
   if (typeof s.playerName !== 'string' || s.playerName.length > CONFIG.limits.owner) errs.push('имя игрока');
   if (!isObj(s.puzzles) || !Object.entries(s.puzzles).every(([k, v]) => LEVELS[k] && isObj(v) && isInt(v.stars, 0, 3))) errs.push('головоломки');
-  if (!isObj(s.orders) || !Object.entries(s.orders).every(([k, v]) => ORDERS.some(o => o.id === k) && isObj(v) && isNum(v.at, 0, 1e14))) errs.push('заказы');
+  if (!isObj(s.orders) || !Object.entries(s.orders).every(([k, v]) => (ORDERS.some(o => o.id === k) || /^gen_\d{1,7}$/.test(k)) && isObj(v) && isNum(v.at, 0, 1e14))) errs.push('заказы');
+  if (!isObj(s.strays) || !isNum(s.strays.at, 0, 1e14) || !Array.isArray(s.strays.list) || s.strays.list.length > 6 || s.strays.list.some(c => validateCatRecord(c))) errs.push('бродячие коты');
+  if (!isObj(s.gen) || !isInt(s.gen.n, 0, 1e7) || !Array.isArray(s.gen.list) || s.gen.list.length > 10 || s.gen.list.some(o => validateGenOrder(o))) errs.push('генератор заказов');
+  if (!isObj(s.weekly) || !isInt(s.weekly.w, 0, 1e7) || !isInt(s.weekly.done, 0, 1)) errs.push('заказ недели');
   if (isObj(s.flags) && (!isInt(s.flags.tutorial, 0, 99) || !isInt(s.flags.expert || 0, 0, 1e6))) errs.push('флаги');
   return errs;
 }
@@ -731,6 +922,8 @@ const SAVE_MIGRATIONS = {
     n.saveVersion = 0; n.genomeVersion = isInt(s.genomeVersion, 1, 99) ? s.genomeVersion : 1; return n; },
 };
 SAVE_MIGRATIONS[1] = s => { s.puzzles = {}; s.orders = {}; if (!isObj(s.flags)) s.flags = {}; s.flags.tutorial = 0; s.flags.expert = 0; return s; };
+// v2 → v3 (этап 4): бродячие коты, генератор заказов, странный заказ недели. Старые коты, звёзды и заказы не трогаем.
+SAVE_MIGRATIONS[2] = s => { s.strays = { at:0, list:[] }; s.gen = { n:0, list:[] }; s.weekly = { w:0, done:0 }; return s; };
 const GENOME_MIGRATIONS = {
   // пример на будущее: 1: g => ({ ...g, whiskers:['plain','plain'] }),
 };
@@ -1035,69 +1228,182 @@ const Pedigree = {
 /* =====================================================================
    7. ГОЛОВОЛОМКИ И ЗАКАЗЫ — этапы 2 и 4
    ===================================================================== */
+/* Единый движок головоломок: библиотека (книга, сторож, свечи), порт (крысы), пекарня (тесто).
+   Пара котов: у каждого свои черты, переключение бесплатно. Поражений нет.
+   rule — правило «странного заказа»: hush (сторож просыпается от тишины), slide (скользкий причал), sticky (липкое тесто). */
 const Puzzle = {
-  parse(L){ const t = L.map.map(r => r.split('')); let s = null, g = null;
-    t.forEach((r, y) => r.forEach((c, x) => { if (c === 'S'){ s = [x, y]; r[x] = '.'; } if (c === 'G'){ g = [x, y]; r[x] = '.'; } }));
-    return { tiles: t, start: s, guard: g, w: t[0].length, h: t.length }; },
-  init(L, acts){ const P = this.parse(L);
-    return { L, P, acts: new Set(acts), x: P.start[0], y: P.start[1], moves: 0, guard: P.guard ? P.guard.slice() : [-9, -9], away: !P.guard, open: [], won: false, log: [] }; },
+  parse(L){ const t = L.map.map(r => r.split('')), starts = [], rats = [], dough = []; let g = null;
+    t.forEach((r, y) => r.forEach((c, x) => {
+      if (c === 'S' || c === 'T'){ starts[c === 'S' ? 0 : 1] = [x, y]; r[x] = '.'; }
+      else if (c === 'G'){ g = [x, y]; r[x] = '.'; }
+      else if (c === 'r'){ rats.push([x, y]); r[x] = '.'; }
+      else if (c === 'd'){ dough.push([x, y, 0]); r[x] = '.'; } }));
+    return { tiles: t, starts, guard: g, rats, dough, w: t[0].length, h: t.length }; },
+  /** acts — черты одного кота (массив) или пары ([[…], […]]). */
+  init(L, acts){ const P = this.parse(L), list = Array.isArray(acts[0]) ? acts : [acts];
+    const cats = P.starts.map((s, i) => ({ x: s[0], y: s[1], acts: new Set(list[Math.min(i, list.length - 1)] || []) }));
+    return { L, P, rule: L.rule || '', cats, a: 0, moves: 0, guard: P.guard ? P.guard.slice() : [-9, -9], away: !P.guard, open: [],
+      rats: P.rats.map(r => r.slice()), dough: P.dough.map(d => d.slice()), won: false, log: [] }; },
+  cur(st){ return st.cats[st.a]; },
   tile(st, x, y){ if (x < 0 || y < 0 || x >= st.P.w || y >= st.P.h) return '#';
     if (st.open.includes(x + ',' + y)) return '.'; if (!st.away && st.guard[0] === x && st.guard[1] === y) return 'G'; return st.P.tiles[y][x]; },
-  walk(c){ return c === '.' || c === 'B'; },
+  walk(c){ return c === '.' || c === 'B' || c === '='; },
+  ratAt(st, x, y){ return st.rats.findIndex(r => r[0] === x && r[1] === y); },
+  doughAt(st, x, y){ return st.dough.findIndex(d => d[0] === x && d[1] === y); },
+  catAt(st, x, y, skip){ return st.cats.findIndex((c, i) => i !== skip && c.x === x && c.y === y); },
+  /** Клетка свободна для крысы или теста. */
+  free(st, x, y){ return this.walk(this.tile(st, x, y)) && this.ratAt(st, x, y) < 0 && this.doughAt(st, x, y) < 0 && this.catAt(st, x, y, -1) < 0; },
   nearGuard(st, x, y){ return !st.away && Math.abs(st.guard[0] - x) + Math.abs(st.guard[1] - y) === 1; },
-  /** Доступные действия: ход на соседнюю клетку и действия черт. Цель указана клеткой (x,y), если она есть. */
-  options(st){ const out = [], D = [[0, -1], [1, 0], [0, 1], [-1, 0]], has = a => st.acts.has(a);
-    for (const [dx, dy] of D){ const x = st.x + dx, y = st.y + dy, c = this.tile(st, x, y);
-      if (this.walk(c)) out.push({ t:'move', x, y });
-      if ((c === 'c' || c === 'G') && (has('jump') || has('jump2'))){ const x2 = x + dx, y2 = y + dy; if (this.walk(this.tile(st, x2, y2))) out.push({ t:'jump', x:x2, y:y2 }); }
+  sneaky(c){ return c.acts.has('sneak') || c.acts.has('read'); },
+  /** Доступные действия активного кота. Цель указана клеткой (x,y), если она есть. */
+  options(st){ const out = [], C = this.cur(st), has = a => C.acts.has(a), D = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+    for (const [dx, dy] of D){ const x = C.x + dx, y = C.y + dy, c = this.tile(st, x, y), di = this.doughAt(st, x, y);
+      if (this.catAt(st, x, y, st.a) >= 0) continue;
+      if (di >= 0){ if (st.rule !== 'sticky' && this.free(st, x + dx, y + dy)) out.push({ t:'push', x, y, dx, dy }); }
+      else if (this.walk(c)) out.push({ t:'move', x, y, dx, dy });
+      if ((has('jump') || has('jump2')) && ('cGx~'.includes(c) || di >= 0)){ const x2 = x + dx, y2 = y + dy;
+        if (this.walk(this.tile(st, x2, y2)) && this.doughAt(st, x2, y2) < 0 && this.catAt(st, x2, y2, st.a) < 0) out.push({ t:'jump', x:x2, y:y2, dx, dy }); }
       if (c === 'c' && (has('smother') || has('warm'))) out.push({ t:'smother', x, y });
-      if (c === 'h' && (has('search') || has('see'))) out.push({ t:'search', x, y });
+      if (di >= 0 && !st.dough[di][2] && has('smother')) out.push({ t:'fluff', x, y });
+      if (c === 'h' && (has('search') || has('see') || has('read'))) out.push({ t:'search', x, y });
     }
+    if (has('warm') && D.some(([dx, dy]) => { const i = this.doughAt(st, C.x + dx, C.y + dy); return i >= 0 && !st.dough[i][2]; })) out.push({ t:'warm' });
     if (!st.away){ if (has('meow')) out.push({ t:'meow' }); else if (has('knock') || has('command')) out.push({ t:'knock' }); }
+    if (st.rats.length && (has('meow') || has('command'))) out.push({ t:'scare' });
+    if (st.cats.length > 1) out.push({ t:'switch' });
     return out; },
-  /** Применить действие. Поражений нет: разбуженный сторож мягко относит кота ко входу и снова засыпает. */
-  apply(st, o){ st.moves++; st.log.push(o); let ev = o.t;
-    if (o.t === 'move' || o.t === 'jump'){ st.x = o.x; st.y = o.y;
-      if (this.nearGuard(st, st.x, st.y) && !st.acts.has('sneak')){ st.x = st.P.start[0]; st.y = st.P.start[1]; ev = 'woke'; }
-      else if (this.tile(st, st.x, st.y) === 'B'){ st.won = true; ev = 'win'; } }
+  /** Испуганные крысы (кот рядом и не тихий) отбегают на клетку: прямо от кота, иначе вбок. */
+  flee(st, C){ for (const r of st.rats){ const dx = r[0] - C.x, dy = r[1] - C.y; if (Math.abs(dx) + Math.abs(dy) !== 1) continue;
+      for (const [ex, ey] of [[dx, dy], [dy, dx], [-dy, -dx]]) if (this.free(st, r[0] + ex, r[1] + ey)){ r[0] += ex; r[1] += ey; break; } } },
+  /** «МЯУ» в порту: крысы на одной линии с котом убегают от него до первого препятствия. */
+  scare(st, C){ for (const r of st.rats){ if (r[0] !== C.x && r[1] !== C.y) continue;
+      const ex = Math.sign(r[0] - C.x), ey = Math.sign(r[1] - C.y); while (this.free(st, r[0] + ex, r[1] + ey)){ r[0] += ex; r[1] += ey; } } },
+  /** Применить действие. Поражений нет: разбуженный сторож мягко относит кота ко входу. */
+  apply(st, o){ st.log.push(o); if (o.t === 'switch'){ st.a = 1 - st.a; return 'switch'; }
+    st.moves++; let ev = o.t; const C = this.cur(st);
+    if (o.t === 'move' || o.t === 'jump' || o.t === 'push'){ const ox = C.x, oy = C.y;
+      if (o.t === 'push'){ const d = st.dough[this.doughAt(st, o.x, o.y)]; d[0] += o.dx; d[1] += o.dy; if (this.tile(st, d[0], d[1]) === '=') d[2] = 1; }
+      C.x = o.x; C.y = o.y;
+      if (st.rule === 'slide' && o.t === 'move') while (this.ratAt(st, C.x, C.y) < 0){ const nx = C.x + o.dx, ny = C.y + o.dy;
+        if (!this.walk(this.tile(st, nx, ny)) || this.doughAt(st, nx, ny) >= 0 || this.catAt(st, nx, ny, st.a) >= 0) break; C.x = nx; C.y = ny; }
+      if (st.rule === 'sticky' && o.t === 'move'){ const di = this.doughAt(st, ox - o.dx, oy - o.dy);
+        if (di >= 0){ const d = st.dough[di]; d[0] = ox; d[1] = oy; if (this.tile(st, ox, oy) === '=') d[2] = 1; ev = 'pull'; } }
+      const ri = this.ratAt(st, C.x, C.y); if (ri >= 0){ st.rats.splice(ri, 1); ev = 'catch'; }
+      const sn = this.sneaky(C), wakes = st.rule === 'hush' ? sn : !sn;
+      if (this.nearGuard(st, C.x, C.y) && wakes){ const s = st.P.starts[st.a]; C.x = s[0]; C.y = s[1]; ev = 'woke'; }
+      else if (st.rats.length && !sn && st.rule !== 'slide') this.flee(st, C);
+    }
     else if (o.t === 'smother' || o.t === 'search') st.open.push(o.x + ',' + o.y);
+    else if (o.t === 'fluff') st.dough[this.doughAt(st, o.x, o.y)][2] = 1;
+    else if (o.t === 'warm'){ for (const d of st.dough) if (Math.abs(d[0] - C.x) + Math.abs(d[1] - C.y) === 1) d[2] = 1; }
     else if (o.t === 'meow' || o.t === 'knock') st.away = true;
+    else if (o.t === 'scare') this.scare(st, C);
+    if (this.isWon(st)){ st.won = true; ev = 'win'; }
     return ev; },
+  isWon(st){ const b = st.L.building;
+    if (b === 'port') return !st.rats.length;
+    if (b === 'bakery') return st.dough.every(d => d[2]);
+    return st.cats.some(c => st.P.tiles[c.y][c.x] === 'B'); },
   stars(L, moves){ return moves <= L.par[3] ? 3 : moves <= L.par[2] ? 2 : 1; },
-  key(st){ return [st.x, st.y, st.away ? 1 : 0, st.open.slice().sort().join(';')].join('|'); },
-  clone(st){ return { ...st, guard: st.guard.slice(), open: st.open.slice(), log: st.log.slice() }; },
-  /** Кратчайшее решение из текущего положения (подсказка «первый ход» и проверка проходимости). */
-  solve(L, acts, from){ const s0 = from ? this.clone(from) : this.init(L, acts); const base = s0.moves; s0.log = [];
-    const q = [s0], seen = new Set([this.key(s0)]);
-    while (q.length){ const st = q.shift();
-      for (const o of this.options(st)){ const n = this.clone(st); this.apply(n, o); if (n.won) return { moves: n.moves - base, path: n.log };
-        const k = this.key(n); if (!seen.has(k)){ seen.add(k); q.push(n); } } }
+  key(st){ return [st.a, st.cats.map(c => c.x + ',' + c.y).join(':'), st.away ? 1 : 0, st.open.slice().sort().join(';'),
+    st.rats.map(r => r.join(',')).sort().join(';'), st.dough.map(d => d.join(',')).sort().join(';')].join('|'); },
+  clone(st){ return { ...st, cats: st.cats.map(c => ({ ...c })), guard: st.guard.slice(), open: st.open.slice(), rats: st.rats.map(r => r.slice()),
+    dough: st.dough.map(d => d.slice()), log: st.log.slice() }; },
+  /** Кратчайшее решение из текущего положения (подсказка «первый ход» и проверка проходимости).
+      Переключение между котами бесплатно, поэтому обход идёт слоями по числу ходов. */
+  solve(L, acts, from, cap = 300000){ const s0 = from ? this.clone(from) : this.init(L, acts); const base = s0.moves; s0.log = [];
+    let layer = [s0]; const seen = new Set([this.key(s0)]);
+    while (layer.length && seen.size < cap){ const next = [];
+      for (let i = 0; i < layer.length; i++){ const st = layer[i];
+        for (const o of this.options(st)){ const n = this.clone(st); this.apply(n, o); if (n.won) return { moves: n.moves - base, path: n.log };
+          const k = this.key(n); if (!seen.has(k)){ seen.add(k); (o.t === 'switch' ? layer : next).push(n); } } }
+      layer = next; }
     return null; },
 };
+/* Заказы: ручные (ORDERS, по порядку), генератор (когда ручные кончились) и странный заказ недели. */
 const Orders = {
   done(id){ return !!S.orders[id]; },
-  active(){ return ORDERS.filter(o => !this.done(o.id)); },
-  /** Заказ на разведение выполняется сам, как только родился подходящий котёнок. */
-  checkBreed(kittens){
-    for (const o of this.active().filter(o => o.type === 'breed')){
-      const k = kittens.find(c => { const ph = Cats.pheno(c); return Object.entries(o.need).every(([g, v]) => ph[g] === v); });
-      if (k){ S.orders[o.id] = { at: Date.now(), cat: k.name }; Economy.addCoins(CONFIG.rewards.breedOrder);
-        setTimeout(() => UI.toast(`Заказ выполнен: ${k.name} — то, что нужно! +${CONFIG.rewards.breedOrder}`), 2600); }
-    }
-  },
-  /** Итог головоломки: звёзды, монеты, переезд кота на работу (при первом выполнении заказа). */
-  finishPuzzle(levelId, catId, stars){
-    const prev = (S.puzzles[levelId] && S.puzzles[levelId].stars) || 0, order = ORDERS.find(o => o.level === levelId);
-    let coins = 0, moved = false;
-    if (order && !this.done(order.id)){ coins = CONFIG.rewards.stars[stars]; S.orders[order.id] = { at: Date.now() };
-      const cat = Cats.get(catId); if (cat && cat.home === 'house'){ cat.home = 'town'; cat.job = LEVELS[levelId].building; moved = true; } }
+  manual(type){ return ORDERS.filter(o => o.type === type && !this.done(o.id)); },
+  /** Открытые заказы: по CONFIG.ordersVisible каждого типа; пустые места занимает генератор. В обучении — только первые два. */
+  visible(){
+    if (S.flags.tutorial < TUTORIAL.done) return ORDERS.slice(0, 2).filter(o => !this.done(o.id));
+    this.fillGen();
+    const out = [];
+    for (const type of ['puzzle', 'breed']) out.push(...this.manual(type).slice(0, CONFIG.ordersVisible[type]), ...S.gen.list.filter(o => o.type === type));
+    return out; },
+  active(){ return this.visible(); },
+  get(id){ return ORDERS.find(o => o.id === id) || S.gen.list.find(o => o.id === id) || null; },
+  matches(cat, need){ const ph = Cats.pheno(cat); return Object.entries(need).every(([g, v]) => ph[g] === v); },
+  /** Свои коты (не гости) — для проверки целей разведения. */
+  own(){ return Cats.list().filter(c => c.home !== 'guest'); },
+  /** Текст признаков заказа: «тихий, окрас: рыжий». */
+  needText(need){ return Object.entries(need).map(([g, v]) => GENES[g].kind === 'trait' ? GENES[g].alleles[v].name.toLowerCase()
+    : `${GENES[g].name.toLowerCase()}: ${phenoLabel(g, v).toLowerCase()}`).join(', '); },
+  /** Как заказ выглядит в интерфейсе (ручной или сгенерированный). */
+  card(o){ if (!o.id.startsWith('gen_')) return o;
+    const R = RESIDENTS[o.who], T = GEN_TEXTS[o.type], t = T[Number(o.id.slice(4)) % T.length];
+    return { ...o, from: R.name, building: BUILDINGS[R.b], text: t.replace('{need}', this.needText(o.need)).replace('{level}', o.level ? LEVELS[o.level].name : '') }; },
+  /** Новая цель для генератора: случайное сочетание черты и внешности из «диких» вариантов (их всегда приносят бродячие коты). */
+  generate(type){
+    const R = Math.random, pick = a => a[(R() * a.length) | 0];
+    const wild = g => Genetics.phenoIds(g).filter(v => { const i = Genetics.phenoInfo(g, v); return !i.mutant && v !== 'none'; });
+    const levels = Object.keys(S.puzzles).filter(id => LEVELS[id] && !LEVELS[id].pair && !LEVELS[id].rule);
+    if (type === 'puzzle' && !levels.length) type = 'breed';
+    let need = {};
+    for (let t = 0; t < 12; t++){ need = {};
+      const looks = LOOK_GENES.slice().sort(() => R() - .5), nLook = type === 'breed' ? 1 + (R() < .5 ? 1 : 0) : 1;
+      if (type === 'breed' || R() < .5){ const tg = pick(TRAIT_GENES); need[tg] = pick(wild(tg)); }
+      for (let i = 0; i < nLook; i++) need[looks[i]] = pick(wild(looks[i]));
+      if (!this.own().some(c => this.matches(c, need))) break; }
+    const level = type === 'puzzle' ? pick(levels) : undefined, b = level ? LEVELS[level].building : null;
+    const whoList = RESIDENTS.map((r, i) => i).filter(i => !b || RESIDENTS[i].b === b);
+    const extra = Object.keys(need).length - 1;
+    return { id: 'gen_' + (++S.gen.n), type, need, level, who: pick(whoList),
+      reward: type === 'puzzle' ? CONFIG.rewardsMore.genPuzzle : CONFIG.rewardsMore.genBreed + extra * CONFIG.rewardsMore.genFeature }; },
+  fillGen(){ let changed = false;
+    for (const type of ['puzzle', 'breed']){ const want = Math.max(0, CONFIG.ordersVisible[type] - this.manual(type).length);
+      if (type === 'puzzle' && !Object.keys(S.puzzles).some(id => LEVELS[id] && !LEVELS[id].pair && !LEVELS[id].rule)) continue;
+      while (S.gen.list.filter(o => o.type === type).length < want){ S.gen.list.push(this.generate(type)); changed = true; } }
+    if (changed) Save.schedule(); },
+  complete(o, reward, catName){ S.orders[o.id] = { at: Date.now(), cat: catName };
+    if (o.id.startsWith('gen_')) S.gen.list = S.gen.list.filter(x => x.id !== o.id);
+    if (reward) Economy.addCoins(reward); Save.schedule(); },
+  /** Цель разведения выполняется сама, как только у игрока появился подходящий кот (родился, приютили или уже был). */
+  checkBreed(cats, delay = 2600){ const out = [];
+    for (const o of this.visible().filter(o => o.type === 'breed')){
+      const k = cats.find(c => c.home !== 'guest' && this.matches(c, o.need)); if (!k) continue;
+      const reward = o.id.startsWith('gen_') ? o.reward : CONFIG.rewards.breedOrder;
+      this.complete(o, reward, k.name); out.push({ o, k, reward });
+      setTimeout(() => UI.toast(`Заказ выполнен: ${k.name} — то, что нужно! +${reward}`), delay); }
+    return out; },
+  /** Итог головоломки. ctx: { levelId, catIds, orderId?, weekly? }.
+      Ручной заказ — монеты за звёзды и переезд котов на работу; генератор — фиксированная награда; заказ недели — раз в неделю. */
+  finishPuzzle(ctx, stars){
+    if (typeof ctx === 'string') ctx = { levelId: ctx, catIds: [arguments[1]] }, stars = arguments[2]; // старый вызов (отладка)
+    const { levelId, catIds } = ctx, L = LEVELS[levelId], prev = (S.puzzles[levelId] && S.puzzles[levelId].stars) || 0;
+    let order = ctx.orderId ? this.get(ctx.orderId) : null;
+    if (!order && !ctx.weekly) order = ORDERS.find(o => o.level === levelId && !this.done(o.id)) || null;
+    let coins = 0, moved = [], kind = 'replay';
+    if (order && !this.done(order.id)){
+      if (order.id.startsWith('gen_')){ coins = order.reward; kind = 'gen'; this.complete(order, 0, (Cats.get(catIds[0]) || {}).name); }
+      else { coins = CONFIG.rewards.stars[stars]; kind = 'order'; this.complete(order, 0);
+        for (const id of catIds){ const cat = Cats.get(id); if (cat && cat.home === 'house'){ cat.home = 'town'; cat.job = L.building; moved.push(cat); } } } }
+    else if (ctx.weekly && Weekly.current() === levelId && !Weekly.done()){ coins = CONFIG.rewardsMore.weird; kind = 'weekly'; S.weekly = { w: Weekly.week(), done: 1 }; }
     else if (stars > prev) coins = (stars - prev) * CONFIG.rewards.improve;
     S.puzzles[levelId] = { stars: Math.max(prev, stars) };
     if (coins) Economy.addCoins(coins);
-    if (order && order.id === 'library1' && S.flags.tutorial < TUTORIAL.done){ S.flags.tutorial = TUTORIAL.done; Tutorial.strays(); }
+    if (levelId === 'library1' && S.flags.tutorial < TUTORIAL.done){ S.flags.tutorial = TUTORIAL.done; Tutorial.strays(); }
     Save.schedule();
-    return { coins, moved, best: S.puzzles[levelId].stars };
+    return { coins, moved, kind, best: S.puzzles[levelId].stars };
   },
+};
+/* Странный заказ недели: пул WEIRD по кругу, неделя считается от понедельника. Награда — один раз за неделю. */
+const Weekly = {
+  week(now = Date.now()){ return Math.floor((now / 864e5 + 3) / 7); },
+  current(){ return WEIRD[this.week() % WEIRD.length]; },
+  done(){ return S.weekly.w === this.week() && !!S.weekly.done; },
+  /** Через сколько дней сменится странный заказ. */
+  daysLeft(){ return Math.max(1, Math.ceil((this.week() + 1) * 7 - 3 - Date.now() / 864e5)); },
 };
 
 /* =====================================================================
@@ -1105,6 +1411,28 @@ const Orders = {
    ===================================================================== */
 const Economy = {
   addCoins(n){ S.coins = Math.max(0, Math.round(S.coins + n)); UI.updateCoins(); Save.schedule(); },
+};
+/* Бродячие коты: раз в CONFIG.strays.hours в город приходит новая компания. Один из них всегда несёт (и показывает)
+   признак, нужный для открытого заказа на разведение, — недостающие гены всегда можно найти. Приютить — бесплатно. */
+const Strays = {
+  /** Обновить компанию, если подошло время. Отсутствие игрока ничего не стоит: просто новые гости. */
+  refresh(force = false){
+    if (S.flags.tutorial < TUTORIAL.done) return false;
+    const now = Date.now(), due = now - S.strays.at >= CONFIG.strays.hours * 3600e3;
+    if (!force && !due) return false;
+    const R = mulberry32(randSeed()), list = [];
+    const needs = Orders.visible().filter(o => o.type === 'breed').map(o => o.need);
+    for (let i = 0; i < CONFIG.strays.count; i++){
+      const g = Genetics.randomGenotype(R);
+      if (i === 0 && needs.length){ const need = needs[(R() * needs.length) | 0], keys = Object.keys(need), gid = keys[(R() * keys.length) | 0], v = need[gid];
+        const combo = (GENES[gid].combos || []).find(c => c.id === v); g[gid] = combo ? [combo.a, combo.b] : [v, v]; }
+      const c = Cats.make({ g, name: Cats.freeName(), origin: 'stray' }); c.home = 'town'; list.push(c); }
+    S.strays = { at: now, list }; Save.schedule(); return true; },
+  hoursLeft(){ return Math.max(1, Math.ceil((S.strays.at + CONFIG.strays.hours * 3600e3 - Date.now()) / 3600e3)); },
+  /** Приютить: кот переезжает в питомник. */
+  adopt(id){ const c = S.strays.list.find(x => x.id === id); if (!c) return null;
+    S.strays.list = S.strays.list.filter(x => x !== c); c.home = 'house'; c.born = Date.now();
+    Cats.add(c); Codex.observe(c); Orders.checkBreed([c], 900); Save.schedule(); return c; },
 };
 
 /* =====================================================================
@@ -1118,6 +1446,20 @@ const Codex = {
     for (const gid of GENE_IDS){ const key = gid + ':' + ph[gid];
       if (!S.codex.genes[key]){ S.codex.genes[key] = { at: Date.now(), by: cat.name }; out.push({ gid, pid: ph[gid], cat }); } }
     const b = Genetics.breedOf(ph); if (b && !S.codex.breeds[b.id]){ S.codex.breeds[b.id] = { at: Date.now(), by: cat.name }; out.push({ breed: b, cat }); }
+    // монеты за открытия: новая порода или впервые проявленная мутация
+    const finds = out.filter(f => f.breed || Genetics.isVisibleMutation(f.gid, f.pid)).length;
+    if (finds) Economy.addCoins(finds * CONFIG.rewardsMore.discovery);
+    return out; },
+  /** Пример фенотипа для картинки в Котопедии: обычный кот с нужными признаками. */
+  samplePheno(need){ const ph = { color:'gray', pattern:'tabby', ears:'pointy', eyes:'amber', mouth:'w', paws:'plain', tail:'long', fur:'short', size:'normal' };
+    for (const g of TRAIT_GENES) ph[g] = 'none'; return Object.assign(ph, need); },
+  /** Записи вкладки «Породы и мутации»: сначала породы, затем мутации. */
+  entries(){
+    const out = BREEDS.map(b => ({ key: 'breed:' + b.id, kind: 'Порода', name: b.name, hint: b.hint, desc: b.desc, pheno: this.samplePheno(b.need),
+      found: S.codex.breeds[b.id] || null }));
+    for (const gid of GENE_IDS) for (const [a, info] of Object.entries(GENES[gid].alleles)) if (info.mutant)
+      out.push({ key: gid + ':' + a, kind: 'Мутация · ' + GENES[gid].name, name: info.name, hint: MUT_HINTS[gid + ':' + a] || 'Мутация. Случается сама — скрещивай почаще.',
+        desc: info.desc, pheno: this.samplePheno({ [gid]: a }), found: S.codex.genes[gid + ':' + a] || null });
     return out; },
 };
 const Social = {
@@ -1172,7 +1514,7 @@ const UI = {
     document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === 'scr-' + id));
     document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.scr === id));
     ({ home: () => this.renderHome(), breed: () => this.renderBreed(), town: () => this.renderTown(),
-       codex: () => this.placeholder('codex', 'Котопедия', 'Породы, мутации и Книга генов.', 4), debug: () => Debug.render() })[id]();
+       codex: () => this.renderCodex(), debug: () => Debug.render() })[id]();
     window.scrollTo(0, 0);
   },
   refresh(){ if (this.current !== 'debug') this.show(this.current); },
@@ -1242,8 +1584,10 @@ const UI = {
   // ---------- Дом ----------
   renderHome(){
     const s = $('#scr-home'), kids = [], c = this.coach('home'); if (c) kids.push(c);
-    const act = Orders.active();
+    Orders.checkBreed(Orders.own(), 300); // у игрока уже есть подходящий кот — заказ закрывается сам
+    const act = Orders.visible();
     if (act.length){ kids.push(el('h2', { text: 'Заказы' })); act.forEach(o => kids.push(this.orderCard(o))); }
+    if (S.flags.tutorial >= TUTORIAL.done) kids.push(this.weeklyCard());
     const grid = el('div', { class: 'grid' });
     for (const cat of Cats.list().filter(c => c.home === 'house' || c.home === 'guest')){
       const v = playerView(cat), card = el('button', { class: 'card', onclick: () => this.openCat(cat.id) },
@@ -1254,26 +1598,81 @@ const UI = {
     kids.push(el('h2', { text: 'Питомник' }), grid);
     const work = Cats.list().filter(c => c.home === 'town');
     if (work.length) kids.push(el('p', { class: 'muted', text: 'Работают в городе: ' + work.map(c => `${c.name} (${BUILDINGS[c.job] || 'Мурград'})`).join(', ') }));
+    if (S.flags.tutorial >= TUTORIAL.done && S.strays.list.length) kids.push(el('p', { class: 'muted' }, el('span', { text: `В городе бродячие коты: ${S.strays.list.length}. ` }),
+      el('button', { class: 'btn small alt', text: 'Посмотреть', onclick: () => this.show('town') })));
     s.replaceChildren(...kids);
   },
-  orderCard(o){
+  orderCard(raw){
+    const o = Orders.card(raw), gen = o.id.startsWith('gen_');
     const box = el('div', { class: 'order' + (S.flags.tutorial === 2 && o.type === 'puzzle' ? ' glow' : '') },
-      el('div', { class: 'who', text: `${o.from} · ${o.building}` }), el('div', { class: 'txt', text: Tutorial.fill(o.text) }));
+      el('div', { class: 'who', text: `${o.from} · ${o.building}${gen ? ' · новый заказ' : ''}` }), el('div', { class: 'txt', text: Tutorial.fill(o.text) }));
     if (o.type === 'puzzle'){
-      const best = S.puzzles[o.level] ? S.puzzles[o.level].stars : 0;
-      box.append(el('button', { class: 'btn small', text: 'Выбрать кота', onclick: () => this.pickCat('Кто пойдёт?', Cats.adults(), id => this.startPuzzle(o.level, id)) }));
-      if (best) box.append(el('span', { class: 'muted', text: '  лучший результат: ' + '★'.repeat(best) }));
-    } else box.append(el('span', { class: 'badge', text: 'Цель разведения · без срока · +' + CONFIG.rewards.breedOrder }));
+      const L = LEVELS[o.level], best = S.puzzles[o.level] ? S.puzzles[o.level].stars : 0;
+      if (gen){ const fit = Cats.adults().filter(c => Orders.matches(c, o.need));
+        box.append(fit.length ? el('button', { class: 'btn small', text: 'Выбрать кота', onclick: () => this.pickCat('Кто пойдёт?', fit, id => this.startPuzzle(o.level, [id], { orderId: o.id })) })
+          : el('span', { class: 'badge', text: 'Подходящего взрослого кота пока нет — выведи его!' }), el('span', { class: 'muted', text: `  +${o.reward}` })); }
+      else box.append(el('button', { class: 'btn small', text: L.pair ? 'Выбрать двух котов' : 'Выбрать кота', onclick: () => this.choosePuzzleCats(o.level, { orderId: o.id }) }),
+        el('span', { class: 'muted', text: (L.pair ? '  вдвоём' : '') + (best ? '  лучший результат: ' + '★'.repeat(best) : '') }));
+    } else box.append(el('span', { class: 'badge', text: 'Цель разведения · без срока · +' + (gen ? o.reward : CONFIG.rewards.breedOrder) }));
     return box;
+  },
+  /** Странный заказ недели: одно правило переворачивает знакомую механику. Пул идёт по кругу. */
+  weeklyCard(){
+    const id = Weekly.current(), L = LEVELS[id], done = Weekly.done(), best = S.puzzles[id] ? S.puzzles[id].stars : 0;
+    return el('div', { class: 'order weird' }, el('div', { class: 'who', text: `Странный заказ недели · ${BUILDINGS[L.building]}` }),
+      el('div', { class: 'txt', text: `«${L.name}». ${L.intro}` }),
+      el('button', { class: 'btn small', text: 'Выбрать кота', onclick: () => this.choosePuzzleCats(id, { weekly: true }) }),
+      el('span', { class: 'muted', text: done ? `  награда этой недели получена${best ? ' · ' + '★'.repeat(best) : ''}` : `  +${CONFIG.rewardsMore.weird} · сменится через ${Weekly.daysLeft()} дн.` }));
+  },
+  /** Выбор одного кота или пары (для парных уровней) и запуск головоломки. */
+  choosePuzzleCats(levelId, ctx = {}, extra = []){
+    const L = LEVELS[levelId], list = [...Cats.adults(), ...extra];
+    if (!L.pair) return this.pickCat('Кто пойдёт?', list, id => this.startPuzzle(levelId, [id], ctx));
+    if (list.length < 2) return this.toast('Нужны двое взрослых котов.');
+    this.pickCat('Первый кот (старт снизу)', list, a => setTimeout(() => this.pickCat('Второй кот (старт у второго входа)', list.filter(c => c.id !== a), b => this.startPuzzle(levelId, [a, b], ctx)), 60));
   },
   renderTown(){
     const s = $('#scr-town'), work = Cats.list().filter(c => c.home === 'town'), kids = [el('h2', { text: 'Город' })];
+    if (Strays.refresh()) this.toast('В город пришли новые бродячие коты!');
     kids.push(el('div', { class: 'placeholder' }, el('div', { text: 'Живой Мурград с котами-работниками и сменой времени суток.' }), el('div', { text: TEXTS.stageSoon(6), style: 'margin-top:8px' })));
-    const done = Object.keys(S.puzzles);
-    if (done.length) kids.push(el('div', { class: 'box' }, el('h3', { text: 'Библиотека' }), el('div', { class: 'muted', text: 'Головоломку можно перепройти ради звёзд.' }),
-      el('button', { class: 'btn small', text: 'Сыграть ещё', onclick: () => this.pickCat('Кто пойдёт?', [...Cats.adults(), ...work], id => this.startPuzzle('library1', id)) })));
+    if (S.flags.tutorial >= TUTORIAL.done){
+      const sg = el('div', { class: 'grid' });
+      for (const c of S.strays.list){ const v = playerView(c), card = el('div', { class: 'card' }, this.catArt(c), el('div', { class: 'nm', text: c.name }),
+          el('div', { class: 'badge', text: v.actions.map(a => ACTIONS[a].name).join(', ') || 'без особых черт' }),
+          el('button', { class: 'btn small', text: 'Приютить', onclick: () => { const k = Strays.adopt(c.id); if (!k) return;
+            Sound.catMeow(k); const [x, y] = Juice.center(card); FX.hearts(x, y, 6);
+            const n = Cats.list().filter(x => x.home === 'house').length;
+            this.toast(n > CONFIG.houseSoftLimit ? `${k.name} теперь живёт в питомнике. Дома тесновато — лишних котов позже можно будет переселить в Мурград.` : `${k.name} теперь живёт в питомнике!`);
+            this.renderTown(); } }));
+        card.firstChild.addEventListener('click', () => this.petCat(c, card.firstChild)); sg.append(card); }
+      kids.push(el('h2', { text: 'Бродячие коты' }), el('p', { class: 'muted', text: `Свежая кровь для питомника: у бродяг бывают гены, которых нет у твоих котов. Новая компания придёт через ${Strays.hoursLeft()} ч.` }),
+        S.strays.list.length ? sg : el('p', { class: 'muted', text: 'Все бродяги нашли дом. Скоро придут новые.' }));
+    }
+    const lv = Object.keys(S.puzzles).filter(id => LEVELS[id] && !LEVELS[id].rule);
+    if (lv.length){ kids.push(el('h2', { text: 'Здания' }));
+      for (const [b, name] of Object.entries(BUILDINGS)){ const mine = lv.filter(id => LEVELS[id].building === b); if (!mine.length) continue;
+        const box = el('div', { class: 'box' }, el('h3', { text: name }), el('div', { class: 'muted', text: 'Головоломки можно перепройти ради звёзд.' }));
+        for (const id of mine) box.append(el('div', { class: 'lvrow' }, el('span', { text: `${LEVELS[id].name} ${'★'.repeat(S.puzzles[id].stars)}${'☆'.repeat(3 - S.puzzles[id].stars)}` }),
+          el('button', { class: 'btn small alt', text: 'Сыграть', onclick: () => this.choosePuzzleCats(id, {}, work) })));
+        kids.push(box); } }
     if (work.length){ const grid = el('div', { class: 'grid' }); work.forEach(c => grid.append(el('button', { class: 'card', onclick: () => this.openCat(c.id) }, this.catArt(c), el('div', { class: 'nm', text: c.name }), el('div', { class: 'badge', text: BUILDINGS[c.job] || 'Мурград' }))));
       kids.push(el('h2', { text: 'Работают в городе' }), grid); }
+    s.replaceChildren(...kids);
+  },
+  // ---------- Котопедия ----------
+  codexTab: 'breeds',
+  renderCodex(){
+    const s = $('#scr-codex'), tabs = el('div', { class: 'tabs' });
+    [['breeds', 'Породы и мутации'], ['genes', 'Книга генов']].forEach(([id, t]) => tabs.append(el('button', { class: 'btn small' + (this.codexTab === id ? '' : ' alt'), text: t, onclick: () => { this.codexTab = id; this.renderCodex(); } })));
+    const kids = [el('h2', { text: 'Котопедия' }), tabs];
+    if (this.codexTab === 'genes') kids.push(el('div', { class: 'placeholder' }, el('div', { text: 'Все гены и их варианты, процент собранной книги.' }), el('div', { text: TEXTS.stageSoon(5), style: 'margin-top:8px' })));
+    else { const E = Codex.entries(), found = E.filter(e => e.found).length, grid = el('div', { class: 'cdx' });
+      kids.push(el('p', { class: 'muted', text: `Открыто ${found} из ${E.length}. За каждую новую породу или мутацию — +${CONFIG.rewardsMore.discovery} монет.` }));
+      E.forEach((e, i) => { const art = svgBox('art' + (e.found ? '' : ' sil'), drawCat(e.pheno, 4242 + i * 7, { char: 'calm', uid: 'cx' + i }));
+        grid.append(el('div', { class: 'cdxe' + (e.found ? ' on' : '') }, art, el('div', { class: 'k', text: e.kind }), el('div', { class: 'nm', text: e.found ? e.name : '???' }),
+          el('div', { class: 'hint', text: e.found ? e.desc : e.hint }),
+          e.found ? el('div', { class: 'muted', style: 'font-size:11px', text: `Впервые: ${e.found.by}` }) : null)); });
+      kids.push(grid); }
     s.replaceChildren(...kids);
   },
 
@@ -1447,89 +1846,129 @@ const UI = {
   },
 
   // ---------- Головоломка ----------
-  startPuzzle(levelId, catId){
-    const L = LEVELS[levelId], cat = Cats.get(catId); if (!L || !cat) return;
+  /** catIds — один кот или пара; ctx — { orderId, weekly } для награды. */
+  startPuzzle(levelId, catIds, ctx = {}){
+    if (!Array.isArray(catIds)) catIds = [catIds];
+    const L = LEVELS[levelId], cats = catIds.map(id => Cats.get(id)).filter(Boolean); if (!L || !cats.length || (L.pair && cats.length < 2)) return;
     this.closeSheets(); const old = $('.pz'); if (old) old.remove();
-    const acts = playerView(cat).actions;
-    const P = { L, levelId, cat, acts, st: Puzzle.init(L, acts), hint: 0, hintMove: null };
+    const acts = cats.map(c => playerView(c).actions);
+    const P = { L, levelId, cats, acts, ctx, st: Puzzle.init(L, acts), hint: 0, hintMove: null };
     const wrap = el('div', { class: 'pz' }), inner = el('div', { class: 'in' }); wrap.append(inner); document.body.append(wrap);
     this.pz = P; P.wrap = wrap; P.inner = inner; this.renderPuzzle();
   },
+  /** SVG клетки поля: вид зависит от здания. Только числа и цвета из кода. */
+  tileSvg(b, c, X, Y, T){
+    const o = [], R = (x, y, w, h, f, extra = '') => o.push(`<rect x="${X + x}" y="${Y + y}" width="${w}" height="${h}" fill="${f}" ${extra}/>`);
+    const floor = { library:'#F3E6CC', port:'#E8C99A', bakery:'#F7EEDC' }[b];
+    if (c === '~'){ R(0, 0, T, T, '#8FC9E8'); o.push(`<path d="M${X + 6} ${Y + 16} q5 -4 10 0 t10 0 M${X + 12} ${Y + 28} q5 -4 10 0 t10 0" stroke="#fff" stroke-width="2" fill="none" opacity=".7"/>`); return o.join(''); }
+    R(0, 0, T, T, floor, 'stroke="#E2D2B4" stroke-width="1"');
+    if (b === 'port' && c !== '#') o.push(`<path d="M${X} ${Y + 13} H${X + T} M${X} ${Y + 27} H${X + T}" stroke="#D2AF7C" stroke-width="1.5"/>`);
+    if (b === 'bakery' && c !== '#') o.push(`<rect x="${X + 2}" y="${Y + 2}" width="${T - 4}" height="${T - 4}" rx="4" fill="none" stroke="#EADBC0" stroke-width="1.5"/>`);
+    if (c === '#' || c === 'h'){
+      if (b === 'library'){ R(3, 3, T - 6, T - 6, '#8A5A3C', 'rx="3"'); ['#5B4BC4', '#E86A86', '#3FA885', '#F5C04A'].forEach((f, i) => R(6 + i * 7, 8 + (i % 2) * 3, 5, 22 - (i % 2) * 3, f, 'rx="1"')); }
+      else if (b === 'port'){ if (c === 'h'){ R(4, 6, T - 8, T - 12, '#B07B55', 'rx="3" stroke="#2B1F35" stroke-width="2"'); }
+        else o.push(`<ellipse cx="${X + 20}" cy="${Y + 28}" rx="10" ry="5" fill="#6E6480"/><rect x="${X + 12}" y="${Y + 10}" width="16" height="18" rx="5" fill="#8C82A3" stroke="#2B1F35" stroke-width="2.5"/><rect x="${X + 10}" y="${Y + 8}" width="20" height="6" rx="3" fill="#6E6480" stroke="#2B1F35" stroke-width="2"/>`); }
+      else { R(1, 1, T - 2, T - 2, '#C98F5E', 'rx="3"'); R(1, 1, T - 2, 9, '#E0AF7E', 'rx="3"'); if (c === '#') o.push(`<circle cx="${X + 12}" cy="${Y + 24}" r="4" fill="#F3E6CC" opacity=".8"/><circle cx="${X + 26}" cy="${Y + 26}" r="3" fill="#F3E6CC" opacity=".8"/>`); }
+      if (c === 'h') o.push(`<path d="M${X + 8} ${Y + 34} q4 -3 8 0 t8 0 t8 0" stroke="#fff" stroke-width="2" fill="none" opacity=".8"/>`);
+    }
+    if (c === 'x') o.push(`<rect x="${X + 5}" y="${Y + 5}" width="${T - 10}" height="${T - 10}" rx="3" fill="#C98F5E" stroke="#2B1F35" stroke-width="2.5"/><path d="M${X + 8} ${Y + 8} L${X + 32} ${Y + 32} M${X + 32} ${Y + 8} L${X + 8} ${Y + 32}" stroke="#8A5A3C" stroke-width="2.5"/>`);
+    if (c === '=') o.push(`<rect x="${X + 3}" y="${Y + 3}" width="${T - 6}" height="${T - 6}" rx="8" fill="#F5C04A" opacity=".55"/><path d="M${X + 20} ${Y + 9} q7 9 0 14 q-7 -5 0 -14z" fill="#F08A4B" opacity=".75"/><path d="M${X + 8} ${Y + 31} q4 -4 8 0 t8 0 t8 0" stroke="#F08A4B" stroke-width="2" fill="none" opacity=".6"/>`);
+    if (c === 'c') o.push(`<rect x="${X + 15}" y="${Y + 16}" width="10" height="18" rx="2" fill="#fff" stroke="#2B1F35" stroke-width="2.5"/><path d="M${X + 20} ${Y + 4} q7 8 0 12 q-7 -4 0 -12z" fill="#F5C04A" stroke="#F08A4B" stroke-width="2"/>`);
+    if (c === 'B') o.push(`<rect x="${X + 8}" y="${Y + 10}" width="24" height="20" rx="3" fill="#5B4BC4" stroke="#2B1F35" stroke-width="2.5"/><path d="M${X + 20} ${Y + 10} V${Y + 30}" stroke="#F5C04A" stroke-width="2"/><circle cx="${X + 33}" cy="${Y + 8}" r="3" fill="#F5C04A"/>`);
+    return o.join('');
+  },
+  ratSvg(x, y, T){ const X = x * T, Y = y * T;
+    return `<g class="rat"><path d="M${X + 9} ${Y + 27} q-8 2 -6 -6" stroke="#E86A86" stroke-width="2.5" fill="none" stroke-linecap="round"/><ellipse cx="${X + 20}" cy="${Y + 25}" rx="11" ry="8" fill="#A79FB5" stroke="#2B1F35" stroke-width="2.5"/>` +
+      `<circle cx="${X + 27}" cy="${Y + 16}" r="4.5" fill="#F2A3B5" stroke="#2B1F35" stroke-width="2"/><circle cx="${X + 28}" cy="${Y + 24}" r="1.8" fill="#2B1F35"/><circle cx="${X + 32}" cy="${Y + 27}" r="1.6" fill="#E86A86"/></g>`; },
+  doughSvg(d, T){ const X = d[0] * T, Y = d[1] * T, up = d[2];
+    return `<ellipse cx="${X + 20}" cy="${Y + 30}" rx="15" ry="5" fill="#B07B55" stroke="#2B1F35" stroke-width="2.5"/><path d="M${X + 5} ${Y + 29} q15 10 30 0 v-4 h-30 z" fill="#FFFFFF" stroke="#2B1F35" stroke-width="2.5"/><path d="M${X + 8} ${Y + 31} h24" stroke="#8FC9E8" stroke-width="2.5"/>` +
+      (up ? `<path d="M${X + 7} ${Y + 25} q-2 -16 13 -17 q15 1 13 17 z" fill="#F0C27A" stroke="#2B1F35" stroke-width="2.5"/><path d="M${X + 14} ${Y + 6} q3 -4 0 -7 M${X + 24} ${Y + 6} q3 -4 0 -7" stroke="#fff" stroke-width="2" fill="none" opacity=".8"/>`
+          : `<path d="M${X + 7} ${Y + 25} q13 -13 26 0 z" fill="#F7E6C4" stroke="#2B1F35" stroke-width="2.5"/>`); },
   renderPuzzle(){
-    const P = this.pz, st = P.st, L = P.L, T = 40, opts = Puzzle.options(st), inner = P.inner;
+    const P = this.pz, st = P.st, L = P.L, T = 40, opts = Puzzle.options(st), inner = P.inner, b = L.building, info = BUILDING_INFO[b];
     const tgt = opts.filter(o => o.x != null);
     const svg = [`<svg viewBox="0 0 ${st.P.w * T} ${st.P.h * T}" xmlns="http://www.w3.org/2000/svg">`];
     for (let y = 0; y < st.P.h; y++) for (let x = 0; x < st.P.w; x++){
-      const c = Puzzle.tile(st, x, y), X = x * T, Y = y * T;
-      svg.push(`<rect x="${X}" y="${Y}" width="${T}" height="${T}" fill="${c === '#' || c === 'h' ? '#B07B55' : '#F3E6CC'}" stroke="#E2D2B4" stroke-width="1"/>`);
-      if (c === '#' || c === 'h'){ svg.push(`<rect x="${X + 3}" y="${Y + 3}" width="${T - 6}" height="${T - 6}" rx="3" fill="#8A5A3C"/>`);
-        ['#5B4BC4', '#E86A86', '#3FA885', '#F5C04A'].forEach((f, i) => svg.push(`<rect x="${X + 6 + i * 7}" y="${Y + 8 + (i % 2) * 3}" width="5" height="${22 - (i % 2) * 3}" rx="1" fill="${f}"/>`));
-        if (c === 'h') svg.push(`<path d="M${X + 8} ${Y + 34} q4 -3 8 0 t8 0 t8 0" stroke="#fff" stroke-width="2" fill="none" opacity=".8"/>`); }
-      if (c === 'c') svg.push(`<rect x="${X + 15}" y="${Y + 16}" width="10" height="18" rx="2" fill="#fff" stroke="#2B1F35" stroke-width="2.5"/><path d="M${X + 20} ${Y + 4} q7 8 0 12 q-7 -4 0 -12z" fill="#F5C04A" stroke="#F08A4B" stroke-width="2"/>`);
-      if (c === 'B') svg.push(`<rect x="${X + 8}" y="${Y + 10}" width="24" height="20" rx="3" fill="#5B4BC4" stroke="#2B1F35" stroke-width="2.5"/><path d="M${X + 20} ${Y + 10} V${Y + 30}" stroke="#F5C04A" stroke-width="2"/><circle cx="${X + 33}" cy="${Y + 8}" r="3" fill="#F5C04A"/>`);
-      if (Puzzle.nearGuard(st, x, y) && Puzzle.walk(c)) svg.push(`<rect x="${X + 1}" y="${Y + 1}" width="${T - 2}" height="${T - 2}" fill="#E86A86" opacity=".22"/>`);
+      const c = Puzzle.tile(st, x, y);
+      svg.push(this.tileSvg(b, c === 'G' ? '.' : c, x * T, y * T, T));
+      if (Puzzle.nearGuard(st, x, y) && Puzzle.walk(c)) svg.push(`<rect x="${x * T + 1}" y="${y * T + 1}" width="${T - 2}" height="${T - 2}" fill="#E86A86" opacity=".22"/>`);
     }
     if (!st.away){ const [gx, gy] = st.guard, X = gx * T, Y = gy * T;
       svg.push(`<ellipse cx="${X + 20}" cy="${Y + 23}" rx="15" ry="14" fill="#8C82A3" stroke="#2B1F35" stroke-width="2.5"/><path d="M${X + 11} ${Y + 20} q3 2 6 0 M${X + 23} ${Y + 20} q3 2 6 0" stroke="#2B1F35" stroke-width="2" fill="none"/><path d="M${X + 18} ${Y + 25} l2 3 l2 -3z" fill="#F5C04A"/><text x="${X + 30}" y="${Y + 9}" font-size="11" font-weight="900" fill="#5B4BC4">z</text>`); }
+    st.dough.forEach(d => svg.push(this.doughSvg(d, T)));
+    st.rats.forEach(r => svg.push(this.ratSvg(r[0], r[1], T)));
     for (const o of tgt){ const hm = P.hintMove && P.hintMove.x === o.x && P.hintMove.y === o.y;
       svg.push(`<rect x="${o.x * T + 4}" y="${o.y * T + 4}" width="${T - 8}" height="${T - 8}" rx="8" fill="none" stroke="${hm ? '#E86A86' : '#3FA885'}" stroke-width="${hm ? 4 : 3}" stroke-dasharray="${hm ? '' : '5 4'}"/>`); }
-    const v = playerView(P.cat), catSvg = drawCat(v.pheno, v.seed, { char: v.char, rarity: v.rarity.tier, uid: 'pz' })
-      .replace('<svg ', `<svg x="${st.x * T - 4}" y="${st.y * T - 8}" width="${T + 8}" height="${T + 8}" `);
-    svg.push('<g class="pzcat">', catSvg, '</g></svg>');
+    st.cats.forEach((c, i) => { const v = playerView(P.cats[i]), on = i === st.a;
+      const catSvg = drawCat(v.pheno, v.seed, { char: v.char, rarity: v.rarity.tier, uid: 'pz' + i }).replace('<svg ', `<svg x="${c.x * T - 4}" y="${c.y * T - 8}" width="${T + 8}" height="${T + 8}" `);
+      svg.push(`<g class="pzcat${on ? ' on' : ''}" data-i="${i}" opacity="${on || st.cats.length === 1 ? 1 : .7}">`, st.cats.length > 1 && on ? `<ellipse cx="${c.x * T + 20}" cy="${c.y * T + 36}" rx="15" ry="4" fill="#3FA885" opacity=".6"/>` : '', catSvg, '</g>'); });
+    svg.push('</svg>');
     const board = el('div', { class: 'board' }); board.innerHTML = svg.join('');
     board.firstChild.addEventListener('click', e => {
       const r = board.firstChild.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) / r.width * st.P.w), y = Math.floor((e.clientY - r.top) / r.height * st.P.h);
-      const order = ['move', 'jump', 'smother', 'search'], o = tgt.filter(o => o.x === x && o.y === y).sort((a, b) => order.indexOf(a.t) - order.indexOf(b.t))[0];
-      if (o) this.puzzleDo(o); });
-    const traitDesc = { sneak:'Тихий: крадётся мимо сторожа', jump:'Ловкий: перепрыгивает свечу', knock:'Ловкий: может столкнуть книгу и отвлечь сторожа', smother:'Пушистый: гасит свечу',
-      warm:'Тёплый: гасит свечу', search:'Любопытный: находит потайной ход', see:'Третий глаз: видит потайной ход', meow:'Громкий: может разбудить сторожа заранее', jump2:'Пружинка: прыжок', command:'Боцман: командует шумом' };
-    const chips = el('div', { class: 'chips' }); P.acts.forEach(a => traitDesc[a] && chips.append(el('span', { class: 'chip', text: traitDesc[a] })));
-    if (!chips.children.length) chips.append(el('span', { class: 'chip', text: 'Особых черт нет — пойдёт длинным путём' }));
-    const btns = el('div', { class: 'row' });
-    opts.filter(o => o.x == null).forEach(o => btns.append(el('button', { class: 'btn small' + (P.hintMove && P.hintMove.t === o.t ? '' : ' alt'), text: o.t === 'meow' ? 'Мяукнуть' : 'Столкнуть книгу', onclick: () => this.puzzleDo(o) })));
+      const order = ['move', 'push', 'jump', 'smother', 'fluff', 'search'], o = tgt.filter(o => o.x === x && o.y === y).sort((a, b) => order.indexOf(a.t) - order.indexOf(b.t))[0];
+      if (o) return this.puzzleDo(o);
+      const other = st.cats.findIndex((c, i) => i !== st.a && c.x === x && c.y === y); if (other >= 0) this.puzzleDo({ t: 'switch' }); });
+    const chips = el('div', { class: 'chips' });
+    P.acts.forEach((acts, i) => { const d = acts.map(a => info.traits[a]).filter(Boolean);
+      const who = P.cats.length > 1 ? P.cats[i].name + ': ' : '';
+      if (d.length && who) chips.append(el('span', { class: 'chip', text: who + acts.filter(a => info.traits[a]).map(a => info.traits[a].split(':')[0]).filter((x, j, A) => A.indexOf(x) === j).join(', ') }));
+      else if (d.length) d.forEach(t => chips.append(el('span', { class: 'chip', text: t })));
+      else chips.append(el('span', { class: 'chip', text: who + 'особых черт для этого места нет — пойдёт длинным путём' })); });
+    const btns = el('div', { class: 'row' }), lbl = { meow: 'Мяукнуть', knock: 'Столкнуть книгу', scare: 'МЯУ на крыс', warm: 'Согреть тесто', switch: '' };
+    opts.filter(o => o.x == null).forEach(o => btns.append(el('button', { class: 'btn small' + (P.hintMove && P.hintMove.t === o.t ? '' : ' alt'),
+      text: o.t === 'switch' ? `Ходит ${P.cats[st.a].name} ⇄ ${P.cats[1 - st.a].name}` : lbl[o.t], onclick: () => this.puzzleDo(o) })));
     btns.append(el('button', { class: 'btn small alt', text: P.hint < 3 ? `Подсказка ${P.hint + 1}/3` : 'Подсказки', onclick: () => this.puzzleHint() }),
       el('button', { class: 'btn small alt', text: 'Заново', onclick: () => { P.st = Puzzle.init(L, P.acts); P.hintMove = null; this.renderPuzzle(); } }),
       el('button', { class: 'btn small alt', text: 'Выйти', onclick: () => { P.wrap.remove(); this.pz = null; this.refresh(); } }));
     const hintText = P.hint >= 1 ? el('div', { class: 'coach' }, el('div', { text: P.hint >= 2 ? L.hints[1] : L.hints[0] })) : null;
+    const status = st.rats.length ? `Крыс осталось: ${st.rats.length}.` : st.dough.length ? `Тесто подошло: ${st.dough.filter(d => d[2]).length} из ${st.dough.length}.` : st.away && st.P.guard ? 'Сторож ушёл пить чай.' : '';
     inner.replaceChildren(...[
-      el('div', { class: 'hdr' }, this.catArt(P.cat, 'pa'), el('div', {}, el('div', { class: 'nm', text: `${BUILDINGS[L.building]}: ${L.name}` }), el('div', { class: 'muted', text: L.intro }))),
-      el('div', { class: 'muted', style: 'margin:6px 0', text: `Ходов: ${st.moves}. ★★★ — до ${L.par[3]} ходов, ★★ — до ${L.par[2]}, ★ — любой путь. Нажимай на клетки в зелёной рамке.` }),
-      chips, board, st.away ? el('div', { class: 'muted', text: 'Сторож ушёл пить чай.' }) : null, btns, hintText].filter(Boolean));
+      el('div', { class: 'hdr' + (P.cats.length > 1 ? ' two' : '') }, ...P.cats.map(c => this.catArt(c, 'pa')), el('div', {}, el('div', { class: 'nm', text: `${BUILDINGS[b]}: ${L.name}` }), el('div', { class: 'muted', text: L.intro }))),
+      el('div', { class: 'muted', style: 'margin:6px 0', text: `${info.goal} Ходов: ${st.moves}. ★★★ — до ${L.par[3]} ходов, ★★ — до ${L.par[2]}, ★ — любой путь. Нажимай на клетки в зелёной рамке.` +
+        (P.cats.length > 1 ? ' Переключайся между котами кнопкой или касанием кота — это бесплатно.' : '') }),
+      chips, board, status ? el('div', { class: 'muted', text: status }) : null, btns, hintText].filter(Boolean));
   },
   puzzleDo(o){
-    const P = this.pz, fx = P.st.x, fy = P.st.y, ev = Puzzle.apply(P.st, o); P.hintMove = null;
-    if (ev === 'meow') Sound.catMeow(P.cat, 1.2); else Sound.play(ev === 'woke' ? 'woke' : o.t === 'jump' ? 'pop' : ev === 'knock' ? 'soft' : 'step');
-    const moved = ev !== 'woke' && (fx !== P.st.x || fy !== P.st.y), hopH = o.t === 'jump' ? 30 : 10;
+    const P = this.pz, C = Puzzle.cur(P.st), fx = C.x, fy = C.y, ai = P.st.a, ev = Puzzle.apply(P.st, o); P.hintMove = null;
+    const say = { meow: 'МЯУ! Сторож проснулся и ушёл пить чай.', knock: 'Бум! Книга упала, сторож пошёл разбираться — и заодно пить чай.', smother: 'Пф-ф. Свеча погасла от смущения.',
+      search: 'Тут потайной ход!', catch: 'Поймал!', fluff: 'Кот сел на тесто. Тесто подошло от уюта.', warm: 'Тёплый кот обнял миски — тесто пыхтит и поднимается.',
+      scare: 'МЯУ! Крысы бросились наутёк — прямо до первого препятствия.', pull: 'Тесто прилипло и едет следом.' };
+    if (ev === 'meow' || ev === 'scare') Sound.catMeow(P.cats[ai], 1.2);
+    else Sound.play(ev === 'woke' ? 'woke' : ev === 'catch' ? 'pop' : o.t === 'jump' ? 'pop' : ev === 'knock' ? 'soft' : ev === 'switch' ? 'blip' : ev === 'fluff' || ev === 'warm' ? 'chime' : 'step');
+    if (ev === 'woke') this.toast(P.st.rule === 'hush' ? 'Сторож проснулся от подозрительной тишины и отнёс кота ко входу. Топай погромче!' : 'Сторож проснулся, вздохнул и отнёс кота ко входу. И снова уснул.');
+    else if (say[ev]) this.toast(say[ev]);
+    const moved = ev !== 'woke' && (fx !== C.x || fy !== C.y), hopH = o.t === 'jump' ? 30 : 10;
     // Кот прыгает в новую клетку по дуге; после «сторож отнёс ко входу» — мягко появляется.
-    const animCat = () => { const g = P.inner.querySelector('.pzcat'); if (!g) return;
+    const animCat = () => { const g = P.inner.querySelector(`.pzcat[data-i="${ai}"]`); if (!g || ev === 'switch') return;
       if (ev === 'woke'){ g.setAttribute('opacity', '0'); return Juice.tween(500, e => g.setAttribute('opacity', e.toFixed(2))); }
       if (!moved) return Juice.tween(380, (_, k) => g.setAttribute('transform', `translate(0 ${(-8 * Math.sin(Math.PI * k)).toFixed(1)})`), Ease.linear);
-      const dx = (fx - P.st.x) * 40, dy = (fy - P.st.y) * 40; g.setAttribute('transform', `translate(${dx} ${dy})`);
+      const dx = (fx - C.x) * 40, dy = (fy - C.y) * 40; g.setAttribute('transform', `translate(${dx} ${dy})`);
       Juice.tween(o.t === 'jump' ? 420 : 240, (e, k) => g.setAttribute('transform', `translate(${(dx * (1 - e)).toFixed(1)} ${(dy * (1 - e) - hopH * Math.sin(Math.PI * k)).toFixed(1)})`), Ease.inOut); };
-    if (ev === 'woke') this.toast('Сторож проснулся, вздохнул и отнёс кота ко входу. И снова уснул.');
-    if (ev === 'meow' || ev === 'knock') this.toast(ev === 'meow' ? 'МЯУ! Сторож проснулся и ушёл пить чай.' : 'Бум! Книга упала, сторож пошёл разбираться — и заодно пить чай.');
-    if (ev === 'smother') this.toast('Пф-ф. Свеча погасла от смущения.');
-    if (ev === 'search') this.toast('Тут потайной ход!');
+    if (ev === 'catch'){ const b = P.inner.querySelector('.board svg'); if (b){ const r = b.getBoundingClientRect(); FX.sparkle(r.left + (C.x + .5) / P.st.P.w * r.width, r.top + (C.y + .5) / P.st.P.h * r.height, 8, 24); } }
     if (ev !== 'win'){ this.renderPuzzle(); animCat(); return; }
-    const stars = Puzzle.stars(P.L, P.st.moves);
+    const stars = Puzzle.stars(P.L, P.st.moves), info = BUILDING_INFO[P.L.building];
     this.renderPuzzle(); animCat(); Sound.play('fanfare'); FX.burst(innerWidth / 2, innerHeight / 3, 26);
-    const res = Orders.finishPuzzle(P.levelId, P.cat.id, stars);
+    const res = Orders.finishPuzzle({ levelId: P.levelId, catIds: P.cats.map(c => c.id), ...P.ctx }, stars);
     if (res.coins){ const b = P.inner.querySelector('.board'); if (b){ const [x, y] = Juice.center(b); FX.coinsTo(x, y, Math.min(10, 3 + Math.round(res.coins / 10))); } }
     const st = el('div', { class: 'stars' }); for (let i = 1; i <= 3; i++) st.append(el('span', { class: i <= stars ? '' : 'off', text: '★' }));
     // Звёзды выскакивают по одной, каждая со звоном и искрами
     [...st.children].forEach((sp, i) => { sp.style.transform = 'scale(0)';
       setTimeout(() => { Juice.appear(sp, 0, 500); if (i < stars){ Sound.play('star'); const [x, y] = Juice.center(sp); FX.sparkle(x, y, 6, 24); } }, 700 + i * 320); });
-    const msg = [`Ходов: ${P.st.moves}.`, res.coins ? `+${res.coins} монет.` : '', res.moved ? `${P.cat.name} теперь работает в библиотеке и живёт в городе.` : '',
+    const names = res.moved.map(c => c.name).join(' и ');
+    const msg = [`Ходов: ${P.st.moves}.`, res.coins ? `+${res.coins} монет.` : '', res.kind === 'weekly' ? 'Странный заказ недели выполнен!' : '',
+      names ? `${names} теперь ${res.moved.length > 1 ? 'работают' : 'работает'} ${info.job} и ${res.moved.length > 1 ? 'живут' : 'живёт'} в городе.` : '',
       stars < 3 ? 'Есть путь короче — может, другой кот или подсказка помогут?' : 'Изящно!'].filter(Boolean).join(' ');
     const tutDone = S.flags.tutorial === TUTORIAL.done && !S.flags.tutShown;
-    P.inner.append(el('div', { class: 'box', style: 'text-align:center' }, el('h3', { text: 'Книга добыта!' }), st, el('p', { text: msg }),
+    P.inner.append(el('div', { class: 'box', style: 'text-align:center' }, el('h3', { text: info.win }), st, el('p', { text: msg }),
       tutDone ? el('div', { class: 'reveal', text: TUTORIAL.say.done }) : null,
       el('div', { class: 'row' }, el('button', { class: 'btn', text: 'Готово', onclick: () => { P.wrap.remove(); this.pz = null; this.show('home'); } }))));
     if (tutDone){ S.flags.tutShown = 1; Save.schedule(); }
     P.inner.lastChild.scrollIntoView({ behavior: 'smooth' });
   },
   puzzleHint(){ const P = this.pz; P.hint = Math.min(3, P.hint + 1);
-    if (P.hint === 3){ const sol = Puzzle.solve(P.L, P.acts, P.st); P.hintMove = sol ? sol.path[0] : null; this.toast('Первый ход подсвечен розовым'); }
+    if (P.hint === 3){ const sol = Puzzle.solve(P.L, P.acts, P.st); P.hintMove = sol ? sol.path[0] : null;
+      this.toast(!sol ? 'Отсюда не выйдет — нажми «Заново».' : P.hintMove.x != null ? 'Первый ход подсвечен розовым' : 'Подсказка: нажми кнопку, выделенную ярко'); }
     this.renderPuzzle(); },
   toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(this._tt); this._tt = setTimeout(() => t.classList.remove('on'), 2600); },
   /** Экран восстановления: показывается вместо игры, если сохранение не читается. */
@@ -2164,7 +2603,45 @@ const Debug = {
       ok(all, 'любой из 100 случайных котов проходит библиотеку'); }
     // миграция v1 → v2
     { const v1 = newState(); delete v1.puzzles; delete v1.orders; v1.saveVersion = 1; v1.flags = { tutorial: 0 };
-      const r = Save.parseRaw(JSON.stringify(v1)); ok(r.state && r.migrated && isObj(r.state.puzzles) && r.state.saveVersion === 2, 'миграция сохранения v1 → v2 (этап 1 → этап 2)'); }
+      const r = Save.parseRaw(JSON.stringify(v1)); ok(r.state && r.migrated && isObj(r.state.puzzles) && r.state.saveVersion === SAVE_VERSION && isObj(r.state.strays), 'миграция сохранения v1 → v3 (этап 1 → этап 4)'); }
+    // ===== ЭТАП 4: здания, заказы, генератор, бродячие коты, Котопедия =====
+    { const sv = (L, a) => { const r = Puzzle.solve(L, a); return r ? r.moves : 999; }, PR = mulberry32(77);
+      const T = { none:[], quiet:['sneak'], agile:['jump', 'knock'], fluffy:['smother'], curious:['search'], loud:['meow'], toasty:['smother', 'warm'] };
+      for (const [id, L] of Object.entries(LEVELS)){ const pair = !!L.pair, base = pair ? [[], []] : [];
+        const n = sv(L, base); let bestM = 999, all = n < 999;
+        for (const a of Object.values(T)) for (const b of pair ? [T.none, T.fluffy, T.loud] : [null]){ const m = sv(L, pair ? [a, b] : a); bestM = Math.min(bestM, m); if (m >= 999) all = false; }
+        for (let i = 0; i < 12; i++){ const r = () => Genetics.actionsOf(Genetics.phenotypeOf(Genetics.randomGenotype(PR))); if (sv(L, pair ? [r(), r()] : r()) >= 999) all = false; }
+        ok(all && Puzzle.stars(L, bestM) === 3 && L.par[3] < L.par[2], `${L.name}: проходим любым котом${pair ? ' (парой)' : ''}, без черт ${n} ход., лучший ${bestM} → 3★`); }
+      const hush = LEVELS.weird_library; ok(sv(hush, []) < sv(hush, ['sneak']), 'странный заказ «тишина»: тихому коту теперь труднее, обычному — легче');
+      const st = Puzzle.init(LEVELS.port1, []); const r0 = st.rats.map(r => r.join()); Puzzle.apply(st, { t:'move', x:4, y:4, dx:0, dy:-1 });
+      ok(st.rats.map(r => r.join()).join() !== r0.join(), 'порт: испуганная крыса отбегает от не тихого кота');
+      const sq = Puzzle.init(LEVELS.port1, ['sneak']); Puzzle.apply(sq, { t:'move', x:4, y:4, dx:0, dy:-1 }); ok(sq.rats.map(r => r.join()).join() === r0.join(), 'порт: тихий кот крыс не пугает');
+      const bk = Puzzle.init(LEVELS.bakery1, ['smother', 'warm']); bk.cats[0].x = 4; bk.cats[0].y = 2; Puzzle.apply(bk, { t:'warm' });
+      ok(bk.won, 'пекарня: тёплый кот поднимает всё тесто рядом за один ход'); }
+    { const keep = S; S = newState(); S.flags.tutorial = TUTORIAL.done; S.coins = 0;
+      ok(ORDERS.length >= 25 && ORDERS.length <= 30 && new Set(ORDERS.map(o => o.id)).size === ORDERS.length, `ручных заказов: ${ORDERS.length}, id уникальны`);
+      ok(ORDERS.every(o => o.type === 'puzzle' ? !!LEVELS[o.level] : Object.entries(o.need).every(([g, v]) => GENES[g] && Genetics.phenoIds(g).includes(v))), 'все заказы ссылаются на существующие поля и признаки');
+      const v = Orders.visible(); ok(v.filter(o => o.type === 'puzzle').length === CONFIG.ordersVisible.puzzle && v.filter(o => o.type === 'breed').length === CONFIG.ordersVisible.breed, 'открыто по несколько заказов каждого типа');
+      for (const o of ORDERS) S.orders[o.id] = { at: 1 }; S.puzzles = { library1:{ stars:1 }, port1:{ stars:2 } };
+      const g = Orders.visible(); ok(g.length === 4 && g.every(o => o.id.startsWith('gen_') && !validateGenOrder(o)), 'когда ручные заказы кончились — генератор: ' + g.map(o => Orders.card(o).text).join(' | ').slice(0, 160));
+      const kid = Cats.add(Cats.make({ g: Debug.geno(Object.fromEntries(Object.entries(g.find(o => o.type === 'breed').need).map(([k, x]) => { const c = (GENES[k].combos || []).find(c => c.id === x); return [k, c ? [c.a, c.b] : x]; }))), seed: 9 }));
+      const done = Orders.checkBreed([kid], 0); ok(done.length >= 1 && S.coins > 0 && Orders.visible().length === 4, 'сгенерированная цель разведения выполняется и заменяется новой');
+      S.strays.at = 0; Strays.refresh(); ok(S.strays.list.length === CONFIG.strays.count && S.strays.list.every(c => !validateCatRecord(c)), 'пришли бродячие коты');
+      const need = Orders.visible().filter(o => o.type === 'breed').map(o => o.need);
+      ok(S.strays.list.some(c => need.some(n => Object.entries(n).some(([k, x]) => Cats.pheno(c)[k] === x))), 'один из бродяг показывает признак для открытого заказа');
+      const ad = Strays.adopt(S.strays.list[0].id); ok(ad && ad.home === 'house' && S.cats[ad.id] && S.strays.list.length === CONFIG.strays.count - 1, 'бродягу можно приютить');
+      ok(!Strays.refresh(), 'новая компания бродяг — только через несколько часов');
+      S.weekly = { w: Weekly.week(), done: 0 }; const wr = Orders.finishPuzzle({ levelId: Weekly.current(), catIds: [ad.id], weekly: true }, 2);
+      const wr2 = Orders.finishPuzzle({ levelId: Weekly.current(), catIds: [ad.id], weekly: true }, 2);
+      ok(wr.kind === 'weekly' && wr.coins === CONFIG.rewardsMore.weird && wr2.coins === 0, 'странный заказ недели награждает один раз за неделю');
+      ok(WEIRD.includes(Weekly.current()) && Weekly.week(Date.UTC(2026, 11, 14)) - Weekly.week(Date.UTC(2026, 11, 13)) === 1, 'неделя меняется в понедельник, пул идёт по кругу');
+      ok(validateSave(S).length === 0, 'состояние этапа 4 проходит проверку сохранения: ' + validateSave(S).join(','));
+      const bad = JSON.parse(JSON.stringify(S)); bad.gen.list.push({ id:'gen_9', type:'breed', need:{ color:'зелёный' }, who:0, reward:5 });
+      ok(validateSave(bad).length > 0, 'испорченный заказ генератора отклоняется');
+      S = keep; }
+    { const v2 = newState(); delete v2.strays; delete v2.gen; delete v2.weekly; v2.saveVersion = 2; v2.orders = { breed_quiet:{ at: 5 }, library1:{ at: 6 } }; v2.puzzles = { library1:{ stars: 2 } };
+      const r = Save.parseRaw(JSON.stringify(v2)); ok(r.state && r.migrated && r.state.saveVersion === 3 && r.state.puzzles.library1.stars === 2 && r.state.orders.library1, 'миграция v2 → v3: заказы и звёзды тестеров сохранены'); }
+    { const E = Codex.entries(); ok(E.length === BREEDS.length + GENE_IDS.reduce((n, g) => n + Object.values(GENES[g].alleles).filter(a => a.mutant).length, 0) && E.every(e => e.hint && e.desc), `Котопедия «Породы и мутации»: ${E.length} записей, у всех подсказка и подпись`); }
     const fails = out.filter(x => x.startsWith('FAIL')).length;
     out.unshift(`Итого: ${out.length} проверок, ошибок: ${fails}`);
     return out;
