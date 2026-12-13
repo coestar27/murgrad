@@ -180,6 +180,56 @@ input.name{font:inherit;font-size:18px;border:3px solid var(--outline);border-ra
 .sil svg{filter:brightness(0);opacity:.16}
 .lvrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px}
 .pz .hdr .pa{flex:0 0 auto} .pz .hdr > div:last-child{flex:1;min-width:0} .pz .hdr.two svg{width:44px}
+/* этап 6: комната-питомник, город, коллекция */
+.room{position:relative;border:3px solid var(--outline);border-radius:20px;overflow:hidden;box-shadow:0 4px 0 var(--outline);background:#F6E7D8;margin-bottom:8px}
+.room svg.rm{display:block;width:100%;height:auto;touch-action:manipulation}
+.sprite{cursor:pointer}
+.sprite .hop{transform-box:fill-box}
+.sprite .br{transform-box:fill-box;transform-origin:50% 100%;animation:breathe 3.2s ease-in-out infinite}
+@keyframes breathe{0%,100%{transform:scale(1,1)}50%{transform:scale(.985,1.025)}}
+.sprite.play .br{animation:playhop 2.6s ease-in-out infinite}
+@keyframes playhop{0%,62%,100%{transform:none}70%{transform:translateY(-9%) scale(.97,1.04)}78%{transform:translateY(0) scale(1.05,.95)}84%{transform:none}}
+.sprite.work .br{animation:workbob 1.6s ease-in-out infinite}
+@keyframes workbob{0%,100%{transform:none}50%{transform:translateY(-4%) rotate(-3deg)}}
+.zz{font:900 13px Nunito,system-ui,sans-serif;fill:#5B4BC4;stroke:#fff;stroke-width:3px;paint-order:stroke;animation:zz 3s ease-in-out infinite;transform-box:fill-box}
+@keyframes zz{0%{opacity:0;transform:translate(0,4px)}30%{opacity:1}100%{opacity:0;transform:translate(6px,-14px)}}
+.room .cell{fill:rgba(255,255,255,.18);stroke:#5B4BC4;stroke-width:2;stroke-dasharray:5 4;cursor:pointer}
+.room .cell.full{fill:rgba(91,75,196,.12)}
+.room .cell.sel{fill:rgba(245,192,74,.35)}
+.tray{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.tray .chip.on{background:var(--yellow)}
+.shop{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.shop .it{background:var(--card);border:3px solid var(--outline);border-radius:16px;padding:6px 8px 8px;text-align:center}
+.shop .it svg{width:100%;height:auto;max-height:84px}
+.shop .it .d{font-size:12px;color:var(--muted);min-height:32px}
+.townmap{position:relative;border:3px solid var(--outline);border-radius:20px;overflow:hidden;box-shadow:0 4px 0 var(--outline);margin-bottom:8px;
+  --t-grass:#BFE3A8;--t-road:#F3E6CC;--t-water:#8FC9E8;--t-win:#CFE8F7;--t-tint:#FFFFFF;--t-tint-o:0;--t-lamp:0}
+.townmap[data-time=morning]{--t-tint:#FFD9A8;--t-tint-o:.14}
+.townmap[data-time=sunset]{--t-tint:#F08A4B;--t-tint-o:.22;--t-win:#F5C04A;--t-lamp:.55}
+.townmap[data-time=night]{--t-grass:#93BC8C;--t-road:#D6CBB8;--t-water:#5E86B5;--t-win:#F5C04A;--t-tint:#1E1A40;--t-tint-o:.42;--t-lamp:1}
+.townmap svg{display:block;width:100%;height:auto;touch-action:manipulation}
+.townmap .bld{cursor:pointer}
+.townmap .bang{transform-box:fill-box;transform-origin:50% 100%;animation:bang 1.1s ease-in-out infinite alternate}
+@keyframes bang{0%{transform:scale(1)}100%{transform:scale(1.25) translateY(-2px)}}
+.townmap .boat{animation:boat 4s ease-in-out infinite}
+@keyframes boat{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(3px) rotate(1.5deg)}}
+.townmap .smoke{transform-box:fill-box;animation:smoke 4s ease-out infinite}
+@keyframes smoke{0%{opacity:.8;transform:translate(0,0) scale(.6)}100%{opacity:0;transform:translate(6px,-18px) scale(1.4)}}
+.townmap .rain{position:absolute;inset:0;pointer-events:none;opacity:.5;
+  background:repeating-linear-gradient(105deg,transparent 0 10px,rgba(255,255,255,.75) 10px 11px,transparent 11px 23px);background-size:46px 120px;animation:rain .55s linear infinite}
+@keyframes rain{to{background-position:-12px 120px}}
+.daychip{display:inline-block;margin:0 0 8px 2px}
+.coll{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:4px 0 8px}
+.coll input[type=search],.coll select{font:inherit;font-size:14px;border:3px solid var(--outline);border-radius:12px;padding:5px 8px;background:var(--card);color:var(--ink);min-width:0}
+.coll input[type=search]{flex:1 1 140px}
+.coll .chip.on{background:var(--violet);color:#fff}
+.limit{background:var(--yellow);border:3px solid var(--outline);border-radius:14px;padding:6px 10px;font-size:13px;margin:6px 0}
+.card .town{position:absolute;top:6px;right:6px;background:var(--water)}
+.card .tg{position:absolute;top:4px;left:8px;color:var(--pink);font-size:18px}
+.rel{font-size:13px;margin:6px 0}
+.away .it{display:flex;gap:10px;align-items:center;background:var(--card);border:3px solid var(--outline);border-radius:16px;padding:6px 10px;margin:8px 0}
+.away .it .art{width:64px;flex:0 0 64px}
+.away .post{background:#FFF8E6;border:3px dashed var(--orange);border-radius:16px;padding:8px 10px;margin:8px 0;font-size:14px}
 </style>
 </head>
 <body>
@@ -205,7 +255,7 @@ input.name{font:inherit;font-size:18px;border:3px solid var(--outline);border-ra
    1. КОНФИГУРАЦИЯ, КОНСТАНТЫ И ТАБЛИЦЫ ДАННЫХ
    Всё, что балансируется (цены, шансы, гены, тексты), — только здесь.
    ===================================================================== */
-const SAVE_VERSION = 4;      // версия формата общего сохранения (2: заказы, головоломки, обучение; 3: бродячие коты, генератор, странные заказы; 4: редкие гости)
+const SAVE_VERSION = 5;      // версия формата общего сохранения (2: заказы, головоломки, обучение; 3: бродячие коты, генератор, странные заказы; 4: редкие гости; 5: декор, отношения, город)
 const GENOME_VERSION = 2;    // версия формата генома (2: новые мутантные аллели этапа 5)
 const CODE_VERSION = 1;      // версия кода обмена котом
 const KEY_PREFIX = 'murgrad_';
@@ -216,7 +266,7 @@ const CONFIG = {
   startCoins: 50,
   mutationChance: 0.05,     // шанс мутации на котёнка
   mutantFreq: 0.002,        // «условная» частота мутантного аллеля для честного прогноза
-  litter: { min:2, max:4, weights:{2:0.3, 3:0.45, 4:0.25}, tutorial:4 },
+  litter: { min:2, max:4, weights:{2:0.3, 3:0.45, 4:0.25}, friendWeights:{2:0.15, 3:0.45, 4:0.4}, tutorial:4 }, // friendWeights — помёт у котов-друзей
   growMinutes: { min:60, max:120 },
   houseSoftLimit: 24,
   vetPrice: 15,
@@ -227,7 +277,39 @@ const CONFIG = {
   ordersVisible: { puzzle:2, breed:2 }, // сколько заказов каждого типа открыто одновременно
   strays: { hours:4, count:3, rareEvery:3 }, // бродячие коты: новая компания раз в N часов; в каждой rareEvery-й — редкий гость
   limits: { name:24, owner:24, note:140, catCode:4000, saveCode:500000, cats:2000 },
+  // этап 6
+  town: { coinsPerHour:2, maxHours:12, awayMinutes:20, rainChance:.18, postcardHours:2 }, // работник приносит coinsPerHour; копится не больше maxHours
+  rel: { friend:3, rival:-3, peacePrice:5, breed:1, pairPuzzle:2 }, // отношения: порог дружбы/ссоры, цена «помирить», +за совместное дело
+  room: { cols:6, rows:3, maxCats:9, shuffleMinutes:3, maxEach:9 }, // комната питомника: клетки пола, сколько котов видно, как часто меняют места
 };
+
+/* Декор питомника (этап 6). use: sleep — спят, play — играют, hide — прячутся. foot — куда встаёт кот в клетке, sc — его масштаб.
+   Цены — в монетах; чтобы поменять цену или подпись, просто правьте строку. */
+const DECOR = {
+  box:    { name:'Коробка', price:5, use:'hide', foot:[30,33], sc:.8, desc:'Самая дешёвая и самая любимая вещь в доме.' },
+  yarn:   { name:'Корзинка клубков', price:10, use:'play', foot:[22,46], sc:.85, desc:'Клубки распутываются сами. С помощью котов.' },
+  plant:  { name:'Фикус', price:10, use:'hide', foot:[40,42], sc:.78, desc:'За ним совсем не видно. Ну, почти.' },
+  pillow: { name:'Пуфик', price:12, use:'sleep', foot:[30,34], sc:.88, desc:'Спят на нём по очереди. Очередь соблюдается редко.' },
+  rug:    { name:'Круглый ковёр', price:12, use:'sleep', foot:[30,40], sc:.92, desc:'Лучшее место, чтобы растянуться посреди дороги.' },
+  scratch:{ name:'Когтеточка', price:15, use:'play', foot:[30,8], sc:.78, desc:'Чтобы диван дожил до весны.' },
+  basket: { name:'Корзина с пледом', price:18, use:'sleep', foot:[30,38], sc:.85, desc:'Пахнет бабушкиным пирогом и немножко сеном.' },
+  bed:    { name:'Лежанка', price:20, use:'sleep', foot:[30,40], sc:.88, desc:'Мягкая, круглая, тёплая. Всегда занята.' },
+  house:  { name:'Домик', price:25, use:'hide', foot:[30,47], sc:.56, desc:'Своя крыша над ушами.' },
+  tower:  { name:'Кошачья башня', price:30, use:'play', foot:[22,-12], sc:.76, desc:'Отсюда удобно смотреть на всех свысока.' },
+};
+/* Отношения: совместимость характеров (ключ — два id характера по алфавиту). Родственники всегда дружат.
+   Друзья (≥ CONFIG.rel.friend) чаще приносят большой помёт; соперники (≤ CONFIG.rel.rival) не хотят работать в паре. */
+const CHAR_AFFINITY = { 'goof|proud':-2, 'busy|sleepy':-2, 'proud|sly':-1, 'busy|klutz':-1, 'dreamer|proud':-1,
+  'dreamer|goof':2, 'calm|sleepy':1, 'goof|sly':1, 'busy|calm':1, 'klutz|sleepy':1 };
+/* Открытки от котов, живущих в Мурграде ({name} — имя кота). */
+const POSTCARDS = ['{name} пишет: «Нашёл в порту коробку. Теперь это мой дом. Приезжай в гости».',
+  '{name} пишет: «В пекарне дают обрезки. Я тут надолго».', '{name} пишет: «Сова Петровна читала мне вслух. Я притворялся, что не сплю».',
+  '{name} пишет: «Видел чайку. Чайка видела меня. Ничья».', '{name} пишет: «Шёл дождь. Я переждал его на чужом подоконнике. Очень уютно».',
+  '{name} пишет: «Тут все говорят, что я похож на тебя. Это комплимент?»', '{name} пишет: «Спал на солнышке у фонтана. Рекомендую».',
+  '{name} пишет: «Почтальон Барсуков опять перепутал адрес. Зато я получил чужую рыбку».'];
+const TIME_NAMES = { morning:'Утро', day:'День', sunset:'Закат', night:'Ночь' };
+/* Теги коллекции: игрок ставит их в карточке кота. */
+const CAT_TAGS = { fav:'♥ Любимчик', breed:'Для разведения', work:'Для заказов' };
 
 /* Гены. Доминирование = ранг аллеля: проявляется аллель с бо́льшим рангом.
    combos — особые сочетания пар (имеют приоритет над рангами).
@@ -710,7 +792,7 @@ const Genetics = {
     g[gid] = slot ? [g[gid][0], to] : [to, g[gid][1]];
     return { gid, slot, from, to };
   },
-  litterSize(rng, tutorial = false){ return tutorial ? CONFIG.litter.tutorial : +pickWeighted(CONFIG.litter.weights, rng); },
+  litterSize(rng, tutorial = false, weights = CONFIG.litter.weights){ return tutorial ? CONFIG.litter.tutorial : +pickWeighted(weights, rng); },
   /** Котёнок по настоящим генотипам родителей (только для симуляции, не для интерфейса). */
   makeKittenGenotype(ga, gb, rng, chance){ const g = this.inheritGenotype(ga, gb, rng); return { g, mutation: this.applyMutation(g, rng, chance) }; },
   /** Точный перебор для известных генотипов: 4 равновероятные комбинации → распределение фенотипа (без мутаций). */
@@ -776,7 +858,8 @@ function newState(){
   return { saveVersion: SAVE_VERSION, genomeVersion: GENOME_VERSION, created: Date.now(), updated: Date.now(),
     coins: CONFIG.startCoins, day: 1, playerName: '', cats: {}, notebook: {}, codex: { genes:{}, breeds:{} },
     settings: { music:.5, sfx:.7, muted:false, useHypo:false }, flags: { tutorial:0, expert:0 }, lastSeen: Date.now(), lastBackupReminder: 0,
-    puzzles: {}, orders: {}, strays: { at:0, list:[], n:0 }, gen: { n:0, list:[] }, weekly: { w:0, done:0 } };
+    puzzles: {}, orders: {}, strays: { at:0, list:[], n:0 }, gen: { n:0, list:[] }, weekly: { w:0, done:0 },
+    decor: { owned:{}, placed:[] }, rel: {}, town: { at: Date.now() } };
 }
 function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 function randSeed(){ return (Math.random() * 4294967296) >>> 0; }
@@ -798,8 +881,10 @@ const Cats = {
   hypo(cat, gid){ const n = S && S.notebook[cat.id]; return (n && n[gid]) || null; },
   isGrown(cat){ return !cat.grownAt || cat.grownAt <= Date.now(); },
   minutesToGrow(cat){ return Math.max(0, Math.ceil((cat.grownAt - Date.now()) / 60000)); },
-  /** Взрослые коты дома (можно скрещивать и отправлять на заказы). */
-  adults(){ return this.list().filter(c => (c.home === 'house' || c.home === 'guest') && this.isGrown(c)); },
+  /** Взрослые коты дома и в городе (можно скрещивать и отправлять на заказы: коты из Мурграда остаются доступны). */
+  adults(){ return this.list().filter(c => (c.home === 'house' || c.home === 'guest' || c.home === 'town') && this.isGrown(c)); },
+  /** Коты, которые живут в питомнике (свои и гости). */
+  atHome(){ return this.list().filter(c => c.home === 'house' || c.home === 'guest'); },
   freeName(){ const used = new Set(this.list().map(c => c.name)); const free = CAT_NAMES.filter(n => !used.has(n));
     if (free.length) return free[(Math.random() * free.length) | 0];
     return CAT_NAMES[(Math.random() * CAT_NAMES.length) | 0] + ' ' + (2 + ((Math.random() * 98) | 0)); },
@@ -949,6 +1034,14 @@ function validateSave(s){
   if (!isObj(s.gen) || !isInt(s.gen.n, 0, 1e7) || !Array.isArray(s.gen.list) || s.gen.list.length > 10 || s.gen.list.some(o => validateGenOrder(o))) errs.push('генератор заказов');
   if (!isObj(s.weekly) || !isInt(s.weekly.w, 0, 1e7) || !isInt(s.weekly.done, 0, 1)) errs.push('заказ недели');
   if (isObj(s.flags) && (!isInt(s.flags.tutorial, 0, 99) || !isInt(s.flags.expert || 0, 0, 1e6))) errs.push('флаги');
+  const D = s.decor, cells = CONFIG.room.cols * CONFIG.room.rows;
+  if (!isObj(D) || !isObj(D.owned) || !Array.isArray(D.placed) || D.placed.length > cells
+    || !Object.entries(D.owned).every(([k, v]) => DECOR[k] && isInt(v, 0, CONFIG.room.maxEach))
+    || !D.placed.every(x => isObj(x) && DECOR[x.i] && isInt(x.c, 0, cells - 1))
+    || new Set(D.placed.map(x => x.c)).size !== D.placed.length
+    || !Object.keys(DECOR).every(k => D.placed.filter(x => x.i === k).length <= (D.owned[k] || 0))) errs.push('декор');
+  if (!isObj(s.rel) || Object.keys(s.rel).length > 20000 || !Object.entries(s.rel).every(([k, v]) => /^[a-z0-9_-]{1,32}\|[a-z0-9_-]{1,32}$/i.test(k) && isInt(v, -20, 20))) errs.push('отношения');
+  if (!isObj(s.town) || !isNum(s.town.at, 0, 1e14)) errs.push('город');
   return errs;
 }
 
@@ -967,6 +1060,8 @@ SAVE_MIGRATIONS[1] = s => { s.puzzles = {}; s.orders = {}; if (!isObj(s.flags)) 
 SAVE_MIGRATIONS[2] = s => { s.strays = { at:0, list:[] }; s.gen = { n:0, list:[] }; s.weekly = { w:0, done:0 }; return s; };
 // v3 → v4 (этап 5): счётчик компаний бродяг для редких гостей. Коты, звёзды и заказы не меняются.
 SAVE_MIGRATIONS[3] = s => { if (isObj(s.strays)) s.strays.n = 0; return s; };
+// v4 → v5 (этап 6): декор питомника, отношения котов, касса города. Коты, работа в городе, звёзды и заказы не меняются.
+SAVE_MIGRATIONS[4] = s => { s.decor = { owned:{}, placed:[] }; s.rel = {}; s.town = { at: Date.now() }; return s; };
 const GENOME_MIGRATIONS = {
   // 1 → 2 (этап 5): в таблицы добавлены новые мутантные аллели; старые генотипы остаются как есть.
   1: g => g,
@@ -1007,8 +1102,9 @@ const Save = {
     }
     const r = this.parseRaw(raw);
     if (r.error) return { recover: true, reason: r.error, newer: r.newer };
+    const seen = r.state.updated; // когда игрок был в последний раз — для экрана «Пока тебя не было»
     if (r.migrated){ this.pushBackup(raw, 'перед обновлением формата'); this.writeState(r.state); }
-    return { state: r.state };
+    return { state: r.state, seen };
   },
   writeState(st){ st.updated = Date.now(); localStorage.setItem(KEYS.save, JSON.stringify(st)); },
   write(){ if (!S || this.broken) return; try { this.writeState(S); } catch (e) { UI.toast('Не удалось сохранить: в браузере мало места'); } },
@@ -1243,13 +1339,14 @@ function drawCat(ph, seed, opts = {}){
     ветеринар, блокнот гипотез, честный предпросмотр пары, родословная)
    ===================================================================== */
 const Breeding = {
-  canBreed(cat){ return !!cat && (cat.home === 'house' || cat.home === 'guest') && Cats.isGrown(cat); },
+  canBreed(cat){ return !!cat && (cat.home === 'house' || cat.home === 'guest' || cat.home === 'town') && Cats.isGrown(cat); },
   tutorialActive(){ return S.flags.tutorial < TUTORIAL.done; },
   /** Скрещивание: помёт по настоящим генотипам. Выход: котята, раскрытые тайны, первые проявления (для праздника). */
   breed(aId, bId){
     const A = Cats.get(aId), B = Cats.get(bId);
     if (!A || !B || A === B || !this.canBreed(A) || !this.canBreed(B)) return null;
-    const R = Math.random, tut = this.tutorialActive(), n = Genetics.litterSize(R, tut), now = Date.now();
+    const R = Math.random, tut = this.tutorialActive(), friends = Rel.kind(A, B) === 'friends', now = Date.now();
+    const n = Genetics.litterSize(R, tut, friends ? CONFIG.litter.friendWeights : CONFIG.litter.weights);
     const kittens = [], reveals = [], firsts = [];
     for (let i = 0; i < n; i++){
       const { g } = Genetics.makeKittenGenotype(A.g, B.g, R);
@@ -1259,8 +1356,9 @@ const Breeding = {
       kittens.push(k); reveals.push(...this.markCarriers(k)); firsts.push(...Codex.observe(k));
     }
     Orders.checkBreed(kittens);
+    if (!Rel.kin(A, B)) Rel.add(A, B, CONFIG.rel.breed);
     Save.schedule();
-    return { kittens, reveals, firsts, parents: [A, B] };
+    return { kittens, reveals, firsts, parents: [A, B], friends };
   },
   /** Единственный вывод, который игра делает сама: у котёнка проявился рецессив (он точно гомозиготен) →
       оба родителя отмечаются носителями. Возвращает новые раскрытые факты. */
@@ -1453,11 +1551,12 @@ const Orders = {
     let coins = 0, moved = [], kind = 'replay';
     if (order && !this.done(order.id)){
       if (order.id.startsWith('gen_')){ coins = order.reward; kind = 'gen'; this.complete(order, 0, (Cats.get(catIds[0]) || {}).name); }
-      else { coins = CONFIG.rewards.stars[stars]; kind = 'order'; this.complete(order, 0);
-        for (const id of catIds){ const cat = Cats.get(id); if (cat && cat.home === 'house'){ cat.home = 'town'; cat.job = L.building; moved.push(cat); } } } }
+      else { coins = CONFIG.rewards.stars[stars]; kind = 'order'; this.complete(order, 0); Town.collect(); // касса города — до прихода новых работников
+        for (const id of catIds){ const cat = Cats.get(id); if (cat && (cat.home === 'house' || (cat.home === 'town' && !cat.job))){ cat.home = 'town'; cat.job = L.building; moved.push(cat); } } } }
     else if (ctx.weekly && Weekly.current() === levelId && !Weekly.done()){ coins = CONFIG.rewardsMore.weird; kind = 'weekly'; S.weekly = { w: Weekly.week(), done: 1 }; }
     else if (stars > prev) coins = (stars - prev) * CONFIG.rewards.improve;
     S.puzzles[levelId] = { stars: Math.max(prev, stars) };
+    if (catIds.length === 2){ const [a, b] = catIds.map(id => Cats.get(id)); if (a && b) Rel.add(a, b, CONFIG.rel.pairPuzzle); }
     if (coins) Economy.addCoins(coins);
     if (levelId === 'library1' && S.flags.tutorial < TUTORIAL.done){ S.flags.tutorial = TUTORIAL.done; Tutorial.strays(); }
     Save.schedule();
@@ -1508,6 +1607,161 @@ const Strays = {
   adopt(id){ const c = S.strays.list.find(x => x.id === id); if (!c) return null;
     S.strays.list = S.strays.list.filter(x => x !== c); c.home = 'house'; c.born = Date.now();
     Cats.add(c); Codex.observe(c); Orders.checkBreed([c], 900); Save.schedule(); return c; },
+};
+
+/* ---------- Этап 6: отношения котов ----------
+   Отношение пары = основа (родство, характеры, чуть-чуть случая по id) + история (S.rel: совместные дела, примирения).
+   Генов не касается: зависит только от характеров, родства и того, что коты делали вместе. */
+const Rel = {
+  key(a, b){ return a.id < b.id ? a.id + '|' + b.id : b.id + '|' + a.id; },
+  kin(a, b){ const pa = a.parents || [], pb = b.parents || [];
+    return pa.includes(b.id) || pb.includes(a.id) || pa.some(p => p && pb.includes(p)); },
+  base(a, b){ if (this.kin(a, b)) return CONFIG.rel.friend;
+    let h = 0; for (const ch of this.key(a, b)) h = (Math.imul(h, 31) + ch.charCodeAt(0)) | 0;
+    return (a.char === b.char ? 1 : 0) + (CHAR_AFFINITY[[a.char, b.char].sort().join('|')] || 0) + ((h >>> 0) % 3) - 1; },
+  value(a, b){ return Math.max(-5, Math.min(5, this.base(a, b) + (S.rel[this.key(a, b)] || 0))); },
+  kind(a, b){ if (!a || !b || a === b) return null; const v = this.value(a, b);
+    return v >= CONFIG.rel.friend ? 'friends' : v <= CONFIG.rel.rival ? 'rivals' : null; },
+  add(a, b, n){ const k = this.key(a, b); S.rel[k] = Math.max(-20, Math.min(20, (S.rel[k] || 0) + n)); Save.schedule(); },
+  /** Помирить соперников: угощение за монеты, отношение становится ровным. */
+  makePeace(a, b){
+    if (this.kind(a, b) !== 'rivals') return { error:'Они и так не ссорятся.' };
+    if (S.coins < CONFIG.rel.peacePrice) return { error:`Нужно ${CONFIG.rel.peacePrice} монет на угощение.` };
+    Economy.addCoins(-CONFIG.rel.peacePrice); S.rel[this.key(a, b)] = Math.max(-20, Math.min(20, -this.base(a, b))); Save.schedule(); return { ok:true }; },
+  /** Друзья и соперники кота среди своих котов (дома и в городе). */
+  of(cat){ const out = { friends:[], rivals:[] };
+    for (const c of Cats.list()) if (c !== cat && c.home !== 'guest'){ const k = this.kind(cat, c); if (k) out[k].push(c); }
+    return out; },
+};
+
+/* ---------- Этап 6: город ----------
+   Время суток — по часам игрока; дождь — иногда, по номеру часа (одинаково весь час).
+   Коты-работники копят монеты в кассе города; отсутствие игрока ничего не стоит (копится до CONFIG.town.maxHours). */
+const Town = {
+  phase(d = new Date()){ const h = d.getHours(); return h >= 6 && h < 11 ? 'morning' : h >= 11 && h < 17 ? 'day' : h >= 17 && h < 21 ? 'sunset' : 'night'; },
+  raining(now = Date.now()){ const x = Math.imul(Math.floor(now / 3600e3) ^ 0x5bd1e995, 0x27d4eb2d) >>> 0; return (x % 1000) / 1000 < CONFIG.town.rainChance; },
+  workers(){ return Cats.list().filter(c => c.home === 'town' && c.job); },
+  rate(){ return this.workers().length * CONFIG.town.coinsPerHour; },
+  /** Забрать монеты из кассы. Дробные остатки не теряются: время сдвигается ровно на оплаченное. */
+  collect(now = Date.now()){
+    const r = this.rate(), cap = CONFIG.town.maxHours * 3600e3;
+    if (!r){ S.town.at = now; return 0; }
+    if (now - S.town.at > cap) S.town.at = now - cap;
+    const n = Math.floor((now - S.town.at) / 3600e3 * r);
+    if (n > 0){ S.town.at += n / r * 3600e3; Economy.addCoins(n); }
+    Save.schedule(); return n; },
+  /** Переселить в Мурград: кот гуляет по городу и иногда присылает открытки; его можно позвать домой. */
+  moveToTown(cat){ if (!cat || cat.home !== 'house') return false; Town.collect(); cat.home = 'town'; cat.job = null; Save.schedule(); return true; },
+  callHome(cat){ if (!cat || cat.home !== 'town') return false; Town.collect(); cat.home = 'house'; cat.job = null; Save.schedule(); return true; },
+};
+
+/* ---------- Этап 6: декор питомника ----------
+   S.decor.owned — сколько куплено, S.decor.placed — что стоит в комнате ({ i: предмет, c: клетка пола }). */
+const Decor = {
+  cells(){ return CONFIG.room.cols * CONFIG.room.rows; },
+  stock(id){ return (S.decor.owned[id] || 0) - S.decor.placed.filter(p => p.i === id).length; },
+  at(c){ return S.decor.placed.find(p => p.c === c) || null; },
+  buy(id){ const d = DECOR[id]; if (!d) return { error:'Такого нет.' };
+    if ((S.decor.owned[id] || 0) >= CONFIG.room.maxEach) return { error:'Хватит и этих!' };
+    if (S.coins < d.price) return { error:`Нужно ${d.price} монет. Заказы и коты-работники помогут!` };
+    Economy.addCoins(-d.price); S.decor.owned[id] = (S.decor.owned[id] || 0) + 1; Save.schedule(); return { ok:true }; },
+  place(id, c){ if (!DECOR[id] || this.stock(id) < 1 || this.at(c) || !(c >= 0 && c < this.cells())) return false;
+    S.decor.placed.push({ i:id, c }); Save.schedule(); return true; },
+  take(c){ const p = this.at(c); if (!p) return null; S.decor.placed = S.decor.placed.filter(x => x !== p); Save.schedule(); return p.i; },
+  /** Кто где в комнате. Раз в несколько минут коты меняют места (детерминированно для этого отрезка времени).
+      Предпочтения — от характера и причуды; иногда кот упрямо сидит на полу. */
+  layout(cats, slot){
+    const R = mulberry32((slot >>> 0) ^ 0xC0FFEE), C = CONFIG.room, free = S.decor.placed.slice(), taken = new Set(S.decor.placed.map(p => p.c)), out = [];
+    const list = cats.slice().sort((a, b) => (a.id < b.id ? -1 : 1)).map(c => [R(), c]).sort((a, b) => a[0] - b[0]).map(x => x[1]).slice(0, C.maxCats);
+    for (const cat of list){
+      const w = { sleep:1, play:1, hide:1 };
+      if (cat.char === 'sleepy' || cat.char === 'calm') w.sleep = 3;
+      if (cat.char === 'goof' || cat.char === 'klutz' || cat.char === 'dreamer' || !Cats.isGrown(cat)) w.play = 3;
+      if (cat.char === 'sly' || cat.char === 'proud') w.hide = 2.5;
+      if (cat.quirk === 3){ w.hide = 6; w.sleep = .2; } // «спит только в коробках»
+      const opts = free.filter(p => w[DECOR[p.i].use] > 0);
+      let pick = null;
+      if (opts.length && R() > .2){ let tot = 0; for (const p of opts) tot += w[DECOR[p.i].use]; let r = R() * tot;
+        for (const p of opts){ r -= w[DECOR[p.i].use]; if (r < 0){ pick = p; break; } } pick = pick || opts[opts.length - 1]; }
+      if (pick){ free.splice(free.indexOf(pick), 1); const d = DECOR[pick.i];
+        out.push({ cat, c: pick.c, x: d.foot[0], y: d.foot[1], sc: d.sc, use: d.use, item: pick.i }); continue; }
+      const cellsFree = []; for (let c = 0; c < this.cells(); c++) if (!taken.has(c)) cellsFree.push(c);
+      if (!cellsFree.length) continue;
+      const c = cellsFree[(R() * cellsFree.length) | 0]; taken.add(c);
+      out.push({ cat, c, x: 30, y: 46, sc: .9, use: R() < .35 ? 'sleep' : 'idle', item: null });
+    }
+    return out; },
+};
+/* Рисунки декора в клетке 60×52 (0,0 — левый верхний угол клетки). back — за котом, front — перед котом. */
+const DECOR_ART = (() => { const O = THEME.outline, st = (w = 3) => `stroke="${O}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"`;
+  return {
+    box:{ back:`<path d="M8 24 L15 17 H45 L52 24 Z" fill="#8A5A2E" ${st()}/>`,
+      front:`<path d="M8 24 L1 31 L9 33 Z M52 24 L59 31 L51 33 Z" fill="#C48B52" ${st(2.5)}/><rect x="8" y="24" width="44" height="22" rx="2" fill="#D9A066" ${st()}/><path d="M23 31 H37" stroke="#B9824B" stroke-width="3" stroke-linecap="round"/>` },
+    yarn:{ back:`<path d="M34 32 H58 L55 46 H37 Z" fill="#D99A5B" ${st()}/><circle cx="41" cy="30" r="6" fill="#E86A86" ${st(2.5)}/><circle cx="51" cy="29" r="6" fill="#3FA885" ${st(2.5)}/>`,
+      front:`<path d="M15 44 Q24 49 36 44" stroke="#F5C04A" stroke-width="2.2" fill="none"/><circle cx="10" cy="43" r="6" fill="#F5C04A" ${st(2.5)}/><path d="M6 41 Q10 45 14 40" stroke="#D9A52E" stroke-width="1.8" fill="none"/>` },
+    plant:{ back:'', front:`<path d="M31 32 C20 22 12 10 18 2 C26 8 30 20 31 32 C32 18 38 6 46 4 C49 16 41 26 31 32 C25 27 8 26 4 18 C14 13 26 21 31 32" fill="#3FA885" ${st(2.5)}/><path d="M19 46 L21 31 H41 L43 46 Z" fill="#E86A86" ${st()}/>` },
+    pillow:{ back:`<rect x="5" y="25" width="50" height="21" rx="10" fill="#F5C04A" ${st()}/><path d="M15 31 H45" stroke="#E0A53A" stroke-width="3" stroke-linecap="round"/>`, front:'' },
+    rug:{ back:`<ellipse cx="30" cy="39" rx="29" ry="11" fill="#5B4BC4" ${st()}/><ellipse cx="30" cy="39" rx="19" ry="6.5" fill="none" stroke="#9D91EA" stroke-width="3"/>`, front:'' },
+    scratch:{ back:`<rect x="8" y="39" width="44" height="8" rx="4" fill="#C98A4B" ${st()}/><rect x="24" y="8" width="12" height="33" fill="#F3E6CC" ${st()}/><path d="M24 16 L36 20 M24 24 L36 28 M24 32 L36 36" stroke="#C9A97A" stroke-width="2.5"/><ellipse cx="30" cy="8" rx="17" ry="6" fill="#C98A4B" ${st()}/>`, front:'' },
+    basket:{ back:`<ellipse cx="30" cy="30" rx="26" ry="9" fill="#C98A4B" ${st()}/><ellipse cx="30" cy="30" rx="20" ry="5" fill="#8FC9E8"/>`,
+      front:`<path d="M4 30 L9 46 Q30 52 51 46 L56 30 Q30 42 4 30 Z" fill="#D99A5B" ${st()}/><path d="M12 39 Q30 45 48 39" stroke="#A86B35" stroke-width="2.5" fill="none"/>` },
+    bed:{ back:`<ellipse cx="30" cy="38" rx="28" ry="12" fill="#E86A86" ${st()}/><ellipse cx="30" cy="35" rx="19" ry="6" fill="#F7C6D2"/>`,
+      front:`<path d="M2 38 Q30 58 58 38 Q30 49 2 38 Z" fill="#E86A86" ${st()}/>` },
+    house:{ back:`<rect x="8" y="12" width="44" height="34" fill="#4A3A6A"/>`,
+      front:`<path d="M6 46 V16 L30 1 L54 16 V46 Z M18 46 V30 A12 12 0 0 1 42 30 V46 Z" fill="#F08A4B" fill-rule="evenodd" ${st()}/><path d="M2 18 L30 -3 L58 18" fill="none" stroke="#E86A86" stroke-width="5" stroke-linecap="round"/><path d="M2 18 L30 -3 L58 18" fill="none" ${st(1.5)}/>` },
+    tower:{ back:`<rect x="6" y="39" width="48" height="8" rx="4" fill="#C98A4B" ${st()}/><rect x="17" y="-12" width="10" height="53" fill="#F3E6CC" ${st()}/><rect x="40" y="12" width="9" height="29" fill="#F3E6CC" ${st()}/><rect x="33" y="8" width="24" height="7" rx="3.5" fill="#C98A4B" ${st()}/><ellipse cx="22" cy="-12" rx="18" ry="6" fill="#C98A4B" ${st()}/><path d="M17 0 L27 4 M17 12 L27 16 M17 24 L27 28" stroke="#C9A97A" stroke-width="2.5"/>`, front:'' },
+  }; })();
+
+/** Кот-спрайт для комнаты и города: вложенный SVG drawCat, стоящий «ногами» в точке (x, y). Только числа и таблицы — без текста игрока. */
+function catSprite(cat, x, y, w, cls = '', flip = false){
+  const v = playerView(cat), h = w * 212 / 220;
+  let svg = drawCat(v.pheno, v.seed, { char: v.char, rarity: v.rarity.tier });
+  if (cls.includes('sleep')) svg = svg.replace('class="blink" style="display:none"', 'class="shut"');
+  svg = svg.replace('<svg ', `<svg x="${(-w / 2).toFixed(1)}" y="${(-h * .962).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" `);
+  const zz = cls.includes('sleep') ? `<text class="zz" x="${(w * .18).toFixed(1)}" y="${(-h * .8).toFixed(1)}">z</text>` : '';
+  return `<g class="sprite ${cls}" data-id="${cat.id}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><g class="flip"${flip ? ' transform="scale(-1 1)"' : ''}><g class="hop"><g class="br">${svg}</g></g></g>${zz}</g>`;
+}
+
+/* Карта Мурграда (вид сверху, 360×400). Цвета земли, дорог, воды и окон — из переменных времени суток. */
+const TOWN_MAP = {
+  nodes:{ A:[18,161], B:[179,161], C:[342,161], D:[179,30], E:[179,300], F:[18,300], G:[342,300] },
+  edges:{ A:['B'], B:['A','C','D','E'], C:['B'], D:['B'], E:['B','F','G'], F:['E'], G:['E'] },
+  spots:{ library:[[52,130],[108,130]], bakery:[[232,130],[298,130]], port:[[244,334],[244,356]] },
+  bang:{ library:[80,8], bakery:[264,10], port:[244,292] },
+  strays:[[150,238],[150,206],[342,238]],
+  svg(){ const O = THEME.outline, st = (w = 3) => `stroke="${O}" stroke-width="${w}" stroke-linejoin="round"`;
+    const win = (x, y) => `<rect x="${x}" y="${y}" width="14" height="14" rx="3" style="fill:var(--t-win)" ${st(2.5)}/>`;
+    const glow = (x, y) => `<circle cx="${x + 7}" cy="${y + 7}" r="13" fill="#F5C04A" style="opacity:calc(var(--t-lamp) * .35)"/>`;
+    const tree = (x, y) => `<ellipse cx="${x}" cy="${y + 10}" rx="12" ry="4" fill="#2B1F35" opacity=".15"/><circle cx="${x}" cy="${y}" r="13" fill="#3FA885" ${st()}/><circle cx="${x - 4}" cy="${y - 4}" r="4" fill="#7FCB8F"/>`;
+    const lamp = (x, y) => `<circle cx="${x}" cy="${y - 10}" r="12" fill="#F5C04A" style="opacity:calc(var(--t-lamp) * .45)"/><path d="M${x} ${y} V${y - 12}" ${st(2.5)}/><circle cx="${x}" cy="${y - 13}" r="3.5" fill="#F5C04A" ${st(2)}/>`;
+    const wins = [[40,56],[106,56],[222,64],[290,64],[40,212],[106,212],[226,214],[288,214]];
+    return `<svg viewBox="0 0 360 400" xmlns="http://www.w3.org/2000/svg">
+<rect width="360" height="400" style="fill:var(--t-grass)"/>
+<path d="M0 318 Q30 312 60 318 T120 318 T180 318 T240 318 T300 318 T360 318 V400 H0 Z" style="fill:var(--t-water)" ${st()}/>
+<path d="M30 350 q8 -4 16 0 M90 372 q8 -4 16 0 M150 352 q8 -4 16 0 M200 384 q8 -4 16 0" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round" opacity=".7"/>
+<rect x="-5" y="150" width="370" height="22" style="fill:var(--t-road)" ${st()}/><rect x="-5" y="290" width="370" height="20" style="fill:var(--t-road)" ${st()}/>
+<rect x="168" y="-5" width="22" height="300" style="fill:var(--t-road)" ${st()}/><rect x="169.5" y="151.5" width="19" height="19" style="fill:var(--t-road)"/><rect x="169.5" y="288" width="19" height="20" style="fill:var(--t-road)"/>
+<path d="M10 161 H160 M198 161 H350 M179 10 V142 M10 300 H160 M198 300 H350" stroke="#E3CFA8" stroke-width="2" stroke-dasharray="7 9"/>
+<g class="bld" data-b="library"><path d="M18 42 L80 12 L142 42 Z" fill="#8C7FE0" ${st()}/><rect x="28" y="40" width="104" height="76" fill="#EEE9F6" ${st()}/>
+  <rect x="34" y="44" width="92" height="6" fill="#DCD3EC"/><rect x="66" y="88" width="28" height="28" rx="12" fill="#5B4BC4" ${st()}/>
+  <path d="M60 90 V114 M100 90 V114" ${st(4)}/><path d="M70 24 Q75 22 80 25 Q85 22 90 24 V34 Q85 32 80 35 Q75 32 70 34 Z" fill="#fff" ${st(2)}/></g>
+<g class="bld" data-b="bakery"><rect x="290" y="14" width="14" height="24" fill="#B96B4A" ${st()}/><circle class="smoke" cx="297" cy="8" r="6" fill="#fff" opacity=".8"/>
+  <rect x="210" y="44" width="108" height="72" fill="#F7D3DC" ${st()}/><path d="M204 30 H324 V48 Q314 56 304 48 Q294 56 284 48 Q274 56 264 48 Q254 56 244 48 Q234 56 224 48 Q214 56 204 48 Z" fill="#E86A86" ${st()}/>
+  <rect x="250" y="88" width="28" height="28" rx="6" fill="#F08A4B" ${st()}/><circle cx="264" cy="76" r="7" fill="#F5C04A" ${st(2.5)}/></g>
+<g class="bld" data-b="home"><path d="M18 196 L80 166 L142 196 Z" fill="#5B4BC4" ${st()}/><rect x="28" y="194" width="104" height="74" fill="#F5C04A" ${st()}/>
+  <rect x="66" y="238" width="28" height="30" rx="12" fill="#F08A4B" ${st()}/><path d="M80 186 c-4 -5 -11 -1 -7 5 l7 6 l7 -6 c4 -6 -3 -10 -7 -5 z" fill="#E86A86" ${st(2)}/></g>
+<g class="bld" data-b="vet"><rect x="210" y="196" width="108" height="70" fill="#FFFFFF" ${st()}/><rect x="204" y="184" width="120" height="16" rx="4" fill="#3FA885" ${st()}/>
+  <rect x="250" y="236" width="28" height="30" rx="5" fill="#8FC9E8" ${st()}/><path d="M264 202 v20 M254 212 h20" stroke="#E86A86" stroke-width="6" stroke-linecap="round"/></g>
+${wins.map(([x, y]) => win(x, y)).join('')}
+<g class="bld" data-b="port"><rect x="226" y="300" width="36" height="64" fill="#C98A4B" ${st()}/><path d="M226 316 H262 M226 332 H262 M226 348 H262" stroke="#A86B35" stroke-width="2"/>
+  <ellipse cx="236" cy="306" rx="6" ry="4" fill="#B96B4A" ${st(2)}/>
+  <g class="boat"><path d="M282 356 H342 L334 372 H290 Z" fill="#F08A4B" ${st()}/><path d="M312 354 V318 L334 350 Z" fill="#fff" ${st(2.5)}/><path d="M312 354 V316" ${st(3)}/></g></g>
+${[[152,128],[340,136],[152,276],[342,278],[14,138],[150,22],[14,282]].map(([x, y]) => tree(x, y)).join('')}
+${[[160,148],[198,148],[160,288],[198,288]].map(([x, y]) => lamp(x, y)).join('')}
+<text font-size="10.5" font-weight="900" fill="#2E2340" text-anchor="middle"><tspan x="80" y="144">Библиотека</tspan><tspan x="264" y="144">Пекарня</tspan><tspan x="80" y="284">Питомник</tspan><tspan x="264" y="284">Ветеринар</tspan><tspan x="300" y="392">Порт</tspan></text>
+<rect width="360" height="400" style="fill:var(--t-tint);opacity:var(--t-tint-o)" pointer-events="none"/>
+${wins.map(([x, y]) => glow(x, y)).join('')}
+<g class="cats"></g><g class="bangs"></g></svg>`; },
 };
 
 /* =====================================================================
@@ -1599,7 +1853,7 @@ const UI = {
     $('#logo').addEventListener('click', () => { clearTimeout(tt); if (++taps >= 5){ taps = 0; this.show('debug'); } tt = setTimeout(() => taps = 0, 1500); });
   },
   show(id){
-    this.current = id;
+    this.current = id; if (id !== 'town') Ambient.rain(false);
     document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === 'scr-' + id));
     document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.scr === id));
     ({ home: () => this.renderHome(), breed: () => this.renderBreed(), town: () => this.renderTown(),
@@ -1665,35 +1919,147 @@ const UI = {
   pickCat(title, list, cb){
     const grid = el('div', { class: 'grid' }); let sh;
     for (const c of list) grid.append(el('button', { class: 'card', onclick: () => { sh.close(); cb(c.id); } }, this.catArt(c), el('div', { class: 'nm', text: c.name }),
-      el('div', { class: 'badge', text: playerView(c).actions.map(a => ACTIONS[a].name).join(', ') || 'без особых черт' })));
+      el('div', { class: 'badge', text: (playerView(c).actions.map(a => ACTIONS[a].name).join(', ') || 'без особых черт') + (c.home === 'town' ? ' · из города' : '') })));
     sh = this.sheet(el('div', { class: 'title', text: title }), list.length ? grid : el('p', { class: 'muted', text: 'Нет взрослых котов. Котята подрастут через 1–2 часа.' }),
       el('div', { class: 'row' }, el('button', { class: 'btn alt', text: 'Отмена', onclick: () => sh.close() })));
   },
 
-  // ---------- Дом ----------
+  // ---------- Дом: комната-питомник, заказы, коллекция ----------
+  deco: { edit:false, hand:null },
+  coll: { q:'', place:'house', rar:'common', traits:[], gene:'', tag:'', sort:'new' },
   renderHome(){
     const s = $('#scr-home'), kids = [], c = this.coach('home'); if (c) kids.push(c);
     Orders.checkBreed(Orders.own(), 300); // у игрока уже есть подходящий кот — заказ закрывается сам
+    const done = S.flags.tutorial >= TUTORIAL.done;
+    if (done) kids.push(...this.roomBlock());
     const act = Orders.visible();
     if (act.length){ kids.push(el('h2', { text: 'Заказы' })); act.forEach(o => kids.push(this.orderCard(o))); }
-    if (S.flags.tutorial >= TUTORIAL.done) kids.push(this.weeklyCard());
-    const grid = el('div', { class: 'grid' }), TIERS = RARITY.tiers.map(t => t.id), minT = TIERS.indexOf(this.rarFilter || 'common');
-    const home = Cats.list().filter(c => c.home === 'house' || c.home === 'guest'), tierOf = c => TIERS.indexOf(playerView(c).rarity.tier);
-    const fl = el('div', { class: 'chips rarfilter' });
-    [['common', 'Все'], ['uncommon', 'Необычные+'], ['rare', 'Редкие+'], ['legendary', 'Легендарные']].forEach(([id, t], i) =>
-      fl.append(el('button', { class: 'chip' + (minT === i ? ' on' : ''), text: `${t} · ${home.filter(c => tierOf(c) >= i).length}`, onclick: () => { this.rarFilter = id; Sound.play('tap'); this.renderHome(); } })));
-    for (const cat of home.filter(c => tierOf(c) >= minT)){
-      const v = playerView(cat), card = el('button', { class: 'card', onclick: () => this.openCat(cat.id) },
-        this.catArt(cat), el('div', { class: 'nm', text: v.name }), el('div', { class: 'rar ' + v.rarity.tier, text: v.rarity.name }));
-      if (!Cats.isGrown(cat)) card.append(el('span', { class: 'badge grow', text: `растёт · ${Cats.minutesToGrow(cat)} мин` }));
-      grid.append(card);
-    }
-    kids.push(el('h2', { text: 'Питомник' }), fl, grid.childElementCount ? grid : el('p', { class: 'muted', style: 'text-align:center', text: 'Таких котов пока нет. Всё впереди!' }));
-    const work = Cats.list().filter(c => c.home === 'town');
-    if (work.length) kids.push(el('p', { class: 'muted', text: 'Работают в городе: ' + work.map(c => `${c.name} (${BUILDINGS[c.job] || 'Мурград'})`).join(', ') }));
-    if (S.flags.tutorial >= TUTORIAL.done && S.strays.list.length) kids.push(el('p', { class: 'muted' }, el('span', { text: `В городе бродячие коты: ${S.strays.list.length}. ` }),
+    if (done) kids.push(this.weeklyCard());
+    kids.push(...this.collectionBlock());
+    if (done && S.strays.list.length) kids.push(el('p', { class: 'muted' }, el('span', { text: `В городе бродячие коты: ${S.strays.list.length}. ` }),
       el('button', { class: 'btn small alt', text: 'Посмотреть', onclick: () => this.show('town') })));
     s.replaceChildren(...kids);
+  },
+  /** Уютная комната: декор по клеткам пола, коты спят, играют и прячутся. В режиме «Обустроить» предметы ставятся и переносятся. */
+  roomBlock(){
+    const D = this.deco, C = CONFIG.room, O = THEME.outline, cats = Cats.atHome(), phase = Town.phase();
+    const lay = D.edit ? [] : Decor.layout(cats, Math.floor(Date.now() / (C.shuffleMinutes * 60000)));
+    const XY = c => [(c % C.cols) * 60, 112 + Math.floor(c / C.cols) * 52];
+    const sky = { morning:'#FFE3B8', day:'#BFE3F5', sunset:'#F7A979', night:'#2F2A55' }[phase];
+    let svg = `<svg class="rm" viewBox="0 0 360 270" xmlns="http://www.w3.org/2000/svg">
+<rect width="360" height="112" fill="#F6E7D8"/><path d="M30 0 V104 M90 0 V104 M150 0 V104 M210 0 V104 M270 0 V104 M330 0 V104" stroke="#EFD9C6" stroke-width="12"/>
+<rect x="140" y="16" width="80" height="62" rx="8" fill="${sky}" stroke="${O}" stroke-width="4"/>
+${phase === 'night' ? '<circle cx="200" cy="34" r="8" fill="#FFF1C9"/><circle cx="160" cy="30" r="1.8" fill="#fff"/><circle cx="172" cy="58" r="1.5" fill="#fff"/>' : '<circle cx="198" cy="34" r="9" fill="#FFF1C9" opacity=".9"/><path d="M152 60 q6 -8 14 -2 q6 -6 12 2 z" fill="#fff"/>'}
+<path d="M180 16 V78 M140 47 H220" stroke="${O}" stroke-width="3"/><rect x="134" y="76" width="92" height="7" rx="3" fill="#C98A4B" stroke="${O}" stroke-width="3"/>
+<rect x="40" y="24" width="48" height="38" rx="4" fill="#FFF8E6" stroke="${O}" stroke-width="3"/><path d="M50 43 q10 -10 22 0 q-12 10 -22 0 z M72 43 l8 -6 v12 z" fill="#F08A4B" stroke="${O}" stroke-width="2" stroke-linejoin="round"/>
+<rect x="264" y="52" width="72" height="7" rx="3" fill="#C98A4B" stroke="${O}" stroke-width="3"/><path d="M282 52 l3 -14 h12 l3 14 z" fill="#E86A86" stroke="${O}" stroke-width="2.5" stroke-linejoin="round"/><path d="M291 38 c-6 -8 -2 -14 0 -16 c2 2 6 8 0 16" fill="#3FA885" stroke="${O}" stroke-width="2"/><rect x="310" y="36" width="8" height="16" rx="2" fill="#8FC9E8" stroke="${O}" stroke-width="2.5"/><rect x="319" y="40" width="8" height="12" rx="2" fill="#F5C04A" stroke="${O}" stroke-width="2.5"/>
+<rect y="104" width="360" height="9" fill="#C98A4B" stroke="${O}" stroke-width="3"/><rect y="113" width="360" height="157" fill="#E8C9A0"/>
+<path d="M0 139 H360 M0 165 H360 M0 191 H360 M0 217 H360 M0 243 H360 M70 113 V139 M200 139 V165 M120 165 V191 M290 191 V217 M40 217 V243 M230 243 V270" stroke="#D9B68A" stroke-width="2.5"/>`;
+    for (let r = 0; r < C.rows; r++){
+      const items = S.decor.placed.filter(p => Math.floor(p.c / C.cols) === r), here = lay.filter(x => Math.floor(x.c / C.cols) === r);
+      for (const p of items){ const [X, Y] = XY(p.c); svg += `<g transform="translate(${X} ${Y})">${DECOR_ART[p.i].back}</g>`; }
+      for (const x of here){ const [X, Y] = XY(x.c), w = 58 * x.sc * (Cats.isGrown(x.cat) ? 1 : .78);
+        svg += catSprite(x.cat, X + x.x, Y + x.y, w, x.use === 'sleep' ? 'sleep' : x.use === 'play' ? 'play' : '', !!(x.cat.seed & 1)); }
+      for (const p of items){ const [X, Y] = XY(p.c); if (DECOR_ART[p.i].front) svg += `<g transform="translate(${X} ${Y})" pointer-events="none">${DECOR_ART[p.i].front}</g>`; }
+    }
+    if (D.edit) for (let c = 0; c < Decor.cells(); c++){ const [X, Y] = XY(c), p = Decor.at(c);
+      svg += `<rect class="cell${p ? ' full' : ''}${D.hand && !p ? ' sel' : ''}" data-c="${c}" x="${X + 3}" y="${Y + 3}" width="54" height="46" rx="8"/>`; }
+    svg += '</svg>';
+    const room = el('div', { class: 'room' }); room.innerHTML = svg;
+    room.addEventListener('click', e => {
+      const cell = e.target.closest('.cell'); if (cell) return this.roomCell(Number(cell.dataset.c));
+      const sp = e.target.closest('.sprite'); if (sp){ const cat = Cats.get(sp.dataset.id); if (cat) this.petSprite(sp, cat); } });
+    const out = [el('h2', { text: 'Питомник' }), room], owned = Object.keys(DECOR).filter(id => S.decor.owned[id]);
+    if (D.edit){
+      const tray = el('div', { class: 'tray' });
+      for (const id of owned){ const n = Decor.stock(id); if (n > 0) tray.append(el('button', { class: 'chip' + (D.hand === id ? ' on' : ''), text: `${DECOR[id].name} ×${n}`,
+        onclick: () => { D.hand = D.hand === id ? null : id; this.renderHome(); } })); }
+      out.push(el('p', { class: 'muted', text: D.hand ? `Нажми на свободную клетку, чтобы поставить «${DECOR[D.hand].name}».` : 'Нажми на предмет в комнате, чтобы взять и переставить, или выбери вещь из кладовки.' }));
+      if (tray.childElementCount) out.push(el('div', { class: 'muted', text: 'Кладовка:' }), tray);
+    } else {
+      const hidden = Math.max(0, cats.length - lay.length);
+      out.push(el('p', { class: 'muted', text: !cats.length ? 'Дома пока пусто — коты гуляют по Мурграду.'
+        : `Нажми на кота, чтобы погладить.${hidden ? ` Ещё ${hidden} котов в соседних комнатах.` : ''}${owned.length ? '' : ' Купи лежанку или коробку — коты сразу их облюбуют.'}` }));
+    }
+    out.push(el('div', { class: 'row', style: 'margin-top:0' },
+      el('button', { class: 'btn small' + (D.edit ? '' : ' alt'), text: D.edit ? 'Готово' : 'Обустроить', onclick: () => { D.edit = !D.edit; D.hand = null; this.renderHome(); } }),
+      el('button', { class: 'btn small alt', text: 'Магазин декора', onclick: () => this.openShop() })));
+    return out;
+  },
+  roomCell(c){
+    const D = this.deco, p = Decor.at(c);
+    if (D.hand){ if (p){ Sound.play('soft'); return this.toast(`Тут уже стоит ${DECOR[p.i].name.toLowerCase()}.`); }
+      if (Decor.place(D.hand, c)){ Sound.play('pop'); if (!Decor.stock(D.hand)) D.hand = null; } }
+    else if (p){ Decor.take(c); D.hand = p.i; Sound.play('blip'); }
+    this.renderHome();
+  },
+  openShop(){
+    const grid = el('div', { class: 'shop' }), USE = { sleep:'тут спят', play:'тут играют', hide:'тут прячутся' }; let sh;
+    for (const [id, d] of Object.entries(DECOR)){
+      const art = el('div'); art.innerHTML = `<svg viewBox="-4 -20 68 72" xmlns="http://www.w3.org/2000/svg">${DECOR_ART[id].back}${DECOR_ART[id].front}</svg>`;
+      grid.append(el('div', { class: 'it' }, art, el('div', { class: 'nm', text: d.name }), el('div', { class: 'd', text: d.desc }),
+        el('div', { class: 'muted', style: 'font-size:12px', text: `${USE[d.use]} · есть: ${S.decor.owned[id] || 0}` }),
+        el('button', { class: 'btn small', style: 'margin-top:4px', text: `Купить · ${d.price}`, onclick: () => {
+          const r = Decor.buy(id); if (r.error){ Sound.play('soft'); return this.toast(r.error); }
+          Sound.play('chime'); sh.close(); this.deco.edit = true; this.deco.hand = id; this.show('home');
+          this.toast(`Нажми на свободную клетку в комнате, чтобы поставить «${d.name}».`); } }))); }
+    sh = this.sheet(el('div', { class: 'title', text: 'Магазин декора' }), el('div', { class: 'sub', text: 'Коты спят, играют и прячутся в том, что ты поставишь.' }), grid,
+      el('div', { class: 'row' }, el('button', { class: 'btn', text: 'Закрыть', onclick: () => sh.close() })));
+  },
+  /** Реакция кота-спрайта (комната, город) на касание. */
+  petSprite(node, cat){
+    if (node._busy) return; node._busy = true;
+    const hop = node.querySelector('.hop'), r = node.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height * .3, done = () => { node._busy = false; };
+    Sound.lastAt = performance.now();
+    if (node.classList.contains('sleep')){ Sound.purr(1.6, .6); FX.hearts(x, y, 3); this.toast(`${cat.name} спит и мурчит во сне.`); return setTimeout(done, 1200); }
+    const q = Math.random();
+    if (q < .5){ Sound.catMeow(cat); Juice.hop(hop, 12).then(done); }
+    else if (q < .86){ Sound.purr(1.6, .8); FX.hearts(x, y, 5); setTimeout(done, 1000); }
+    else { Sound.play('soft'); this.toast(`${cat.name} делает вид, что не заметил.`); setTimeout(done, 800); }
+  },
+  /** Коллекция: поиск, фильтры по месту, редкости, чертам, внешности (только видимые признаки) и тегам, сортировка. */
+  collectionBlock(){
+    const F = this.coll, TIERS = RARITY.tiers.map(t => t.id), all = Cats.list();
+    const inPlace = c => F.place === 'all' || (F.place === 'town' ? c.home === 'town' : c.home === 'house' || c.home === 'guest');
+    const tierOf = c => TIERS.indexOf(rarityOf(Cats.pheno(c)).tier), minT = TIERS.indexOf(F.rar);
+    const nHouse = all.filter(c => c.home === 'house').length, out = [el('h2', { text: 'Коллекция' })];
+    if (nHouse > CONFIG.houseSoftLimit) out.push(el('div', { class: 'limit', text: `Дома тесновато: ${nHouse} котов при уютном пределе ${CONFIG.houseSoftLimit}. Лишних можно переселить в Мурград (кнопка в карточке кота): там они гуляют и присылают открытки, а для разведения и заказов остаются под рукой.` }));
+    const re = () => this.renderHome(), chip = (on, text, fn) => el('button', { class: 'chip' + (on ? ' on' : ''), text, onclick: () => { fn(); Sound.play('tap'); re(); } });
+    const r1 = el('div', { class: 'coll' });
+    [['house', 'Дома'], ['town', 'В городе'], ['all', 'Все']].forEach(([id, t]) => r1.append(chip(F.place === id, `${t} · ${all.filter(c => id === 'all' || (id === 'town' ? c.home === 'town' : c.home === 'house' || c.home === 'guest')).length}`, () => F.place = id)));
+    const base = all.filter(inPlace), r2 = el('div', { class: 'coll' });
+    [['common', 'Любая редкость'], ['uncommon', 'Необычные+'], ['rare', 'Редкие+'], ['legendary', 'Легендарные']].forEach(([id, t], i) =>
+      r2.append(chip(minT === i, i ? `${t} · ${base.filter(c => tierOf(c) >= i).length}` : t, () => F.rar = id)));
+    const r3 = el('div', { class: 'coll' });
+    TRAIT_GENES.forEach(gid => r3.append(chip(F.traits.includes(gid), GENES[gid].name, () => F.traits = F.traits.includes(gid) ? F.traits.filter(x => x !== gid) : [...F.traits, gid])));
+    Object.entries(CAT_TAGS).forEach(([id, t]) => r3.append(chip(F.tag === id, t, () => F.tag = F.tag === id ? '' : id)));
+    const grid = el('div', { class: 'grid' }), empty = el('p', { class: 'muted', style: 'text-align:center', text: 'Таких котов пока нет. Всё впереди!' });
+    const draw = () => {
+      const q = F.q.trim().toLowerCase(), [gg, gp] = F.gene ? F.gene.split(':') : [];
+      let list = base.filter(c => { const ph = Cats.pheno(c);
+        return (!q || c.name.toLowerCase().includes(q)) && tierOf(c) >= minT && F.traits.every(g => ph[g] !== 'none')
+          && (!gg || ph[gg] === gp) && (!F.tag || c.tags.includes(F.tag)); });
+      const by = { new: (a, b) => b.born - a.born, name: (a, b) => a.name.localeCompare(b.name, 'ru'), rar: (a, b) => tierOf(b) - tierOf(a) || b.born - a.born, gen: (a, b) => b.gen - a.gen || b.born - a.born }[F.sort];
+      list = list.sort(by);
+      grid.replaceChildren(...list.map(cat => { const v = playerView(cat), card = el('button', { class: 'card', onclick: () => this.openCat(cat.id) },
+          this.catArt(cat), el('div', { class: 'nm', text: v.name }), el('div', { class: 'rar ' + v.rarity.tier, text: v.rarity.name }));
+        if (!Cats.isGrown(cat)) card.append(el('span', { class: 'badge grow', text: `растёт · ${Cats.minutesToGrow(cat)} мин` }));
+        else if (cat.tags.includes('fav')) card.append(el('span', { class: 'tg', text: '♥' }));
+        if (cat.home === 'town') card.append(el('span', { class: 'badge town', text: cat.job ? BUILDINGS[cat.job] : 'в городе' }));
+        return card; }));
+      empty.classList.toggle('hidden', list.length > 0); };
+    const search = el('input', { type: 'search', placeholder: 'Поиск по имени', value: F.q });
+    search.addEventListener('input', () => { F.q = sanitizeText(search.value, CONFIG.limits.name); draw(); });
+    const sel = (opts, val, fn) => { const s = el('select'); for (const [v, t] of opts){ const o = el('option', { value: v, text: t }); if (v === val) o.selected = true; s.append(o); }
+      s.addEventListener('change', () => { fn(s.value); draw(); }); return s; };
+    const looks = Object.keys(S.codex.genes).map(k => k.split(':')).filter(([g, p]) => GENES[g] && GENES[g].kind === 'look' && Genetics.phenoIds(g).includes(p))
+      .sort((a, b) => GENE_IDS.indexOf(a[0]) - GENE_IDS.indexOf(b[0])).map(([g, p]) => [g + ':' + p, `${GENES[g].name}: ${phenoLabel(g, p).toLowerCase()}`]);
+    if (F.gene && !looks.some(x => x[0] === F.gene)) F.gene = '';
+    const r4 = el('div', { class: 'coll' }, search, sel([['', 'Любая внешность'], ...looks], F.gene, v => F.gene = v),
+      sel([['new', 'Сначала новые'], ['name', 'По имени'], ['rar', 'По редкости'], ['gen', 'По поколению']], F.sort, v => F.sort = v));
+    draw();
+    out.push(r1, r4, r2, r3, grid, empty);
+    return out;
   },
   orderCard(raw){
     const o = Orders.card(raw), gen = o.id.startsWith('gen_');
@@ -1719,16 +2085,22 @@ const UI = {
   },
   /** Выбор одного кота или пары (для парных уровней) и запуск головоломки. */
   choosePuzzleCats(levelId, ctx = {}, extra = []){
-    const L = LEVELS[levelId], list = [...Cats.adults(), ...extra];
+    const L = LEVELS[levelId], list = [...new Set([...Cats.adults(), ...extra])];
     if (!L.pair) return this.pickCat('Кто пойдёт?', list, id => this.startPuzzle(levelId, [id], ctx));
     if (list.length < 2) return this.toast('Нужны двое взрослых котов.');
-    this.pickCat('Первый кот (старт снизу)', list, a => setTimeout(() => this.pickCat('Второй кот (старт у второго входа)', list.filter(c => c.id !== a), b => this.startPuzzle(levelId, [a, b], ctx)), 60));
+    this.pickCat('Первый кот (старт снизу)', list, a => setTimeout(() => this.pickCat('Второй кот (старт у второго входа)', list.filter(c => c.id !== a), b => { const A = Cats.get(a), B = Cats.get(b);
+      if (Rel.kind(A, B) === 'rivals'){ Sound.play('soft'); return this.toast(`${A.name} и ${B.name} в ссоре и не хотят работать вместе. Помири их в карточке кота.`); }
+      this.startPuzzle(levelId, [a, b], ctx); }), 60));
   },
   renderTown(){
-    const s = $('#scr-town'), work = Cats.list().filter(c => c.home === 'town'), kids = [el('h2', { text: 'Город' })];
+    const s = $('#scr-town'), kids = [el('h2', { text: 'Мурград' })], done = S.flags.tutorial >= TUTORIAL.done;
     if (Strays.refresh()) this.toast('В город пришли новые бродячие коты!');
-    kids.push(el('div', { class: 'placeholder' }, el('div', { text: 'Живой Мурград с котами-работниками и сменой времени суток.' }), el('div', { text: TEXTS.stageSoon(6), style: 'margin-top:8px' })));
-    if (S.flags.tutorial >= TUTORIAL.done){
+    const got = Town.collect(); if (got) setTimeout(() => this.toast(`Коты-работники заработали +${got}`), 350);
+    const phase = Town.phase(), rain = Town.raining(), nW = Town.workers().length;
+    kids.push(el('span', { class: 'chip daychip', text: `${TIME_NAMES[phase]}${rain ? ' · дождик' : ''} · работников: ${nW}${nW ? ` · +${Town.rate()} в час` : ''}` }),
+      this.townMap(phase, rain && done),
+      el('p', { class: 'muted', text: `Нажми на кота, чтобы погладить, или на здание. Коты-работники копят монеты, даже пока тебя нет (до ${CONFIG.town.maxHours} часов).` }));
+    if (done){
       const sg = el('div', { class: 'grid' });
       for (const c of S.strays.list){ const v = playerView(c), card = el('div', { class: 'card' }, this.catArt(c), el('div', { class: 'nm', text: c.name }),
           Strays.isRare(c) ? el('div', { class: 'rar rare', text: 'Редкий гость' }) : null,
@@ -1736,10 +2108,10 @@ const UI = {
           el('button', { class: 'btn small', text: 'Приютить', onclick: () => { const k = Strays.adopt(c.id); if (!k) return;
             Sound.catMeow(k); const [x, y] = Juice.center(card); FX.hearts(x, y, 6);
             const n = Cats.list().filter(x => x.home === 'house').length;
-            this.toast(n > CONFIG.houseSoftLimit ? `${k.name} теперь живёт в питомнике. Дома тесновато — лишних котов позже можно будет переселить в Мурград.` : `${k.name} теперь живёт в питомнике!`);
+            this.toast(n > CONFIG.houseSoftLimit ? `${k.name} теперь живёт в питомнике. Дома тесновато — лишних котов можно переселить в Мурград (в карточке кота).` : `${k.name} теперь живёт в питомнике!`);
             this.renderTown(); } }));
         card.firstChild.addEventListener('click', () => this.petCat(c, card.firstChild)); sg.append(card); }
-      kids.push(el('h2', { text: 'Бродячие коты' }), el('p', { class: 'muted', text: `Свежая кровь для питомника: у бродяг бывают гены, которых нет у твоих котов. Новая компания придёт через ${Strays.hoursLeft()} ч. С каждой ${CONFIG.strays.rareEvery}-й компанией приходит редкий гость с мутацией.` }),
+      kids.push(el('h2', { id: 'strays', text: 'Бродячие коты' }), el('p', { class: 'muted', text: `Свежая кровь для питомника: у бродяг бывают гены, которых нет у твоих котов. Новая компания придёт через ${Strays.hoursLeft()} ч. С каждой ${CONFIG.strays.rareEvery}-й компанией приходит редкий гость с мутацией.` }),
         S.strays.list.length ? sg : el('p', { class: 'muted', text: 'Все бродяги нашли дом. Скоро придут новые.' }));
     }
     const lv = Object.keys(S.puzzles).filter(id => LEVELS[id] && !LEVELS[id].rule);
@@ -1747,11 +2119,104 @@ const UI = {
       for (const [b, name] of Object.entries(BUILDINGS)){ const mine = lv.filter(id => LEVELS[id].building === b); if (!mine.length) continue;
         const box = el('div', { class: 'box' }, el('h3', { text: name }), el('div', { class: 'muted', text: 'Головоломки можно перепройти ради звёзд.' }));
         for (const id of mine) box.append(el('div', { class: 'lvrow' }, el('span', { text: `${LEVELS[id].name} ${'★'.repeat(S.puzzles[id].stars)}${'☆'.repeat(3 - S.puzzles[id].stars)}` }),
-          el('button', { class: 'btn small alt', text: 'Сыграть', onclick: () => this.choosePuzzleCats(id, {}, work) })));
+          el('button', { class: 'btn small alt', text: 'Сыграть', onclick: () => this.choosePuzzleCats(id, {}) })));
         kids.push(box); } }
-    if (work.length){ const grid = el('div', { class: 'grid' }); work.forEach(c => grid.append(el('button', { class: 'card', onclick: () => this.openCat(c.id) }, this.catArt(c), el('div', { class: 'nm', text: c.name }), el('div', { class: 'badge', text: BUILDINGS[c.job] || 'Мурград' }))));
-      kids.push(el('h2', { text: 'Работают в городе' }), grid); }
+    const live = Cats.list().filter(c => c.home === 'town');
+    if (live.length){ const grid = el('div', { class: 'grid' }); live.forEach(c => grid.append(el('button', { class: 'card', onclick: () => this.openCat(c.id) }, this.catArt(c), el('div', { class: 'nm', text: c.name }), el('div', { class: 'badge', text: c.job ? 'работает: ' + BUILDINGS[c.job] : 'гуляет по городу' }))));
+      kids.push(el('h2', { text: 'Живут в городе' }), el('p', { class: 'muted', text: 'Их можно звать на свидания в «Разведение» и на заказы, а в карточке кота — позвать домой.' }), grid); }
     s.replaceChildren(...kids);
+    Ambient.rain(rain && done);
+  },
+  /** Живая карта: работники у зданий, бродяги, гуляющие по дорогам коты, «!» над зданиями с заказами, время суток и дождь. */
+  townMap(phase, rain){
+    const wrap = el('div', { class: 'townmap' }); wrap.dataset.time = phase; wrap.innerHTML = TOWN_MAP.svg(); if (rain) wrap.append(el('div', { class: 'rain' }));
+    const svg = wrap.querySelector('svg'), night = phase === 'night', byB = {}; let html = '';
+    for (const c of Town.workers()) (byB[c.job] = byB[c.job] || []).push(c);
+    for (const [b, list] of Object.entries(byB)){ const sp = TOWN_MAP.spots[b]; if (!sp) continue;
+      list.slice(0, sp.length).forEach((c, i) => { html += catSprite(c, sp[i][0], sp[i][1], 34, night ? 'sleep' : 'work', i % 2 === 1); });
+      if (list.length > sp.length) html += `<text x="${sp[1][0] + 16}" y="${sp[1][1] - 18}" font-size="12" font-weight="900" fill="#2E2340">+${list.length - sp.length}</text>`; }
+    if (S.flags.tutorial >= TUTORIAL.done) S.strays.list.slice(0, TOWN_MAP.strays.length).forEach((c, i) => { const [x, y] = TOWN_MAP.strays[i]; html += catSprite(c, x, y, 32, night ? 'sleep' : '', i === 2); });
+    const strollers = Cats.list().filter(c => c.home === 'town' && !c.job), homeAdults = Cats.atHome().filter(c => Cats.isGrown(c)).sort(() => Math.random() - .5);
+    [...strollers, ...homeAdults].slice(0, night ? 2 : 5).forEach(c => { html += catSprite(c, 0, 0, 34, 'walker'); });
+    svg.querySelector('.cats').innerHTML = html;
+    const open = new Set(Orders.visible().map(o => { const b = Orders.card(o).building; return Object.keys(BUILDINGS).find(k => BUILDINGS[k] === b); }));
+    svg.querySelector('.bangs').innerHTML = [...open].filter(b => TOWN_MAP.bang[b]).map(b => { const [x, y] = TOWN_MAP.bang[b];
+      return `<g class="bang" pointer-events="none"><circle cx="${x}" cy="${y + 8}" r="10" fill="#F5C04A" stroke="#2B1F35" stroke-width="3"/><path d="M${x} ${y + 3} v6" stroke="#2B1F35" stroke-width="3.5" stroke-linecap="round"/><circle cx="${x}" cy="${y + 13.5}" r="2" fill="#2B1F35"/></g>`; }).join('');
+    const keys = Object.keys(TOWN_MAP.nodes);
+    const W = [...svg.querySelectorAll('.walker')].map(node => { const at = keys[(Math.random() * keys.length) | 0], [x, y] = TOWN_MAP.nodes[at];
+      node.setAttribute('transform', `translate(${x} ${y})`);
+      return { node, flip: node.querySelector('.flip'), at, to: null, x, y, wait: Math.random() * 2500, speed: 14 + Math.random() * 8 }; });
+    let last = performance.now();
+    if (W.length) Anim.add(t => { if (!svg.isConnected) return false; const dt = Math.min(100, t - last); last = t;
+      if (!wrap.getClientRects().length) return;
+      for (const w of W){ if (w.node._busy) continue;
+        if (w.wait > 0){ w.wait -= dt; continue; }
+        if (!w.to){ const nb = TOWN_MAP.edges[w.at]; w.to = nb[(Math.random() * nb.length) | 0]; }
+        const [tx, ty] = TOWN_MAP.nodes[w.to], dx = tx - w.x, dy = ty - w.y, d = Math.hypot(dx, dy), step = w.speed * dt / 1000;
+        if (Math.abs(dx) > .5) w.flip.setAttribute('transform', dx < 0 ? 'scale(-1 1)' : 'scale(1 1)');
+        if (d <= step){ w.x = tx; w.y = ty; w.at = w.to; w.to = null; if (Math.random() < .45) w.wait = 1500 + Math.random() * 4000; }
+        else { w.x += dx / d * step; w.y += dy / d * step; }
+        w.node.setAttribute('transform', `translate(${w.x.toFixed(1)} ${w.y.toFixed(1)})`); } });
+    wrap.addEventListener('click', e => {
+      const sp = e.target.closest('.sprite'); if (sp){ const cat = Cats.get(sp.dataset.id) || S.strays.list.find(c => c.id === sp.dataset.id); if (cat) this.petSprite(sp, cat); return; }
+      const b = e.target.closest('.bld'); if (b) this.openBuilding(b.dataset.b); });
+    return wrap;
+  },
+  openBuilding(b){
+    if (b === 'home') return this.show('home');
+    if (b === 'vet') return this.toast('Ветеринар принимает прямо в карточке кота: кнопка «Вет» рядом с геном.');
+    const name = BUILDINGS[b], info = BUILDING_INFO[b], workers = Town.workers().filter(c => c.job === b), grid = el('div', { class: 'grid' });
+    workers.forEach(c => grid.append(el('button', { class: 'card', onclick: () => this.openCat(c.id) }, this.catArt(c), el('div', { class: 'nm', text: c.name }))));
+    const orders = Orders.visible().map(o => Orders.card(o)).filter(o => o.building === name); let sh;
+    sh = this.sheet(el('div', { class: 'title', text: name }),
+      el('div', { class: 'sub', text: workers.length ? `Работают ${info.job}: ${workers.length} · +${workers.length * CONFIG.town.coinsPerHour} монет в час` : 'Здесь пока никто не работает. Выполни заказ-головоломку — и кот останется тут работать.' }),
+      workers.length ? grid : null,
+      orders.length ? el('div', { class: 'box' }, el('h3', { text: 'Открытые заказы' }), ...orders.map(o => el('div', { class: 'muted', style: 'margin:4px 0', text: `${o.from}: ${Tutorial.fill(o.text)}` })),
+        el('button', { class: 'btn small', text: 'К заказам', onclick: () => { sh.close(); this.show('home'); } })) : null,
+      el('div', { class: 'row' }, el('button', { class: 'btn', text: 'Закрыть', onclick: () => sh.close() })));
+  },
+  /** Экран «Пока тебя не было»: кто подрос, что заработал город, новые бродяги, открытка. prev — когда игрок был в последний раз. */
+  showAway(prev, now = Date.now()){
+    const mins = Math.round((now - prev) / 60000);
+    if (S.flags.tutorial < TUTORIAL.done || mins < CONFIG.town.awayMinutes) return false;
+    const grown = Cats.list().filter(c => c.home !== 'guest' && c.grownAt > prev && c.grownAt <= now), growing = Cats.list().filter(c => !Cats.isGrown(c));
+    const earned = Town.collect(now), newStrays = Strays.refresh(), rareGuest = newStrays && S.strays.list.some(c => Strays.isRare(c));
+    const townCats = Cats.list().filter(c => c.home === 'town'), pc = townCats.length && mins >= CONFIG.town.postcardHours * 60 ? townCats[(Math.random() * townCats.length) | 0] : null;
+    if (!grown.length && !growing.length && !earned && !newStrays && !pc) return false;
+    const d = Math.floor(mins / 1440), h = Math.floor(mins % 1440 / 60), m = mins % 60;
+    const away = d ? `${d} дн. ${h} ч` : h ? `${h} ч ${m} мин` : `${m} мин`, it = (art, text) => el('div', { class: 'it' }, art || '', el('div', { text }));
+    const kids = [el('div', { class: 'title', text: 'Пока тебя не было' }), el('div', { class: 'sub', text: `Тебя не было ${away}. Всё на месте, все соскучились.` })];
+    if (grown.length) kids.push(it(this.catArt(grown[0]), grown.length === 1 ? `${grown[0].name} подрос: теперь можно скрещивать и отправлять на заказы.` : `Подросли: ${grown.map(c => c.name).join(', ')}. Теперь их можно скрещивать и отправлять на заказы.`));
+    if (growing.length) kids.push(it(null, `Ещё растут: ${growing.slice(0, 4).map(c => `${c.name} (${Cats.minutesToGrow(c)} мин)`).join(', ')}${growing.length > 4 ? '…' : ''}.`));
+    if (earned) kids.push(it(null, `Коты-работники заработали в городе: +${earned} монет.`));
+    if (newStrays) kids.push(it(null, `В город пришли новые бродячие коты${rareGuest ? ' — среди них редкий гость!' : '.'}`));
+    if (pc) kids.push(el('div', { class: 'post' }, el('b', { text: 'Открытка из Мурграда. ' }), el('span', { text: POSTCARDS[(Math.random() * POSTCARDS.length) | 0].replace('{name}', pc.name) })));
+    const sh = this.sheet(...kids, el('div', { class: 'row' },
+      newStrays ? el('button', { class: 'btn alt', text: 'В город', onclick: () => { sh.close(); this.show('town'); } }) : null,
+      el('button', { class: 'btn', text: 'Ура, я дома!', onclick: () => sh.close() })));
+    sh.sh.classList.add('away');
+    return true;
+  },
+  /** Блок в карточке кота: где живёт, теги, друзья и соперники. */
+  catLifeBox(cat){
+    const box = el('div', { class: 'box' }), re = () => { this.openCat(cat.id, { quiet: true }); this.refresh(); };
+    if (cat.home === 'guest'){ box.append(el('div', { class: 'muted', text: 'Гость от друга. Живёт в питомнике, пока гостит.' })); return box; }
+    const where = cat.home === 'house' ? 'Живёт в питомнике.' : cat.job ? `Работает: ${BUILDINGS[cat.job]} · +${CONFIG.town.coinsPerHour} монеты в час.` : 'Живёт в Мурграде: гуляет и иногда присылает открытки.';
+    box.append(el('div', { class: 'lvrow' }, el('span', { text: where }),
+      cat.home === 'house' ? el('button', { class: 'btn small alt', text: 'Переселить в Мурград', onclick: () => { if (Town.moveToTown(cat)){ Sound.play('whoosh'); this.toast(`${cat.name} переехал в Мурград. Позвать обратно можно в любой момент.`); re(); } } })
+        : el('button', { class: 'btn small alt', text: 'Позвать домой', onclick: () => { if (Town.callHome(cat)){ Sound.catMeow(cat); this.toast(`${cat.name} вернулся в питомник!`); re(); } } })));
+    const tags = el('div', { class: 'chips', style: 'margin-top:8px' });
+    Object.entries(CAT_TAGS).forEach(([id, t]) => { const on = cat.tags.includes(id);
+      tags.append(el('button', { class: 'chip', style: on ? 'background:var(--violet);color:#fff' : '', text: t, onclick: () => {
+        cat.tags = on ? cat.tags.filter(x => x !== id) : [...cat.tags, id].slice(0, 20); Save.schedule(); Sound.play('tap'); re(); } })); });
+    box.append(tags);
+    const R = Rel.of(cat);
+    if (R.friends.length) box.append(el('div', { class: 'rel', text: `♥ Дружит: ${R.friends.slice(0, 6).map(c => c.name).join(', ')}${R.friends.length > 6 ? '…' : ''}. С друзьями чаще рождается большой помёт.` }));
+    for (const r of R.rivals.slice(0, 3)) box.append(el('div', { class: 'lvrow rel' }, el('span', { text: `В ссоре с ${r.name}: вместе на заказ не пойдут.` }),
+      el('button', { class: 'btn small', text: `Помирить · ${CONFIG.rel.peacePrice}`, onclick: () => { const x = Rel.makePeace(cat, r); if (x.error){ Sound.play('soft'); return this.toast(x.error); }
+        Sound.purr(1.4, .8); this.toast(`${cat.name} и ${r.name} поделили рыбку и помирились.`); re(); } })));
+    if (!R.friends.length && !R.rivals.length) box.append(el('div', { class: 'rel muted', text: 'Пока ни с кем особенно не дружит. Совместные свидания и заказы сближают.' }));
+    return box;
   },
   // ---------- Котопедия ----------
   codexTab: 'breeds',
@@ -1817,6 +2282,7 @@ const UI = {
       carried.length ? el('div', { class: 'reveal', text: 'Известно, что носит скрытно: ' + carried.map(x => GENES[x.gid].alleles[x.a].name).join(', ') }) : null,
       table,
       el('p', { class: 'muted', text: `Яркая ячейка — проявленный аллель, бледная — известный скрытый, «?» — загадка (нажми, чтобы записать догадку), пунктир — твоя догадка. «Вет» раскрывает ген за ${CONFIG.vetPrice} монет.` }),
+      this.catLifeBox(cat),
       el('div', { class: 'row' },
         el('button', { class: 'btn alt', text: 'Родословная', onclick: () => this.openPedigree(cat) }),
         el('button', { class: 'btn alt', text: 'Имя', onclick: () => {
@@ -1880,7 +2346,8 @@ const UI = {
       return b; };
     kids.push(el('div', { class: 'pair' }, slot(0), el('div', { class: 'heart', text: '♥' }), slot(1)));
     const [A, B] = this.pair.map(id => id && Cats.get(id));
-    if (A && B){
+    if (A && B){ const rk = Rel.kind(A, B);
+      if (rk) kids.push(el('p', { class: 'muted', style: 'text-align:center;margin:6px 0 0', text: rk === 'friends' ? `♥ ${A.name} и ${B.name} дружат — у друзей чаще рождается большой помёт.` : `${A.name} и ${B.name} немного дуются друг на друга. Котятам это не мешает.` }));
       kids.push(el('div', { class: 'row' }, el('button', { class: 'btn small alt', text: 'Гены: ' + A.name, onclick: () => this.openCat(A.id) }), el('button', { class: 'btn small alt', text: 'Гены: ' + B.name, onclick: () => this.openCat(B.id) })));
       kids.push(this.previewBox(A, B));
       kids.push(el('div', { class: 'row' }, el('button', { class: 'btn big', text: 'Скрестить', onclick: () => this.doBreed() })));
@@ -2484,7 +2951,7 @@ const Ambient = {
     const c = Sound.ctx, s = c.createBufferSource(); s.buffer = Sound.noise(); s.loop = true;
     const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 900;
     const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 5200;
-    const g = c.createGain(); g.gain.value = 0; g.gain.setTargetAtTime(.22, c.currentTime, .8);
+    const g = c.createGain(); g.gain.value = 0; g.gain.setTargetAtTime(.1, c.currentTime, 1.5); // тихий, убаюкивающий дождик
     s.connect(hp).connect(lp).connect(g).connect(Sound.music); s.start();
     this.rainNodes = [s, g];
   },
@@ -2767,7 +3234,7 @@ const Debug = {
     // ===== ЭТАП 5: редкость, книга генов, новые мутации, редкие гости =====
     { const v3 = newState(); v3.saveVersion = 3; v3.genomeVersion = 1; delete v3.strays.n; v3.puzzles = { library1:{ stars: 3 } };
       const k = Cats.make({ g: Genetics.randomGenotype(R), name: 'Тестер' }); v3.cats[k.id] = k;
-      const r = Save.parseRaw(JSON.stringify(v3)); ok(r.state && r.migrated && r.state.saveVersion === 4 && r.state.genomeVersion === 2 && r.state.strays.n === 0
+      const r = Save.parseRaw(JSON.stringify(v3)); ok(r.state && r.migrated && r.state.saveVersion === SAVE_VERSION && r.state.genomeVersion === 2 && r.state.strays.n === 0
         && r.state.puzzles.library1.stars === 3 && r.state.cats[k.id].name === 'Тестер', 'миграция v3 → v4 (этап 4 → этап 5): коты и звёзды тестеров на месте'); }
     { let bad = 0; for (const gid of GENE_IDS) for (const pid of Genetics.phenoIds(gid)){ try { const svg = drawCat(Codex.samplePheno({ [gid]: pid }), 5, { uid: 't5' });
         if (!svg.includes('</svg>') || /NaN|undefined/.test(svg)) bad++; } catch { bad++; } }
@@ -2782,6 +3249,26 @@ const Debug = {
       for (let k = 0; k < CONFIG.strays.rareEvery * 3; k++){ S.strays.at = 0; Strays.refresh(); got.push(S.strays.list.some(c => Strays.isRare(c))); }
       ok(got.filter(Boolean).length >= 3 && got[CONFIG.strays.rareEvery - 1] && got[CONFIG.strays.rareEvery * 2 - 1], 'редкий гость приходит в каждой ' + CONFIG.strays.rareEvery + '-й компании');
       ok(new Set(RARE_GUESTS.map(x => x.join(':'))).size === GENE_IDS.reduce((n, g) => n + Object.values(GENES[g].alleles).filter(a => a.mutant).length, 0), 'редкие гости по кругу приносят все мутации');
+      S = keep; }
+    // ===== ЭТАП 6: декор, отношения, город, миграция v4 → v5 =====
+    { const v4 = newState(); v4.saveVersion = 4; delete v4.decor; delete v4.rel; delete v4.town; v4.puzzles = { port1:{ stars: 2 } };
+      const k = Cats.make({ g: Genetics.randomGenotype(R), name: 'Работяга' }); k.home = 'town'; k.job = 'port'; v4.cats[k.id] = k;
+      const r = Save.parseRaw(JSON.stringify(v4)); ok(r.state && r.migrated && r.state.saveVersion === 5 && r.state.cats[k.id].job === 'port' && r.state.puzzles.port1.stars === 2
+        && Array.isArray(r.state.decor.placed) && isObj(r.state.rel), 'миграция v4 → v5 (этап 5 → этап 6): коты-работники и звёзды тестеров на месте'); }
+    { const bad = newState(); bad.decor.placed = [{ i:'bed', c:0 }]; ok(validateSave(bad).includes('декор'), 'нельзя поставить декор, которого не покупали');
+      const bad2 = newState(); bad2.decor = { owned:{ bed:1, rocket:1 }, placed:[] }; ok(validateSave(bad2).includes('декор'), 'неизвестный предмет декора отклоняется');
+      const bad3 = newState(); bad3.rel = { 'a|b': 999 }; ok(validateSave(bad3).includes('отношения'), 'отношения вне диапазона отклоняются'); }
+    { const keep = S; S = newState(); S.coins = 100;
+      ok(Decor.buy('box').ok && Decor.place('box', 4) && !Decor.place('box', 5) && Decor.take(4) === 'box' && Decor.stock('box') === 1 && S.coins === 100 - DECOR.box.price, 'декор: покупка, расстановка, кладовка');
+      const a = Cats.add(Cats.make({ g: Genetics.randomGenotype(R), name: 'А', char:'goof' })), b = Cats.add(Cats.make({ g: Genetics.randomGenotype(R), name: 'Б', char:'proud' }));
+      const kid = Cats.add(Cats.make({ g: Genetics.randomGenotype(R), name: 'В', parents:[a.id, b.id] }));
+      ok(Rel.value(a, b) === Rel.value(b, a) && Rel.kind(a, kid) === 'friends', 'отношения симметричны, родственники дружат');
+      S.rel[Rel.key(a, b)] = -10; ok(Rel.kind(a, b) === 'rivals' && Rel.makePeace(a, b).ok && Rel.kind(a, b) === null, 'соперников можно помирить');
+      a.home = 'town'; a.job = 'port'; S.town.at = Date.now() - 100 * 3600e3; const n = Town.collect();
+      ok(n === CONFIG.town.maxHours * CONFIG.town.coinsPerHour, `касса города копится не больше ${CONFIG.town.maxHours} ч (${n} монет)`);
+      S.town.at = Date.now() - 20 * 60e3; ok(Town.collect() === 0 && S.town.at < Date.now() - 19 * 60e3, 'дробные монеты не теряются при частых визитах');
+      ok(Cats.adults().includes(a) && Breeding.canBreed(a), 'кот из города остаётся доступен для разведения и заказов');
+      const L = Decor.layout(Cats.atHome(), 1), L2 = Decor.layout(Cats.atHome(), 1); ok(JSON.stringify(L.map(x => [x.cat.id, x.c])) === JSON.stringify(L2.map(x => [x.cat.id, x.c])), 'расстановка котов в комнате детерминирована');
       S = keep; }
     const fails = out.filter(x => x.startsWith('FAIL')).length;
     out.unshift(`Итого: ${out.length} проверок, ошибок: ${fails}`);
@@ -2807,12 +3294,14 @@ function boot(){
   const r = Save.load();
   if (r.recover){ S = newState(); UI.updateCoins(); UI.recovery(r.reason, r.newer); requestAnimationFrame(t => Anim.tick(t)); return; }
   S = r.state;
+  const prevSeen = isNum(r.seen, 0, 1e14) ? Math.min(r.seen, Date.now()) : Date.now();
   if (S.flags.tutorial < TUTORIAL.done && !Cats.list().some(c => c.tags.includes('tut'))) Tutorial.start();
   Cats.list().forEach(c => Codex.observe(c));
   Save.write();
   S.lastSeen = Date.now();
   UI.updateCoins();
   UI.show(/debug/.test(location.hash + location.search) ? 'debug' : 'home');
+  if (!/debug/.test(location.hash + location.search)) setTimeout(() => { if (UI.showAway(prevSeen)) UI.refresh(); }, 500);
   // Звук «просыпается» после касания (Chrome, iPhone); слушатель дешёвый, если контекст уже работает.
   for (const ev of ['pointerdown', 'touchend', 'keydown']) addEventListener(ev, () => Sound.unlock(), { capture: true, passive: true });
   addEventListener('visibilitychange', () => { if (document.hidden) Save.write(); Music.sync(); });
