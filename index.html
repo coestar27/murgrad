@@ -1430,7 +1430,7 @@ const UI = {
     r.kittens.forEach((k, i) => { const art = this.catArt(k), tier = playerView(k).rarity.tier;
       const c = el('button', { class: 'card pop', style: `animation-delay:${i * .18}s`, onclick: () => this.openCat(k.id) }, art, el('div', { class: 'nm', text: k.name }), el('div', { class: 'rar ' + tier, text: playerView(k).rarity.name }));
       Juice.appear(art.firstElementChild, 120 + i * 180, 650); // котёнок «выпрыгивает» с растяжением
-      setTimeout(() => { Sound.play('pop'); if (i % 2 === 0) Sound.meow({ pitch: 1.35, len: .4, vol: .7 }); }, 150 + i * 180);
+      setTimeout(() => { Sound.play('pop'); if (i % 2 === 0) Sound.meow({ pitch: 1.3, len: .45, vol: .7 }); }, 150 + i * 180);
       if (tier === 'rare' || tier === 'legendary') rareCards.push([c, i]);
       grid.append(c); });
     // Особый звук и искры для редких котят (полная особая анимация — этап 5)
@@ -1782,8 +1782,8 @@ const Sound = {
       const c = this.ctx;
       this.master = c.createGain(); this.master.connect(c.destination);
       this.sfx = c.createGain(); this.sfx.connect(this.master);
-      const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600; lp.connect(this.master);
-      const dl = c.createDelay(1), fb = c.createGain(); dl.delayTime.value = .36; fb.gain.value = .28; // мягкое эхо для музыки
+      const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1800; lp.connect(this.master);
+      const dl = c.createDelay(1), fb = c.createGain(); dl.delayTime.value = .5; fb.gain.value = .22; // мягкое эхо для музыки
       this.music = c.createGain(); this.music.connect(lp); this.music.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(lp);
       zzfxX = c; zzfxOut = this.sfx;
       setInterval(() => Ambient.tick(), 1000);
@@ -1801,7 +1801,7 @@ const Sound = {
     const st = S.settings, t = this.ctx.currentTime;
     this.master.gain.setTargetAtTime(st.muted ? 0 : 1, t, .05);
     this.sfx.gain.setTargetAtTime(st.sfx, t, .05);
-    this.music.gain.setTargetAtTime(st.music * .55, t, .05);
+    this.music.gain.setTargetAtTime(st.music * .5, t, .05);
     Music.sync();
   },
   can(){ return this.running() && S && !S.settings.muted && S.settings.sfx > 0; },
@@ -1819,20 +1819,27 @@ const Sound = {
   },
   /** Мяуканье: пила через два «ротовых» фильтра, скольжение частоты вверх-вниз и вибрато.
       pitch: 1 — обычный кот, больше — котёнок/маленький, меньше — крупный. */
-  meow({ pitch = 1, len = .55, vol = 1 } = {}){
+  meow({ pitch = 1, len = .6, vol = 1 } = {}){
     if (!this.can()) return;
     this.lastAt = performance.now();
-    const c = this.ctx, t = c.currentTime + .01, f0 = 520 * pitch * (.9 + Math.random() * .2), L = len * (.85 + Math.random() * .3);
-    const o = c.createOscillator(); o.type = 'sawtooth';
-    o.frequency.setValueAtTime(f0 * .78, t); o.frequency.linearRampToValueAtTime(f0 * 1.18, t + L * .32); o.frequency.exponentialRampToValueAtTime(f0 * .62, t + L);
-    const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = 6 + Math.random() * 2; lg.gain.value = f0 * .025; lfo.connect(lg).connect(o.frequency);
-    const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(.48 * vol, t + .05);
-    g.gain.setValueAtTime(.48 * vol, t + L * .6); g.gain.exponentialRampToValueAtTime(0.0001, t + L);
-    for (const [a, b2, z, q, amp] of [[700, 1300, 650, 5, 1], [1700, 2600, 1300, 7, .6]]){ // «м-я-у»: рот открывается и закрывается
-      const bp = c.createBiquadFilter(), bg = c.createGain(); bp.type = 'bandpass'; bp.Q.value = q; bg.gain.value = amp;
-      bp.frequency.setValueAtTime(a, t); bp.frequency.linearRampToValueAtTime(b2, t + L * .35); bp.frequency.linearRampToValueAtTime(z, t + L);
-      o.connect(bp).connect(bg).connect(g); }
-    g.connect(this.sfx); o.start(t); lfo.start(t); o.stop(t + L + .05); lfo.stop(t + L + .05);
+    const c = this.ctx, t = c.currentTime + .01, f0 = 560 * pitch * (.92 + Math.random() * .16), L = len * (.85 + Math.random() * .3);
+    // Голос: гармоники мягко убывают (теплее и не так «жужжит», как пила)
+    if (!this.voiceWave){ const n = 24, re = new Float32Array(n), im = new Float32Array(n); for (let k = 1; k < n; k++) im[k] = 1 / Math.pow(k, 1.35);
+      this.voiceWave = c.createPeriodicWave(re, im); }
+    const o = c.createOscillator(); o.setPeriodicWave(this.voiceWave);
+    // Интонация «мя-у»: подъём, потом плавный спуск
+    o.frequency.setValueAtTime(f0 * .86, t); o.frequency.exponentialRampToValueAtTime(f0 * 1.12, t + L * .3);
+    o.frequency.exponentialRampToValueAtTime(f0 * .96, t + L * .62); o.frequency.exponentialRampToValueAtTime(f0 * .72, t + L);
+    const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = 5.5; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(f0 * .012, t + L * .7);
+    lfo.connect(lg).connect(o.frequency);
+    // Рот: «м» (закрыт) → «я» (открыт) → «у» (снова прикрыт) — резонансный низкочастотный фильтр
+    const mouth = c.createBiquadFilter(); mouth.type = 'lowpass'; mouth.Q.value = 3.5;
+    mouth.frequency.setValueAtTime(800 * pitch, t); mouth.frequency.exponentialRampToValueAtTime(3000 * pitch, t + L * .3); mouth.frequency.exponentialRampToValueAtTime(900 * pitch, t + L);
+    const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 280;
+    const g = c.createGain(), A = .13 * vol; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(A * .5, t + .06);
+    g.gain.linearRampToValueAtTime(A, t + L * .3); g.gain.linearRampToValueAtTime(A * .6, t + L * .8); g.gain.exponentialRampToValueAtTime(0.0001, t + L + .08);
+    o.connect(mouth).connect(hp).connect(g).connect(this.sfx);
+    o.start(t); lfo.start(t); o.stop(t + L + .12); lfo.stop(t + L + .12);
   },
   /** Мяуканье конкретного кота: высота зависит от видимого размера (фенотип) и возраста. */
   catMeow(cat, vol = 1){ const v = playerView(cat), p = { small: 1.2, big: .82 }[v.pheno.size] || 1;
@@ -1853,33 +1860,50 @@ const Sound = {
   },
 };
 
-/* Тихая пентатоническая петля: до-мажорная пентатоника, аккорды C–Am–F–G, мелодия из сидированного генератора
-   (8 тактов, 4 варианта по кругу — не надоедает и не звучит случайно). Планировщик с запасом по времени AudioContext. */
+/* Тихая колыбельная: 3/4, ~54 удара в минуту, мягкие синусы без резких гармоник.
+   Тёплый «пэд» с медленной атакой, низкий бас на первую долю и редкая мелодия «музыкальной шкатулки»
+   из до-мажорной пентатоники в среднем регистре. Аккорды Fmaj7–Em7–Dm7–Cmaj7. Мелодия из сидированного
+   генератора: 8 тактов, 4 варианта по кругу, местами пустые такты для «воздуха». */
 const Music = {
-  on: false, timer: 0, next: 0, step: 0, BPM: 78,
-  CHORDS: [[48, 52, 55], [45, 52, 57], [41, 48, 53], [43, 50, 55]],
-  PENTA: [60, 62, 64, 67, 69, 72, 74, 76],
+  on: false, timer: 0, next: 0, step: 0, BPM: 54,
+  CHORDS: [[41, 45, 48, 52], [40, 43, 47, 50], [38, 41, 45, 48], [36, 40, 43, 47]],
+  PENTA: [60, 62, 64, 67, 69, 72],
   want(){ return Sound.running() && S && !S.settings.muted && S.settings.music > 0 && !document.hidden; },
   sync(){ const w = this.want(); if (w && !this.on) this.start(); else if (!w && this.on) this.stop(); },
-  start(){ this.on = true; this.next = Sound.ctx.currentTime + .15; this.timer = setInterval(() => this.schedule(), 100); },
+  start(){ this.on = true; this.next = Sound.ctx.currentTime + .2; this.timer = setInterval(() => this.schedule(), 120); },
   stop(){ this.on = false; clearInterval(this.timer); },
-  schedule(){ const c = Sound.ctx, ahead = c.currentTime + .35; if (this.next < c.currentTime - .5) this.next = c.currentTime + .05;
-    while (this.next < ahead){ this.playStep(this.step, this.next); this.next += 30 / this.BPM; this.step = (this.step + 1) % 256; } },
+  schedule(){ const c = Sound.ctx, ahead = c.currentTime + .4; if (this.next < c.currentTime - .5) this.next = c.currentTime + .05;
+    while (this.next < ahead){ this.playStep(this.step, this.next); this.next += 30 / this.BPM; this.step = (this.step + 1) % 192; } },
+  /** Шаг — восьмая; в такте 6 восьмых (3/4). */
   playStep(i, t){
-    const pos = i % 8, bar = Math.floor(i / 8) % 8, cyc = Math.floor(i / 64), ch = this.CHORDS[bar % 4], beat = 30 / this.BPM;
-    if (pos === 0){ this.note(ch[0] - 12, t, beat * 7, 'sine', .22); ch.forEach((m, k) => this.note(m + 12, t + k * .02, beat * 7.5, 'triangle', .035)); }
-    if (pos === 4) this.note(ch[0] - 5, t, beat * 3, 'sine', .1);
-    const R = mulberry32(bar * 131 + (cyc % 4 === 3 && bar > 3 ? 7 : cyc % 2) * 977 + pos * 17);
-    if (R() < (pos % 2 ? .35 : .65)){
-      const near = this.PENTA.filter(m => ch.some(x => (m - x) % 12 === 0)), pool = R() < .6 ? near : this.PENTA;
-      this.note(pool[Math.floor(R() * pool.length)], t, beat * (pos % 2 ? 1.2 : 2), 'triangle', .085);
+    const pos = i % 6, bar = Math.floor(i / 6) % 8, cyc = Math.floor(i / 48), ch = this.CHORDS[bar % 4], e8 = 30 / this.BPM, barLen = e8 * 6;
+    if (pos === 0){
+      this.pad(ch, t, barLen);
+      this.key(ch[0] + 12, t, barLen * 1.2, .11);                // бас (не ниже, чтобы было слышно в телефоне)
+    }
+    if (pos === 4) this.key(ch[2], t, e8 * 4, .05);              // тихий отголосок аккорда
+    const R = mulberry32(bar * 131 + (cyc % 4) * 977 + pos * 17);
+    if (bar % 4 === 3 && cyc % 2) return;                        // пустой такт — «вдох»
+    if (pos % 2 === 0 && R() < (pos === 0 ? .55 : .4)){
+      const near = this.PENTA.filter(m => ch.some(x => (m - x) % 12 === 0)), pool = near.length && R() < .7 ? near : this.PENTA;
+      this.key(pool[Math.floor(R() * pool.length)], t + .02, e8 * 5, .075);
     }
   },
-  note(midi, t, dur, type, vol){
-    const c = Sound.ctx, o = c.createOscillator(), g = c.createGain();
-    o.type = type; o.frequency.value = 440 * Math.pow(2, (midi - 69) / 12);
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .02); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g).connect(Sound.music); o.start(t); o.stop(t + dur + .05);
+  /** Мягкая «шкатулка»: синус + тихая октава, плавная атака, долгое затухание. */
+  key(midi, t, dur, vol){
+    const c = Sound.ctx, f = 440 * Math.pow(2, (midi - 69) / 12), g = c.createGain();
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .05); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    for (const [m, a] of [[1, 1], [2, .12]]){ const o = c.createOscillator(), og = c.createGain(); o.type = 'sine'; o.frequency.value = f * m; og.gain.value = a;
+      o.connect(og).connect(g); o.start(t); o.stop(t + dur + .05); }
+    g.connect(Sound.music);
+  },
+  /** Тёплый пэд: чуть расстроенные синусы, медленная атака и спад — без щелчков. */
+  pad(ch, t, dur){
+    const c = Sound.ctx, g = c.createGain(), end = t + dur + 1.2;
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(.028, t + dur * .45); g.gain.linearRampToValueAtTime(0.0001, end);
+    ch.forEach(m => [-4, 4].forEach(cents => { const o = c.createOscillator(); o.type = 'sine';
+      o.frequency.value = 440 * Math.pow(2, (m + 12 - 69) / 12 + cents / 1200); o.connect(g); o.start(t); o.stop(end + .05); }));
+    g.connect(Sound.music);
   },
 };
 
@@ -1915,7 +1939,7 @@ const Debug = {
   juice(box){
     const row = el('div', { class: 'row' }), b = (t, f) => row.append(el('button', { class: 'btn small alt', text: t, onclick: e => { Sound.lastAt = performance.now(); f(e); } }));
     Object.keys(SFX).forEach(n => b(n, () => Sound.play(n)));
-    b('мяу', () => Sound.meow()); b('мяу котёнка', () => Sound.meow({ pitch: 1.35, len: .4 })); b('мяу большого', () => Sound.meow({ pitch: .8 }));
+    b('мяу', () => Sound.meow()); b('мяу котёнка', () => Sound.meow({ pitch: 1.3, len: .45 })); b('мяу большого', () => Sound.meow({ pitch: .8 }));
     b('мурчание', () => Sound.purr(3)); b('дождь вкл/выкл', () => Ambient.rain(!Ambient.rainNodes));
     b('сердечки', e => FX.hearts(e.clientX, e.clientY)); b('искры', e => FX.sparkle(e.clientX, e.clientY)); b('пыль', e => FX.dust(e.clientX, e.clientY));
     b('+25 монет', () => Economy.addCoins(25)); b('праздник', () => FX.celebrate('Семейная тайна!', 'Проверка праздника.', 'big', UI.catArt(Cats.list()[0], 'cel')));
