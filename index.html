@@ -191,6 +191,8 @@ input.name{font:inherit;font-size:18px;border:3px solid var(--outline);border-ra
 @keyframes playhop{0%,62%,100%{transform:none}70%{transform:translateY(-9%) scale(.97,1.04)}78%{transform:translateY(0) scale(1.05,.95)}84%{transform:none}}
 .sprite.work .br{animation:workbob 1.6s ease-in-out infinite}
 @keyframes workbob{0%,100%{transform:none}50%{transform:translateY(-4%) rotate(-3deg)}}
+.townmap .owner{font:900 10px Nunito,system-ui,sans-serif;fill:#E86A86;stroke:#fff;stroke-width:3px;paint-order:stroke;pointer-events:none}
+.tsign{display:inline-block;margin:6px 0 0;padding:4px 12px;background:#F3E6CC;border:3px solid var(--outline);border-radius:10px;font-weight:800;font-size:14px;color:#2E2340}
 .zz{font:900 13px Nunito,system-ui,sans-serif;fill:#5B4BC4;stroke:#fff;stroke-width:3px;paint-order:stroke;animation:zz 3s ease-in-out infinite;transform-box:fill-box}
 @keyframes zz{0%{opacity:0;transform:translate(0,4px)}30%{opacity:1}100%{opacity:0;transform:translate(6px,-14px)}}
 .room .cell{fill:rgba(255,255,255,.18);stroke:#5B4BC4;stroke-width:2;stroke-dasharray:5 4;cursor:pointer}
@@ -255,9 +257,9 @@ input.name{font:inherit;font-size:18px;border:3px solid var(--outline);border-ra
    1. КОНФИГУРАЦИЯ, КОНСТАНТЫ И ТАБЛИЦЫ ДАННЫХ
    Всё, что балансируется (цены, шансы, гены, тексты), — только здесь.
    ===================================================================== */
-const SAVE_VERSION = 5;      // версия формата общего сохранения (2: заказы, головоломки, обучение; 3: бродячие коты, генератор, странные заказы; 4: редкие гости; 5: декор, отношения, город)
+const SAVE_VERSION = 6;      // версия формата общего сохранения (2: заказы, головоломки, обучение; 3: бродячие коты, генератор, странные заказы; 4: редкие гости; 5: декор, отношения, город; 6: обмен котами, резервный код, «Свои коты»)
 const GENOME_VERSION = 2;    // версия формата генома (2: новые мутантные аллели этапа 5)
-const CODE_VERSION = 1;      // версия кода обмена котом
+const CODE_VERSION = 1;      // версия кода обмена котом (поля родословной гостя f/j необязательные — старые и новые коды совместимы)
 const KEY_PREFIX = 'murgrad_';
 const KEYS = { save: KEY_PREFIX+'save', backup1: KEY_PREFIX+'backup_1', backup2: KEY_PREFIX+'backup_2' };
 const THEME = { outline:'#2B1F35', pink:'#F2A3B5', white:'#FFFFFF', yellow:'#F5C04A', mint:'#3FA885' };
@@ -280,6 +282,8 @@ const CONFIG = {
   // этап 6
   town: { coinsPerHour:2, maxHours:12, awayMinutes:20, rainChance:.18, postcardHours:2 }, // работник приносит coinsPerHour; копится не больше maxHours
   rel: { friend:3, rival:-3, peacePrice:5, breed:1, pairPuzzle:2 }, // отношения: порог дружбы/ссоры, цена «помирить», +за совместное дело
+  // этап 7
+  social: { backupDays:3, guestWalkChance:.6, guestWalkers:2, signChance:.5 }, // напоминание о резервном коде раз в N дней; гости друзей на прогулке в городе
   room: { cols:6, rows:3, maxCats:9, shuffleMinutes:3, maxEach:9 }, // комната питомника: клетки пола, сколько котов видно, как часто меняют места
 };
 
@@ -694,18 +698,43 @@ const TUTORIAL = {
 };
 
 /* ---------- «Свои коты и пасхалки» ----------
-   Как редактировать (без программирования): копируйте строку-образец и меняйте текст в кавычках.
-   Имена — до 24 символов. Гены можно не указывать — тогда они будут случайными.
-   Полная поддержка (стартовые коты друзей, особые заказы) — на этапе 7. */
+   ПАМЯТКА: КАК РЕДАКТИРОВАТЬ (без программирования)
+   1. Найдите нужный список ниже (friendCats, townSigns или specialOrders).
+   2. Скопируйте строку-образец целиком, уберите в начале два символа // и поменяйте текст в кавычках '…'.
+   3. В конце каждой строки-записи должна стоять запятая. Кавычки внутри текста не используйте (пишите «ёлочки»).
+   4. Сохраните файл и загрузите index.html в репозиторий. Если в записи ошибка, игра её просто пропустит,
+      а список ошибок покажет отладка (5 касаний по логотипу → «Проверить свои данные»).
+
+   friendCats — коты друзей. Каждый приезжает в питомник один раз (у новых и у старых игроков, после обучения).
+     name  — имя кота (до 24 символов), owner — чей кот (подпись «хозяин: …»), joke — шутка в карточке (до 140 символов).
+     genes — необязательно. Что не указано — случайное. Можно указать одно слово (две одинаковые копии гена)
+             или пару ['black','orange'] (разные копии). Слова для генов:
+       color:   black (угольный), gray (дымчатый), orange (рыжий), cream (кремовый), lilac, mint (мутации)
+       pattern: tabby (полоски), spots (пятна), patches (трёхцветный), solid (однотонный), swirl, moon (мутации)
+       ears:    pointy (острые), round (круглые), long (длинные), tufted, fold (мутации)
+       eyes:    amber (янтарные), green (зелёные), blue (голубые), third, odd (мутации)
+       mouth:   w (улыбка), puffy (щёки), whiskers (длинные усы), moustache, fang (мутации)
+       paws:    socks (носочки), plain (обычные), mittens (варежки), beans (мутация)
+       tail:    long (длинный), bob (короткий), curly (колечком), spring, twin (мутации)
+       fur:     short (короткая), long (длинная), rex (мутация)
+       size:    normal (средний), small (маленький), big (большой)
+       черты:   quiet:'quiet' (тихий), agile:'agile' (ловкий), fluffy:'fluffy' (пушистый), curious:'curious' (любопытный), loud:'loud' (громкий);
+                none — без черты.
+   townSigns — таблички в городе (до 60 символов). Иногда одна из них висит под картой Мурграда.
+   specialOrders — особые заказы-цели разведения от знакомых. Выполняются, когда у игрока появится кот с нужной внешностью.
+     from — кто просит, text — просьба (до 140 символов), need — какой нужен кот (те же слова, что выше;
+     для окраса можно ещё 'tortie' — черепаховый), reward — монеты (0–200, по умолчанию 15),
+     building — где висит заказ: 'library', 'bakery' или 'port' (по умолчанию 'library').
+     Каждый особый заказ выполняется один раз; если поменять его текст, он станет новым заказом. */
 const CUSTOM = {
   friendCats: [
-    // { name:'Рыжик', owner:'Маша', joke:'Однажды съел целый торт. Не жалеет.' },
+    // { name:'Рыжик', owner:'Маша', joke:'Однажды съел целый торт. Не жалеет.', genes:{ color:'orange', fluffy:'fluffy' } },
   ],
   townSigns: [
     // 'Здесь был Петя',
   ],
   specialOrders: [
-    // { from:'Бабушка Нина', text:'Хочу пушистого кота с носочками!', need:{ fluffy:'fluffy', paws:'socks' } },
+    // { from:'Бабушка Нина', text:'Хочу пушистого кота с носочками!', need:{ fluffy:'fluffy', paws:'socks' }, reward:20, building:'bakery' },
   ],
 };
 
@@ -859,7 +888,7 @@ function newState(){
     coins: CONFIG.startCoins, day: 1, playerName: '', cats: {}, notebook: {}, codex: { genes:{}, breeds:{} },
     settings: { music:.5, sfx:.7, muted:false, useHypo:false }, flags: { tutorial:0, expert:0 }, lastSeen: Date.now(), lastBackupReminder: 0,
     puzzles: {}, orders: {}, strays: { at:0, list:[], n:0 }, gen: { n:0, list:[] }, weekly: { w:0, done:0 },
-    decor: { owned:{}, placed:[] }, rel: {}, town: { at: Date.now() } };
+    decor: { owned:{}, placed:[] }, rel: {}, town: { at: Date.now() }, lastExport: 0, custom: { got:[] } };
 }
 function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 function randSeed(){ return (Math.random() * 4294967296) >>> 0; }
@@ -1001,6 +1030,11 @@ function validateCatRecord(c){
     if (!containsMultiset(c.g[gid], k.a)) return 'знания противоречат генам'; }
   if (c.job != null && !BUILDINGS[c.job]) return 'плохая работа';
   if (!Array.isArray(c.tags) || c.tags.length > 20 || !c.tags.every(t => typeof t === 'string' && t.length <= 20)) return 'плохие теги';
+  // этап 7: родословная гостя (имена из кода), линия от кота друга, шутка
+  const nm = x => x === null || (isObj(x) && typeof x.n === 'string' && x.n.length <= CONFIG.limits.name && typeof x.o === 'string' && x.o.length <= CONFIG.limits.owner);
+  if (c.ped != null && !(Array.isArray(c.ped) && c.ped.length === 2 && c.ped.every(nm))) return 'плохая родословная гостя';
+  if (c.fa != null && !(isObj(c.fa) && nm(c.fa) && isInt(c.fa.d, 1, 99))) return 'плохая линия друга';
+  if (c.joke != null && (typeof c.joke !== 'string' || c.joke.length > CONFIG.limits.note)) return 'плохая подпись';
   return null;
 }
 /** Проверка заказа из генератора: только известные гены, варианты, поля и жители. */
@@ -1029,7 +1063,7 @@ function validateSave(s){
   else for (const k of ['music', 'sfx']) if (!isNum(s.settings[k], 0, 1)) errs.push('громкость');
   if (typeof s.playerName !== 'string' || s.playerName.length > CONFIG.limits.owner) errs.push('имя игрока');
   if (!isObj(s.puzzles) || !Object.entries(s.puzzles).every(([k, v]) => LEVELS[k] && isObj(v) && isInt(v.stars, 0, 3))) errs.push('головоломки');
-  if (!isObj(s.orders) || !Object.entries(s.orders).every(([k, v]) => (ORDERS.some(o => o.id === k) || /^gen_\d{1,7}$/.test(k)) && isObj(v) && isNum(v.at, 0, 1e14))) errs.push('заказы');
+  if (!isObj(s.orders) || !Object.entries(s.orders).every(([k, v]) => (ORDERS.some(o => o.id === k) || /^(gen_\d{1,7}|cus_[a-z0-9]{1,8})$/.test(k)) && isObj(v) && isNum(v.at, 0, 1e14))) errs.push('заказы');
   if (!isObj(s.strays) || !isNum(s.strays.at, 0, 1e14) || !Array.isArray(s.strays.list) || s.strays.list.length > 6 || !isInt(s.strays.n || 0, 0, 1e7) || s.strays.list.some(c => validateCatRecord(c))) errs.push('бродячие коты');
   if (!isObj(s.gen) || !isInt(s.gen.n, 0, 1e7) || !Array.isArray(s.gen.list) || s.gen.list.length > 10 || s.gen.list.some(o => validateGenOrder(o))) errs.push('генератор заказов');
   if (!isObj(s.weekly) || !isInt(s.weekly.w, 0, 1e7) || !isInt(s.weekly.done, 0, 1)) errs.push('заказ недели');
@@ -1042,6 +1076,8 @@ function validateSave(s){
     || !Object.keys(DECOR).every(k => D.placed.filter(x => x.i === k).length <= (D.owned[k] || 0))) errs.push('декор');
   if (!isObj(s.rel) || Object.keys(s.rel).length > 20000 || !Object.entries(s.rel).every(([k, v]) => /^[a-z0-9_-]{1,32}\|[a-z0-9_-]{1,32}$/i.test(k) && isInt(v, -20, 20))) errs.push('отношения');
   if (!isObj(s.town) || !isNum(s.town.at, 0, 1e14)) errs.push('город');
+  if (!isNum(s.lastExport, 0, 1e14) || !isNum(s.lastBackupReminder || 0, 0, 1e14)) errs.push('резервный код');
+  if (!isObj(s.custom) || !Array.isArray(s.custom.got) || s.custom.got.length > 500 || !s.custom.got.every(x => typeof x === 'string' && x.length <= 60)) errs.push('свои коты');
   return errs;
 }
 
@@ -1062,6 +1098,15 @@ SAVE_MIGRATIONS[2] = s => { s.strays = { at:0, list:[] }; s.gen = { n:0, list:[]
 SAVE_MIGRATIONS[3] = s => { if (isObj(s.strays)) s.strays.n = 0; return s; };
 // v4 → v5 (этап 6): декор питомника, отношения котов, касса города. Коты, работа в городе, звёзды и заказы не меняются.
 SAVE_MIGRATIONS[4] = s => { s.decor = { owned:{}, placed:[] }; s.rel = {}; s.town = { at: Date.now() }; return s; };
+// v5 → v6 (этап 7): дата последнего резервного кода, учёт приехавших «своих котов», линия от котов друзей у потомков гостей.
+SAVE_MIGRATIONS[5] = s => { s.lastExport = 0; s.lastBackupReminder = isNum(s.lastBackupReminder, 0, 1e14) ? s.lastBackupReminder : 0; s.custom = { got:[] };
+  const cats = isObj(s.cats) ? s.cats : {}, line = (c, seen) => { if (!c || !Array.isArray(c.parents) || seen.has(c.id)) return null; seen.add(c.id); let best = null;
+    for (const pid of c.parents){ const p = cats[pid]; if (!p) continue;
+      const f = p.home === 'guest' ? { n: String(p.name), o: String(p.owner || 'друг'), d: 1 } : (x => x && { ...x, d: x.d + 1 })(line(p, seen));
+      if (f && (!best || f.d < best.d)) best = f; }
+    return best; };
+  for (const c of Object.values(cats)){ const f = line(c, new Set()); if (f && f.d <= 99) c.fa = { n: f.n.slice(0, CONFIG.limits.name), o: f.o.slice(0, CONFIG.limits.owner), d: f.d }; }
+  return s; };
 const GENOME_MIGRATIONS = {
   // 1 → 2 (этап 5): в таблицы добавлены новые мутантные аллели; старые генотипы остаются как есть.
   1: g => g,
@@ -1110,6 +1155,10 @@ const Save = {
   write(){ if (!S || this.broken) return; try { this.writeState(S); } catch (e) { UI.toast('Не удалось сохранить: в браузере мало места'); } },
   schedule(){ clearTimeout(this._t); this._t = setTimeout(() => this.write(), 400); },
   exportCode(){ return 'MURSAVE1.' + obfuscate(JSON.stringify(S), SAVE_KEY); },
+  /** Восстановить резервную копию: сначала проверка, потом текущее сохранение уходит в резерв, потом запись. */
+  restoreBackup(b){ const r = this.parseRaw(b.raw); if (r.error) throw new CodeError('Эта копия не читается: ' + r.error);
+    let cur = null; try { cur = localStorage.getItem(KEYS.save); } catch {}
+    if (cur !== b.raw) this.pushBackup(cur, 'перед восстановлением'); this.writeState(r.state); return r.state; },
   /** Импорт кода сохранения: проверка целиком, затем резервная копия текущего, затем запись. */
   importCode(code){
     code = String(code || '').replace(/\s+/g, '');
@@ -1128,7 +1177,9 @@ const CatCode = {
   encode(cat){
     const ped = p => { const c = p && Cats.get(p); return c ? { n: c.name, o: c.owner || '' } : null; };
     const payload = { v: CODE_VERSION, gv: GENOME_VERSION, n: cat.name, s: cat.seed, g: cat.g, c: cat.char, q: cat.quirk,
-      o: cat.owner || S.playerName || 'друг', p: cat.parents ? [ped(cat.parents[0]), ped(cat.parents[1])] : null };
+      o: cat.owner || S.playerName || 'друг', p: cat.parents ? [ped(cat.parents[0]), ped(cat.parents[1])] : (cat.ped || null) };
+    if (cat.fa) payload.f = { n: cat.fa.n, o: cat.fa.o, d: cat.fa.d };
+    if (cat.joke) payload.j = cat.joke;
     return 'MUR1.' + obfuscate(JSON.stringify(payload), CAT_KEY);
   },
   /** Возвращает проверенный payload или бросает CodeError с вежливым текстом. */
@@ -1146,8 +1197,9 @@ const CatCode = {
     if (!CHARACTERS.some(x => x.id === p.c) || !isInt(p.q, 0, QUIRKS.length - 1)) throw new CodeError('Код повреждён.');
     const name = sanitizeText(p.n, CONFIG.limits.name); if (!name) throw new CodeError('У кота нет имени.');
     const ped = x => isObj(x) ? { n: sanitizeText(x.n, CONFIG.limits.name), o: sanitizeText(x.o, CONFIG.limits.owner) } : null;
+    const fa = isObj(p.f) && isInt(p.f.d, 1, 98) ? { n: sanitizeText(p.f.n, CONFIG.limits.name) || 'кот', o: sanitizeText(p.f.o, CONFIG.limits.owner) || 'друг', d: p.f.d } : null;
     return { name, seed: p.s, g: { ...g }, char: p.c, quirk: p.q, owner: sanitizeText(p.o, CONFIG.limits.owner) || 'друг',
-      pedigree: Array.isArray(p.p) ? [ped(p.p[0]), ped(p.p[1])] : null };
+      pedigree: Array.isArray(p.p) ? [ped(p.p[0]), ped(p.p[1])] : null, fa, joke: sanitizeText(p.j, CONFIG.limits.note) || null };
   },
 };
 
@@ -1353,6 +1405,7 @@ const Breeding = {
       const mins = CONFIG.growMinutes.min + R() * (CONFIG.growMinutes.max - CONFIG.growMinutes.min);
       const k = Cats.add(Cats.make({ g, name: Cats.freeName(), parents: [A.id, B.id], gen: Math.max(A.gen, B.gen) + 1, origin: 'born',
         grownAt: tut ? 0 : Math.round(now + mins * 60000) }));
+      const fa = Social.lineFrom(A, B); if (fa) k.fa = fa;
       kittens.push(k); reveals.push(...this.markCarriers(k)); firsts.push(...Codex.observe(k));
     }
     Orders.checkBreed(kittens);
@@ -1495,9 +1548,11 @@ const Orders = {
     this.fillGen();
     const out = [];
     for (const type of ['puzzle', 'breed']) out.push(...this.manual(type).slice(0, CONFIG.ordersVisible[type]), ...S.gen.list.filter(o => o.type === type));
+    out.push(...this.special().slice(0, 1)); // особый заказ от знакомых из «Свои коты и пасхалки» — по одному
     return out; },
+  special(){ return Social.custom().orders.filter(o => !this.done(o.id)); },
   active(){ return this.visible(); },
-  get(id){ return ORDERS.find(o => o.id === id) || S.gen.list.find(o => o.id === id) || null; },
+  get(id){ return ORDERS.find(o => o.id === id) || S.gen.list.find(o => o.id === id) || Social.custom().orders.find(o => o.id === id) || null; },
   matches(cat, need){ const ph = Cats.pheno(cat); return Object.entries(need).every(([g, v]) => ph[g] === v); },
   /** Свои коты (не гости) — для проверки целей разведения. */
   own(){ return Cats.list().filter(c => c.home !== 'guest'); },
@@ -1537,7 +1592,7 @@ const Orders = {
   checkBreed(cats, delay = 2600){ const out = [];
     for (const o of this.visible().filter(o => o.type === 'breed')){
       const k = cats.find(c => c.home !== 'guest' && this.matches(c, o.need)); if (!k) continue;
-      const reward = o.id.startsWith('gen_') ? o.reward : CONFIG.rewards.breedOrder;
+      const reward = o.reward != null ? o.reward : CONFIG.rewards.breedOrder;
       this.complete(o, reward, k.name); out.push({ o, k, reward });
       setTimeout(() => UI.toast(`Заказ выполнен: ${k.name} — то, что нужно! +${reward}`), delay); }
     return out; },
@@ -1805,14 +1860,132 @@ const Codex = {
         desc: info.desc, pheno: this.samplePheno({ [gid]: a }), found: S.codex.genes[gid + ':' + a] || null });
     return out; },
 };
+/* Друзья (этап 7): гости по коду, линия «внук Рыжика от Маши», PNG-карточка, «Свои коты и пасхалки». */
 const Social = {
-  /** Принять кота от друга: сначала полная проверка кода, потом изменение состояния. */
+  /** Проверить код и найти, не гостит ли уже этот кот (тот же seed, имя и хозяин). Ничего не меняет. */
+  preview(code){ const p = CatCode.decode(code);
+    const dup = Cats.list().find(c => c.home === 'guest' && c.seed === p.seed && c.name === p.name && (c.owner || '') === p.owner) || null;
+    return { p, dup }; },
+  /** Принять кота от друга: сначала полная проверка кода, потом изменение состояния. Знания о скрытых генах не передаются. */
   acceptCat(code){
-    const p = CatCode.decode(code);
+    const { p, dup } = this.preview(code); if (dup) return dup;
     const cat = Cats.make({ g: p.g, name: p.name, seed: p.seed, char: p.char, quirk: p.quirk, origin: 'friend', owner: p.owner });
-    cat.home = 'guest'; cat.pedigree = undefined; // родословная гостя — этап 7
-    return Cats.add(cat);
+    cat.home = 'guest'; if (p.pedigree) cat.ped = p.pedigree; if (p.fa) cat.fa = p.fa; if (p.joke) cat.joke = p.joke;
+    Cats.add(cat); Codex.observe(cat); return cat;
   },
+  /** Ближайший кот друга среди предков котёнка от A и B: { n, o, d } (d = 1 — сын, 2 — внук…). */
+  lineFrom(A, B){ let best = null;
+    for (const p of [A, B]){ const f = p.home === 'guest' ? { n: p.name, o: p.owner || 'друг', d: 1 } : p.fa ? { n: p.fa.n, o: p.fa.o, d: p.fa.d + 1 } : null;
+      if (f && f.d <= 99 && (!best || f.d < best.d)) best = f; }
+    return best; },
+  /** «внук Рыжика от Маши» — для карточки. */
+  lineText(cat){ const f = cat.fa; if (!f) return '';
+    const w = f.d === 1 ? 'котёнок' : f.d === 2 ? 'внук' : f.d === 3 ? 'правнук' : 'потомок';
+    return `${w} кота «${f.n}» · хозяин ${f.o}`; },
+  /** Подпись хозяина: «хозяин: Маша» для гостей и котов друзей. */
+  ownerText(cat){ return cat.owner ? 'хозяин: ' + cat.owner : ''; },
+
+  /** PNG-карточка кота: только то, что знает игрок (playerView), родословная по именам, редкость. Возвращает canvas. */
+  async card(cat){
+    const v = playerView(cat), W = 720, cv = document.createElement('canvas'); cv.width = W; cv.height = 1400; // содержимое; высота карточки — по тексту
+    const x = cv.getContext('2d'), F = (w, px) => `${w} ${px}px Nunito, system-ui, sans-serif`, INK = '#2E2340', OUT = THEME.outline;
+    try { await document.fonts.load(F(900, 20)); } catch {}
+    const rr = (X, Y, w, h, r) => { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); };
+    const wrap = (t, X, Y, maxW, lh, maxLines = 3) => { const words = String(t).split(' '); let line = '', n = 0;
+      for (const w of words){ const test = line ? line + ' ' + w : w;
+        if (x.measureText(test).width > maxW && line){ x.fillText(line, X, Y); Y += lh; line = w; if (++n >= maxLines - 1){ line = words.slice(words.indexOf(w)).join(' '); break; } } else line = test; }
+      while (line && x.measureText(line).width > maxW) line = line.slice(0, -2) + '…';
+      if (line){ x.fillText(line, X, Y); Y += lh; } return Y; };
+    const TC = { common:'#8C82A3', uncommon:'#3FA885', rare:'#5B4BC4', legendary:'#F5C04A' }[v.rarity.tier] || '#8C82A3';
+    x.lineWidth = 6; x.strokeStyle = OUT;
+    x.fillStyle = '#5B4BC4'; x.font = F(900, 26); x.textAlign = 'left'; x.fillText('Мурград', 56, 74);
+    x.textAlign = 'right'; x.fillStyle = INK; x.font = F(800, 20); x.fillText('поколение ' + cat.gen, W - 56, 74);
+    // кот: тот же drawCat, что и в игре (фенотип + seed)
+    const svg = drawCat(v.pheno, v.seed, { char: v.char, rarity: v.rarity.tier, uid: 'png' }).replace('<svg ', '<svg width="440" height="423" ');
+    await new Promise(res => { const im = new Image(); im.onload = () => { x.drawImage(im, (W - 440) / 2, 74, 440, 423); res(); }; im.onerror = res;
+      im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
+    x.textAlign = 'center'; x.fillStyle = INK; x.font = F(900, 52); x.fillText(v.name, W / 2, 560);
+    x.font = F(900, 24); const pill = v.rarity.name + (Genetics.breedOf(v.pheno) ? ' · ' + Genetics.breedOf(v.pheno).name : ''), pw = x.measureText(pill).width + 40;
+    rr((W - pw) / 2, 580, pw, 42, 21); x.fillStyle = TC; x.fill(); x.lineWidth = 4; x.stroke();
+    x.fillStyle = v.rarity.tier === 'legendary' ? OUT : '#FFFFFF'; x.fillText(pill, W / 2, 610);
+    const ch = CHARACTERS.find(c => c.id === v.char);
+    x.fillStyle = '#8C82A3'; x.font = F(800, 22);
+    let y = wrap([ch ? ch.name : '', QUIRKS[v.quirk] || ''].filter(Boolean).join(' · '), W / 2, 660, W - 120, 28, 2);
+    const who = [this.ownerText(cat), this.lineText(cat)].filter(Boolean).join(' · ');
+    if (who){ x.fillStyle = '#E86A86'; x.font = F(900, 22); y = wrap(who, W / 2, y + 2, W - 120, 28, 2); }
+    if (cat.joke){ x.fillStyle = INK; x.font = 'italic ' + F(700, 21); y = wrap('«' + cat.joke + '»', W / 2, y + 2, W - 120, 27, 2); }
+    // внешность и черты — видимое; скрытое — только известное игроку
+    x.textAlign = 'left'; x.fillStyle = INK; x.font = F(800, 21); y += 14;
+    const looks = LOOK_GENES.map(g => phenoLabel(g, v.pheno[g]).toLowerCase()).join(', ');
+    y = wrap('Внешность: ' + looks, 60, y, W - 120, 27, 3);
+    const acts = v.actions.map(a => ACTIONS[a] ? ACTIONS[a].name : a);
+    y = wrap('Умеет: ' + (acts.length ? acts.join(', ') : 'пока только мурчать'), 60, y + 2, W - 120, 27, 2);
+    const carried = Pedigree.carried(cat), mysteries = GENE_IDS.filter(g => !v.genes[g].precise).length;
+    x.fillStyle = '#5B4BC4';
+    if (carried.length) y = wrap('Тайно носит: ' + carried.map(c => GENES[c.gid].alleles[c.a].name).join(', '), 60, y + 2, W - 120, 27, 2);
+    y = wrap(mysteries ? `Загадок в генах: ${mysteries} — разгадай сам!` : 'Все гены разгаданы.', 60, y + 2, W - 120, 27, 1);
+    // родословная по именам
+    const T = Pedigree.tree(cat), nm = t => t && t.cat ? t.cat.name : null;
+    let par = T.parents.map(nm), gp = T.parents.flatMap(t => t && t.cat ? t.parents.map(nm) : [null, null]);
+    if (!par.some(Boolean) && cat.ped) par = cat.ped.map(p => p ? p.n + (p.o ? ' (' + p.o + ')' : '') : null);
+    x.fillStyle = INK;
+    if (par.some(Boolean)){ y = wrap('Родители: ' + par.map(n => n || 'из Мурграда').join(' и '), 60, y + 6, W - 120, 27, 2);
+      if (gp.some(Boolean)) y = wrap('Бабушки и дедушки: ' + gp.filter(Boolean).join(', '), 60, y, W - 120, 27, 2); }
+    else y = wrap('Родословная: родом из Мурграда', 60, y + 6, W - 120, 27, 1);
+    x.textAlign = 'center'; x.fillStyle = '#8C82A3'; x.font = F(800, 19);
+    x.fillText('Хочешь этого кота в гости? Попроси у хозяина код.', W / 2, y + 26); x.fillText('coestar27.github.io/murgrad', W / 2, y + 52);
+    // итоговая карточка: фон, рамка и подложка редкости, поверх — содержимое
+    const H = Math.min(1400, y + 100), out = document.createElement('canvas'); out.width = W; out.height = H; const o = out.getContext('2d');
+    o.fillStyle = '#EEE9F6'; o.fillRect(0, 0, W, H);
+    const ro = (X, Y, w, h, r) => { o.beginPath(); o.moveTo(X + r, Y); o.arcTo(X + w, Y, X + w, Y + h, r); o.arcTo(X + w, Y + h, X, Y + h, r); o.arcTo(X, Y + h, X, Y, r); o.arcTo(X, Y, X + w, Y, r); o.closePath(); };
+    ro(24, 24, W - 48, H - 48, 34); o.fillStyle = '#FFFFFF'; o.fill();
+    o.save(); o.clip(); o.fillStyle = TC + '33'; o.fillRect(24, 24, W - 48, 470); o.restore();
+    o.drawImage(cv, 0, 0, W, H, 0, 0, W, H);
+    ro(24, 24, W - 48, H - 48, 34); o.lineWidth = 6; o.strokeStyle = OUT; o.stroke();
+    return out;
+  },
+
+  /** «Свои коты и пасхалки»: проверка таблицы CUSTOM. Ошибочные записи пропускаются, список ошибок — в отладке. */
+  checkCustom(){ const errs = [], cats = [], orders = [], signs = [];
+    const asList = (v, name) => Array.isArray(v) ? v : (errs.push(`${name}: должен быть список в [ ]`), []);
+    asList(CUSTOM.friendCats, 'friendCats').forEach((d, i) => { const tag = `friendCats, запись ${i + 1}`;
+      if (!isObj(d)) return errs.push(tag + ': нужны фигурные скобки { }');
+      const name = sanitizeText(d.name, CONFIG.limits.name); if (!name) return errs.push(tag + ': нет имени (name)');
+      const genes = {}; let bad = false;
+      if (d.genes != null && !isObj(d.genes)){ errs.push(tag + ': genes нужно писать в { }'); bad = true; }
+      for (const [gid, val] of Object.entries(isObj(d.genes) ? d.genes : {})){
+        const pair = Array.isArray(val) ? val : [val, val];
+        if (!GENES[gid]){ errs.push(`${tag}: неизвестный ген «${String(gid).slice(0, 20)}»`); bad = true; continue; }
+        if (pair.length !== 2 || !pair.every(a => Genetics.isAllele(gid, a))){ errs.push(`${tag}: у гена ${gid} нет варианта «${String(pair.find(a => !Genetics.isAllele(gid, a))).slice(0, 20)}»`); bad = true; continue; }
+        genes[gid] = pair.slice(); }
+      if (bad) return;
+      cats.push({ key: ('cat:' + name + '|' + sanitizeText(d.owner, CONFIG.limits.owner)).slice(0, 60), name, owner: sanitizeText(d.owner, CONFIG.limits.owner) || null,
+        joke: sanitizeText(d.joke, CONFIG.limits.note) || null, genes }); });
+    asList(CUSTOM.townSigns, 'townSigns').forEach((t, i) => { const x = sanitizeText(t, 60); if (x) signs.push(x); else errs.push(`townSigns, запись ${i + 1}: пустая табличка`); });
+    asList(CUSTOM.specialOrders, 'specialOrders').forEach((d, i) => { const tag = `specialOrders, запись ${i + 1}`;
+      if (!isObj(d)) return errs.push(tag + ': нужны фигурные скобки { }');
+      const from = sanitizeText(d.from, CONFIG.limits.owner), text = sanitizeText(d.text, CONFIG.limits.note);
+      if (!from || !text) return errs.push(tag + ': нужны from и text');
+      if (!isObj(d.need) || !Object.keys(d.need).length) return errs.push(tag + ': нужен need — какой кот нужен');
+      const bad = Object.entries(d.need).find(([g, v]) => !GENES[g] || !Genetics.phenoIds(g).includes(v));
+      if (bad) return errs.push(`${tag}: непонятно «${String(bad[0]).slice(0, 20)}: ${String(bad[1]).slice(0, 20)}»`);
+      if (d.building != null && !BUILDINGS[d.building]) return errs.push(tag + ': building — library, bakery или port');
+      const reward = d.reward == null ? 15 : d.reward; if (!isInt(reward, 0, 200)) return errs.push(tag + ': reward — целое число от 0 до 200');
+      const u8 = new TextEncoder().encode(from + '|' + text), h = (fnv16(u8) * 65536 + fnv16(u8.reverse())) >>> 0;
+      orders.push({ id: 'cus_' + h.toString(36), type: 'breed', need: { ...d.need }, from, text, reward, building: BUILDINGS[d.building || 'library'] }); });
+    return { errs, cats, orders, signs }; },
+  custom(){ return this._c || (this._c = this.checkCustom()); },
+  /** Коты друзей из таблицы приезжают в питомник один раз (после обучения). Возвращает приехавших. */
+  arriveCustom(){ if (S.flags.tutorial < TUTORIAL.done) return [];
+    const out = [];
+    for (const d of this.custom().cats){ if (S.custom.got.includes(d.key) || S.custom.got.length >= 500) continue;
+      const g = Genetics.randomGenotype(mulberry32(randSeed())); Object.assign(g, d.genes);
+      const c = Cats.make({ g, name: d.name, origin: 'custom', owner: d.owner }); if (d.joke) c.joke = d.joke;
+      Cats.add(c); Codex.observe(c); S.custom.got.push(d.key); out.push(c); }
+    if (out.length) Save.schedule(); return out; },
+  /** Напоминание о резервном коде: раз в несколько дней, после обучения, если код давно не делали. */
+  needBackupReminder(now = Date.now()){ const day = 864e5, every = CONFIG.social.backupDays * day;
+    return S.flags.tutorial >= TUTORIAL.done && now - S.created > day && now - Math.max(S.lastExport, S.lastBackupReminder || 0) > every; },
 };
 
 /* =====================================================================
@@ -1879,13 +2052,103 @@ const UI = {
     const range = (key, test) => { const r = el('input', { type: 'range', min: '0', max: '1', step: '0.05' }); r.value = String(st[key]);
       r.addEventListener('input', () => { st[key] = Math.min(1, Math.max(0, Number(r.value) || 0)); upd(); });
       r.addEventListener('change', test); return r; };
-    const sh = this.sheet(el('div', { class: 'title', text: 'Звук' }),
+    const nameIn = el('input', { class: 'name', maxlength: String(CONFIG.limits.owner), placeholder: 'например, Маша', value: S.playerName });
+    nameIn.addEventListener('change', () => { S.playerName = sanitizeText(nameIn.value, CONFIG.limits.owner); nameIn.value = S.playerName; Save.schedule(); this.toast('Имя сохранено: ' + (S.playerName || 'друг')); });
+    const sh = this.sheet(el('div', { class: 'title', text: 'Настройки' }),
+      el('div', { class: 'setrow' }, el('span', { text: 'Твоё имя' }), nameIn),
+      el('p', { class: 'muted', style: 'margin-top:-6px', text: 'Им подписаны коты, которыми ты делишься: у друзей они гуляют по городу с подписью твоего имени.' }),
+      el('div', { class: 'row' }, el('button', { class: 'btn alt', text: 'Резервный код и перенос', onclick: () => { sh.close(); this.openSave(); } })),
       el('label', { class: 'setrow' }, el('span', { text: 'Звук' }), on, el('em', { class: 'muted', text: 'включён' })),
       el('div', { class: 'setrow' }, el('span', { text: 'Музыка' }), range('music', () => {})),
       el('div', { class: 'setrow' }, el('span', { text: 'Звуки' }), range('sfx', () => Sound.meow())),
       el('p', { class: 'muted', text: 'На iPhone звук не слышен, если включён беззвучный режим (переключатель сбоку).' }),
       el('div', { class: 'row' }, el('button', { class: 'btn alt', text: 'Мяу!', onclick: () => Sound.meow() }),
         el('button', { class: 'btn', text: 'Готово', onclick: () => sh.close() })));
+  },
+  // ---------- Друзья и сохранение (этап 7) ----------
+  /** Скопировать текст: буфер обмена, а если не вышло — выделить в поле, чтобы скопировать вручную. */
+  copyText(text, ta){
+    const fallback = () => { if (ta){ ta.focus(); ta.select(); try { if (document.execCommand('copy')) return this.toast('Скопировано!'); } catch {} }
+      this.toast('Выдели текст в поле и скопируй вручную'); };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(() => { Sound.play('chime'); this.toast('Скопировано!'); }, fallback);
+    else fallback(); },
+  shareText(text, title){ if (navigator.share) navigator.share({ title, text }).catch(() => {}); else this.toast('Скопируй код и отправь другу в мессенджер'); },
+  /** Резервный код: экспорт, импорт с резервной копией текущего, восстановление из копий. */
+  openSave(){
+    const out = el('textarea', { readonly: 'readonly', placeholder: 'Здесь появится код' }), inp = el('textarea', { placeholder: 'Вставь сюда код сохранения (начинается с MURSAVE1.)' });
+    const last = S.lastExport ? `Последний код: ${new Date(S.lastExport).toLocaleString('ru-RU')}.` : 'Код ещё ни разу не делали.';
+    const make = () => { out.value = Save.exportCode(); S.lastExport = Date.now(); Save.schedule(); return out.value; };
+    const backups = el('div');
+    Save.readBackups().forEach((b, i) => backups.append(el('div', { class: 'lvrow' }, el('span', { text: `Копия ${i + 1}: ${new Date(b.at).toLocaleString('ru-RU')}${b.reason ? ' · ' + sanitizeText(b.reason, 40) : ''}` }),
+      el('button', { class: 'btn small alt', text: 'Вернуть', onclick: () => {
+        if (!confirm('Вернуть эту копию? Текущий прогресс сам сохранится в резервную копию.')) return;
+        try { Save.restoreBackup(b); location.reload(); } catch (e) { this.toast(e instanceof CodeError ? e.message : 'Копия не читается'); } } }))));
+    const sh = this.sheet(el('div', { class: 'title', text: 'Резервный код' }),
+      el('p', { text: 'Код хранит весь прогресс: котов, монеты, Котопедию, декор. Сохрани его в заметках или отправь себе в мессенджер — с ним можно перенести игру на новый телефон или в другой браузер.' }),
+      el('p', { class: 'muted', text: last + ' На iPhone браузер иногда стирает данные сайтов, поэтому код — главная защита.' }),
+      el('div', { class: 'row' }, el('button', { class: 'btn', text: 'Сделать код', onclick: () => { make(); Sound.play('chime'); } }),
+        el('button', { class: 'btn alt', text: 'Копировать', onclick: () => this.copyText(out.value || make(), out) }),
+        el('button', { class: 'btn alt', text: 'Отправить', onclick: () => this.shareText(out.value || make(), 'Мурград: мой резервный код') })),
+      out,
+      el('h3', { text: 'Загрузить код' }),
+      el('p', { class: 'muted', text: 'Код заменит текущую игру. Перед этим текущий прогресс сам сохранится в резервную копию на этом устройстве.' }),
+      inp, el('div', { class: 'row' }, el('button', { class: 'btn', text: 'Загрузить', onclick: () => {
+        if (!inp.value.trim()) return this.toast('Сначала вставь код');
+        let r; try { const raw = String(inp.value).replace(/\s+/g, ''); if (raw.length > CONFIG.limits.saveCode) throw new CodeError('Код слишком длинный.');
+          if (!raw.startsWith('MURSAVE1.')) throw new CodeError(raw.startsWith('MUR1.') ? 'Это код кота, а не сохранения. Его принимают в Коллекции: «Принять кота от друга».' : 'Это не код сохранения Мурграда.');
+          r = Save.parseRaw(deobfuscate(raw.slice(9), SAVE_KEY)); if (r.error) throw new CodeError(r.error); }
+        catch (e) { Sound.play('soft'); return this.toast(e instanceof CodeError ? e.message : 'Код не подошёл'); }
+        const n = Object.keys(r.state.cats).length;
+        if (!confirm(`В коде ${n} котов и ${Math.floor(r.state.coins)} монет. Загрузить его вместо текущей игры?`)) return;
+        try { Save.importCode(inp.value); location.reload(); } catch (e) { this.toast(e instanceof CodeError ? e.message : 'Код не подошёл'); } } })),
+      backups.children.length ? el('h3', { text: 'Резервные копии на этом устройстве' }) : null, backups.children.length ? backups : null,
+      el('div', { class: 'row' }, el('button', { class: 'btn alt', text: 'Закрыть', onclick: () => sh.close() })));
+  },
+  /** Поделиться котом: запутанный код (с seed внешности) и PNG-карточка. */
+  openShare(cat){
+    this.closeSheets();
+    const code = CatCode.encode(cat), ta = el('textarea', { readonly: 'readonly' }); ta.value = code; ta.style.minHeight = '70px';
+    const pic = el('div', { style: 'text-align:center' });
+    const sh = this.sheet(el('div', { class: 'title', text: 'Поделиться: ' + cat.name }),
+      el('p', { text: 'Отправь другу этот код. Он вставит его в Коллекции («Принять кота от друга»), и твой кот приедет к нему в гости — точно такой же, с твоей подписью. Скрытые гены друг будет разгадывать сам.' }),
+      ta, el('div', { class: 'row' }, el('button', { class: 'btn', text: 'Копировать код', onclick: () => this.copyText(code, ta) }),
+        el('button', { class: 'btn alt', text: 'Отправить', onclick: () => this.shareText(`Мой кот ${cat.name} из Мурграда! Вставь код в игре (Коллекция → «Принять кота от друга»):\n${code}`, 'Кот из Мурграда') })),
+      el('h3', { text: 'Карточка-картинка' }),
+      el('p', { class: 'muted', text: 'Карточка показывает только то, что ты знаешь о коте: внешность, редкость, родословную.' }),
+      el('div', { class: 'row' }, el('button', { class: 'btn alt', text: 'Сделать карточку PNG', onclick: async e => { e.target.disabled = true; await this.makeCard(cat, pic); e.target.disabled = false; } })),
+      pic, el('div', { class: 'row' }, el('button', { class: 'btn alt', text: 'Закрыть', onclick: () => sh.close() })));
+  },
+  async makeCard(cat, box){
+    box.replaceChildren(el('p', { class: 'muted', text: 'Рисую карточку…' }));
+    let blob; try { const cv = await Social.card(cat); blob = await new Promise(r => cv.toBlob(r, 'image/png')); } catch {}
+    if (!blob) return box.replaceChildren(el('p', { class: 'muted', text: 'Не получилось нарисовать карточку в этом браузере.' }));
+    const url = URL.createObjectURL(blob), fname = `murgrad-${cat.name.replace(/[^\p{L}\p{N}_-]+/gu, '_')}.png`, file = new File([blob], fname, { type: 'image/png' });
+    const img = el('img', { src: url, alt: cat.name, style: 'width:100%;max-width:340px;border-radius:14px;border:3px solid var(--outline)' });
+    const canFile = navigator.canShare && navigator.canShare({ files: [file] });
+    box.replaceChildren(img, el('div', { class: 'row' },
+      canFile ? el('button', { class: 'btn', text: 'Отправить картинку', onclick: () => navigator.share({ files: [file], title: cat.name }).catch(() => {}) }) : null,
+      el('a', { class: 'btn alt', href: url, download: fname, text: 'Скачать PNG' })),
+      el('p', { class: 'muted', text: 'На телефоне можно также долго нажать на картинку и сохранить её.' }));
+    Sound.play('chime'); },
+  /** Принять кота от друга: проверка кода → предпросмотр → гость в питомнике. Текущее сохранение не меняется до нажатия «Принять». */
+  openAccept(){
+    const ta = el('textarea', { placeholder: 'Вставь сюда код кота (начинается с MUR1.)' }), res = el('div');
+    const check = () => { res.replaceChildren(); let r;
+      try { r = Social.preview(ta.value); } catch (e) { Sound.play('soft'); return res.append(el('p', { class: 'reveal', text: e instanceof CodeError ? e.message : 'Код не подошёл. Попроси друга скопировать его ещё раз.' })); }
+      const p = r.p, tmp = Cats.make({ g: p.g, name: p.name, seed: p.seed, char: p.char, quirk: p.quirk, owner: p.owner }), v = playerView(tmp);
+      if (p.fa) tmp.fa = p.fa;
+      const art = this.catArt(tmp, 'big'); Juice.appear(art.firstElementChild, 0, 500);
+      res.append(art, el('div', { class: 'title', text: p.name }), el('div', { class: 'sub', text: ['хозяин: ' + p.owner, Social.lineText(tmp)].filter(Boolean).join(' · ') }),
+        el('div', { style: 'text-align:center' }, el('span', { class: 'rar ' + v.rarity.tier, text: v.rarity.name })),
+        p.joke ? el('p', { class: 'muted', style: 'text-align:center', text: '«' + p.joke + '»' }) : null,
+        r.dup ? el('p', { class: 'reveal', text: `${p.name} уже гостит у тебя!` })
+          : el('div', { class: 'row' }, el('button', { class: 'btn', text: 'Принять в гости', onclick: () => {
+            let cat; try { cat = Social.acceptCat(ta.value); } catch (e) { return this.toast(e instanceof CodeError ? e.message : 'Код не подошёл'); }
+            sh.close(); Sound.catMeow(cat); FX.hearts(innerWidth / 2, innerHeight / 2, 8);
+            this.toast(`${cat.name} приехал в гости! Его можно скрестить со своими котами — котята запомнят, от чьего он кота.`); this.refresh(); this.openCat(cat.id, { quiet: true }); } }))); };
+    const sh = this.sheet(el('div', { class: 'title', text: 'Кот от друга' }),
+      el('p', { text: 'Друг может поделиться котом в его карточке («Поделиться»). Вставь присланный код — кот приедет в гости точно таким же. Его скрытые гены тебе предстоит разгадать самому.' }),
+      ta, el('div', { class: 'row' }, el('button', { class: 'btn', text: 'Проверить код', onclick: check }), el('button', { class: 'btn alt', text: 'Отмена', onclick: () => sh.close() })), res);
   },
   /** Реакция кота на касание: прыгает и мяукает, мурлычет с сердечками или упрямо отворачивается. */
   petCat(cat, box){
@@ -1916,11 +2179,11 @@ const UI = {
     return { bg, sh, close: () => bg.remove() }; },
   closeSheets(){ document.querySelectorAll('.sheet-bg').forEach(x => x.remove()); },
   /** Выбор кота из списка. */
-  pickCat(title, list, cb){
+  pickCat(title, list, cb, any = false){
     const grid = el('div', { class: 'grid' }); let sh;
     for (const c of list) grid.append(el('button', { class: 'card', onclick: () => { sh.close(); cb(c.id); } }, this.catArt(c), el('div', { class: 'nm', text: c.name }),
       el('div', { class: 'badge', text: (playerView(c).actions.map(a => ACTIONS[a].name).join(', ') || 'без особых черт') + (c.home === 'town' ? ' · из города' : '') })));
-    sh = this.sheet(el('div', { class: 'title', text: title }), list.length ? grid : el('p', { class: 'muted', text: 'Нет взрослых котов. Котята подрастут через 1–2 часа.' }),
+    sh = this.sheet(el('div', { class: 'title', text: title }), list.length ? grid : el('p', { class: 'muted', text: any ? 'Котов пока нет.' : 'Нет взрослых котов. Котята подрастут через 1–2 часа.' }),
       el('div', { class: 'row' }, el('button', { class: 'btn alt', text: 'Отмена', onclick: () => sh.close() })));
   },
 
@@ -1931,6 +2194,12 @@ const UI = {
     const s = $('#scr-home'), kids = [], c = this.coach('home'); if (c) kids.push(c);
     Orders.checkBreed(Orders.own(), 300); // у игрока уже есть подходящий кот — заказ закрывается сам
     const done = S.flags.tutorial >= TUTORIAL.done;
+    const came = Social.arriveCustom();
+    if (came.length) setTimeout(() => { Sound.catMeow(came[0]); this.toast(came.map(c => c.name + (c.owner ? ' (хозяин: ' + c.owner + ')' : '')).join(', ') + (came.length > 1 ? ' приехали' : ' приехал') + ' в питомник!'); }, 400);
+    if (Social.needBackupReminder()){ const later = () => { S.lastBackupReminder = Date.now(); Save.schedule(); this.renderHome(); };
+      kids.push(el('div', { class: 'order' }, el('div', { class: 'who', text: 'Сова Петровна · совет' }),
+        el('div', { class: 'txt', text: S.lastExport ? 'Давненько ты не делал резервный код. Обнови его — так котики точно не потеряются, даже если сменишь телефон.' : 'Сделай резервный код сохранения и положи его в заметки. Если браузер вдруг всё забудет, коты вернутся по этому коду.' }),
+        el('button', { class: 'btn small', text: 'Сделать код', onclick: () => { later(); this.openSave(); } }), el('button', { class: 'btn small alt', text: 'Позже', onclick: later }))); }
     if (done) kids.push(...this.roomBlock());
     const act = Orders.visible();
     if (act.length){ kids.push(el('h2', { text: 'Заказы' })); act.forEach(o => kids.push(this.orderCard(o))); }
@@ -2022,7 +2291,10 @@ ${phase === 'night' ? '<circle cx="200" cy="34" r="8" fill="#FFF1C9"/><circle cx
     const F = this.coll, TIERS = RARITY.tiers.map(t => t.id), all = Cats.list();
     const inPlace = c => F.place === 'all' || (F.place === 'town' ? c.home === 'town' : c.home === 'house' || c.home === 'guest');
     const tierOf = c => TIERS.indexOf(rarityOf(Cats.pheno(c)).tier), minT = TIERS.indexOf(F.rar);
-    const nHouse = all.filter(c => c.home === 'house').length, out = [el('h2', { text: 'Коллекция' })];
+    const nHouse = all.filter(c => c.home === 'house').length, out = [el('h2', { text: 'Коллекция' }),
+      el('div', { class: 'row', style: 'justify-content:flex-start;margin:-4px 0 6px' },
+        el('button', { class: 'btn small alt', text: 'Поделиться котом', onclick: () => this.pickCat('Каким котом поделиться?', all.filter(c => c.home !== 'retired'), id => this.openShare(Cats.get(id)), true) }),
+        el('button', { class: 'btn small', text: 'Принять кота от друга', onclick: () => this.openAccept() }))];
     if (nHouse > CONFIG.houseSoftLimit) out.push(el('div', { class: 'limit', text: `Дома тесновато: ${nHouse} котов при уютном пределе ${CONFIG.houseSoftLimit}. Лишних можно переселить в Мурград (кнопка в карточке кота): там они гуляют и присылают открытки, а для разведения и заказов остаются под рукой.` }));
     const re = () => this.renderHome(), chip = (on, text, fn) => el('button', { class: 'chip' + (on ? ' on' : ''), text, onclick: () => { fn(); Sound.play('tap'); re(); } });
     const r1 = el('div', { class: 'coll' });
@@ -2072,7 +2344,7 @@ ${phase === 'night' ? '<circle cx="200" cy="34" r="8" fill="#FFF1C9"/><circle cx
           : el('span', { class: 'badge', text: 'Подходящего взрослого кота пока нет — выведи его!' }), el('span', { class: 'muted', text: `  +${o.reward}` })); }
       else box.append(el('button', { class: 'btn small', text: L.pair ? 'Выбрать двух котов' : 'Выбрать кота', onclick: () => this.choosePuzzleCats(o.level, { orderId: o.id }) }),
         el('span', { class: 'muted', text: (L.pair ? '  вдвоём' : '') + (best ? '  лучший результат: ' + '★'.repeat(best) : '') }));
-    } else box.append(el('span', { class: 'badge', text: 'Цель разведения · без срока · +' + (gen ? o.reward : CONFIG.rewards.breedOrder) }));
+    } else box.append(el('span', { class: 'badge', text: (o.id.startsWith('cus_') ? 'Особый заказ · ' : 'Цель разведения · ') + 'без срока · +' + (o.reward != null ? o.reward : CONFIG.rewards.breedOrder) }));
     return box;
   },
   /** Странный заказ недели: одно правило переворачивает знакомую механику. Пул идёт по кругу. */
@@ -2099,6 +2371,9 @@ ${phase === 'night' ? '<circle cx="200" cy="34" r="8" fill="#FFF1C9"/><circle cx
     const phase = Town.phase(), rain = Town.raining(), nW = Town.workers().length;
     kids.push(el('span', { class: 'chip daychip', text: `${TIME_NAMES[phase]}${rain ? ' · дождик' : ''} · работников: ${nW}${nW ? ` · +${Town.rate()} в час` : ''}` }),
       this.townMap(phase, rain && done),
+      (() => { const signs = Social.custom().signs; if (!signs.length) return null;
+        const h = Math.floor(Date.now() / 36e5), r = mulberry32(h ^ 0x5161)(); // табличка висит не всегда и меняется раз в час
+        return r < CONFIG.social.signChance ? el('div', { class: 'tsign', text: 'Табличка: ' + signs[h % signs.length] }) : null; })(),
       el('p', { class: 'muted', text: `Нажми на кота, чтобы погладить, или на здание. Коты-работники копят монеты, даже пока тебя нет (до ${CONFIG.town.maxHours} часов).` }));
     if (done){
       const sg = el('div', { class: 'grid' });
@@ -2124,7 +2399,7 @@ ${phase === 'night' ? '<circle cx="200" cy="34" r="8" fill="#FFF1C9"/><circle cx
     const live = Cats.list().filter(c => c.home === 'town');
     if (live.length){ const grid = el('div', { class: 'grid' }); live.forEach(c => grid.append(el('button', { class: 'card', onclick: () => this.openCat(c.id) }, this.catArt(c), el('div', { class: 'nm', text: c.name }), el('div', { class: 'badge', text: c.job ? 'работает: ' + BUILDINGS[c.job] : 'гуляет по городу' }))));
       kids.push(el('h2', { text: 'Живут в городе' }), el('p', { class: 'muted', text: 'Их можно звать на свидания в «Разведение» и на заказы, а в карточке кота — позвать домой.' }), grid); }
-    s.replaceChildren(...kids);
+    s.replaceChildren(...kids.filter(Boolean));
     Ambient.rain(rain && done);
   },
   /** Живая карта: работники у зданий, бродяги, гуляющие по дорогам коты, «!» над зданиями с заказами, время суток и дождь. */
@@ -2136,9 +2411,14 @@ ${phase === 'night' ? '<circle cx="200" cy="34" r="8" fill="#FFF1C9"/><circle cx
       list.slice(0, sp.length).forEach((c, i) => { html += catSprite(c, sp[i][0], sp[i][1], 34, night ? 'sleep' : 'work', i % 2 === 1); });
       if (list.length > sp.length) html += `<text x="${sp[1][0] + 16}" y="${sp[1][1] - 18}" font-size="12" font-weight="900" fill="#2E2340">+${list.length - sp.length}</text>`; }
     if (S.flags.tutorial >= TUTORIAL.done) S.strays.list.slice(0, TOWN_MAP.strays.length).forEach((c, i) => { const [x, y] = TOWN_MAP.strays[i]; html += catSprite(c, x, y, 32, night ? 'sleep' : '', i === 2); });
-    const strollers = Cats.list().filter(c => c.home === 'town' && !c.job), homeAdults = Cats.atHome().filter(c => Cats.isGrown(c)).sort(() => Math.random() - .5);
-    [...strollers, ...homeAdults].slice(0, night ? 2 : 5).forEach(c => { html += catSprite(c, 0, 0, 34, 'walker'); });
+    const strollers = Cats.list().filter(c => c.home === 'town' && !c.job), homeAdults = Cats.atHome().filter(c => c.home !== 'guest' && Cats.isGrown(c)).sort(() => Math.random() - .5);
+    // гости друзей иногда гуляют по городу с подписью хозяина
+    const guests = Cats.list().filter(c => c.home === 'guest' && Cats.isGrown(c) && Math.random() < CONFIG.social.guestWalkChance).sort(() => Math.random() - .5).slice(0, CONFIG.social.guestWalkers);
+    [...guests, ...strollers, ...homeAdults].slice(0, Math.max(guests.length, night ? 2 : 5)).forEach(c => { html += catSprite(c, 0, 0, 34, 'walker'); });
     svg.querySelector('.cats').innerHTML = html;
+    for (const g of guests){ const node = svg.querySelector(`.walker[data-id="${g.id}"]`); if (!node) continue;
+      const t = document.createElementNS('http://www.w3.org/2000/svg', 'text'); t.setAttribute('class', 'owner'); t.setAttribute('y', '12'); t.setAttribute('text-anchor', 'middle');
+      t.textContent = g.owner || 'друг'; node.append(t); }
     const open = new Set(Orders.visible().map(o => { const b = Orders.card(o).building; return Object.keys(BUILDINGS).find(k => BUILDINGS[k] === b); }));
     svg.querySelector('.bangs').innerHTML = [...open].filter(b => TOWN_MAP.bang[b]).map(b => { const [x, y] = TOWN_MAP.bang[b];
       return `<g class="bang" pointer-events="none"><circle cx="${x}" cy="${y + 8}" r="10" fill="#F5C04A" stroke="#2B1F35" stroke-width="3"/><path d="M${x} ${y + 3} v6" stroke="#2B1F35" stroke-width="3.5" stroke-linecap="round"/><circle cx="${x}" cy="${y + 13.5}" r="2" fill="#2B1F35"/></g>`; }).join('');
@@ -2200,7 +2480,7 @@ ${phase === 'night' ? '<circle cx="200" cy="34" r="8" fill="#FFF1C9"/><circle cx
   /** Блок в карточке кота: где живёт, теги, друзья и соперники. */
   catLifeBox(cat){
     const box = el('div', { class: 'box' }), re = () => { this.openCat(cat.id, { quiet: true }); this.refresh(); };
-    if (cat.home === 'guest'){ box.append(el('div', { class: 'muted', text: 'Гость от друга. Живёт в питомнике, пока гостит.' })); return box; }
+    if (cat.home === 'guest'){ box.append(el('div', { class: 'muted', text: `Гость от ${cat.owner || 'друга'}. Живёт в питомнике и иногда гуляет по Мурграду с подписью хозяина. С ним можно разводить котят — они запомнят, от чьего кота родились.` })); return box; }
     const where = cat.home === 'house' ? 'Живёт в питомнике.' : cat.job ? `Работает: ${BUILDINGS[cat.job]} · +${CONFIG.town.coinsPerHour} монеты в час.` : 'Живёт в Мурграде: гуляет и иногда присылает открытки.';
     box.append(el('div', { class: 'lvrow' }, el('span', { text: where }),
       cat.home === 'house' ? el('button', { class: 'btn small alt', text: 'Переселить в Мурград', onclick: () => { if (Town.moveToTown(cat)){ Sound.play('whoosh'); this.toast(`${cat.name} переехал в Мурград. Позвать обратно можно в любой момент.`); re(); } } })
@@ -2273,7 +2553,9 @@ ${phase === 'night' ? '<circle cx="200" cy="34" r="8" fill="#FFF1C9"/><circle cx
     const nameBox = el('div', { class: 'title', text: v.name }), art = this.catArt(cat, 'big');
     art.addEventListener('click', () => this.petCat(cat, art));
     const sh = this.sheet(art, nameBox,
-      el('div', { class: 'sub', text: `${ch ? ch.name : ''} · ${QUIRKS[v.quirk] || ''}${v.owner ? ' · кот от ' + v.owner : ''}` }),
+      el('div', { class: 'sub', text: `${ch ? ch.name : ''} · ${QUIRKS[v.quirk] || ''}${v.owner ? ' · хозяин: ' + v.owner : ''}` }),
+      cat.fa ? el('div', { class: 'sub', style: 'color:var(--pink);font-weight:800;margin-top:-6px', text: Social.lineText(cat) }) : null,
+      cat.joke ? el('div', { class: 'sub', style: 'font-style:italic;margin-top:-4px', text: '«' + cat.joke + '»' }) : null,
       el('div', { style: 'text-align:center;margin-bottom:8px' }, el('span', { class: 'rar ' + v.rarity.tier, text: v.rarity.name }),
         breed ? el('span', { class: 'badge', style: 'margin-left:6px', text: breed.name }) : null,
         !Cats.isGrown(cat) ? el('span', { class: 'badge', style: 'margin-left:6px', text: `подрастёт через ${Cats.minutesToGrow(cat)} мин` }) : null),
@@ -2285,6 +2567,7 @@ ${phase === 'night' ? '<circle cx="200" cy="34" r="8" fill="#FFF1C9"/><circle cx
       this.catLifeBox(cat),
       el('div', { class: 'row' },
         el('button', { class: 'btn alt', text: 'Родословная', onclick: () => this.openPedigree(cat) }),
+        el('button', { class: 'btn alt', text: 'Поделиться', onclick: () => this.openShare(cat) }),
         el('button', { class: 'btn alt', text: 'Имя', onclick: () => {
           const inp = el('input', { class: 'name', maxlength: String(CONFIG.limits.name), value: cat.name });
           nameBox.replaceChildren(inp, el('button', { class: 'btn small', text: 'OK', onclick: () => { const n = sanitizeText(inp.value, CONFIG.limits.name); if (n){ cat.name = n; Save.schedule(); } this.openCat(id, { quiet: true }); this.refresh(); } })); inp.focus(); } }),
@@ -2322,6 +2605,11 @@ ${phase === 'night' ? '<circle cx="200" cy="34" r="8" fill="#FFF1C9"/><circle cx
   /** Родословная; hl = {gid, a} подсвечивает котов, про которых известно, что они несут аллель (путь гена). */
   openPedigree(cat, hl){
     this.closeSheets();
+    const named = p => el('div', { class: 'pnode none', text: p && p.n ? p.n + (p.o ? ' · ' + p.o : '') : (cat.home === 'guest' ? 'неизвестно' : 'из Мурграда') });
+    if (!cat.parents && cat.ped){ const sh = this.sheet(el('div', { class: 'title', text: 'Родословная' }),
+        el('p', { class: 'muted', style: 'text-align:center', text: `Родители ${cat.name} живут у хозяина. Известны только имена.` }),
+        el('div', { class: 'tree' }, el('div', { class: 'lvl' }, ...cat.ped.map(named)), el('div', { class: 'lvl' }, el('div', { class: 'pnode', onclick: () => this.openCat(cat.id) }, this.catArt(cat, 'pa'), el('div', { class: 'n', text: cat.name })))),
+        el('div', { class: 'row' }, el('button', { class: 'btn', text: 'Закрыть', onclick: () => sh.close() }))); return; }
     const node = t => { if (!t || !t.cat) return el('div', { class: 'pnode none', text: 'из Мурграда' });
       const c = t.cat, on = hl && Pedigree.knownCarrier(c, hl.gid, hl.a), car = Pedigree.carried(c);
       return el('div', { class: 'pnode' + (on ? ' hl' : ''), onclick: () => this.openCat(c.id) }, this.catArt(c, 'pa'), el('div', { class: 'n', text: c.name }),
@@ -2988,6 +3276,8 @@ const Debug = {
         else { S = Save.importCode(v); UI.toast('Сохранение загружено'); }
       } catch (e) { UI.toast(e instanceof CodeError ? e.message : 'Не получилось'); } } }),
       el('button', { class: 'btn alt', text: 'Код первого кота', onclick: () => { const c = Cats.list()[0]; if (c) ta.value = CatCode.encode(c); } }),
+      el('button', { class: 'btn alt', text: 'Проверить свои данные', onclick: () => { Social._c = null; const C = Social.custom();
+        pre.textContent = `«Свои коты и пасхалки»: котов ${C.cats.length}, табличек ${C.signs.length}, особых заказов ${C.orders.length}.\n` + (C.errs.length ? 'Ошибки (эти записи пропущены):\n' + C.errs.join('\n') : 'Ошибок нет.'); } }),
       ta, pre, gal);
   },
   /** Генотип по описанию: { color:'orange' } → гомозигота; { color:['black','orange'] } → как есть; остальное — дикий тип. */
@@ -3253,7 +3543,7 @@ const Debug = {
     // ===== ЭТАП 6: декор, отношения, город, миграция v4 → v5 =====
     { const v4 = newState(); v4.saveVersion = 4; delete v4.decor; delete v4.rel; delete v4.town; v4.puzzles = { port1:{ stars: 2 } };
       const k = Cats.make({ g: Genetics.randomGenotype(R), name: 'Работяга' }); k.home = 'town'; k.job = 'port'; v4.cats[k.id] = k;
-      const r = Save.parseRaw(JSON.stringify(v4)); ok(r.state && r.migrated && r.state.saveVersion === 5 && r.state.cats[k.id].job === 'port' && r.state.puzzles.port1.stars === 2
+      const r = Save.parseRaw(JSON.stringify(v4)); ok(r.state && r.migrated && r.state.saveVersion === SAVE_VERSION && r.state.cats[k.id].job === 'port' && r.state.puzzles.port1.stars === 2
         && Array.isArray(r.state.decor.placed) && isObj(r.state.rel), 'миграция v4 → v5 (этап 5 → этап 6): коты-работники и звёзды тестеров на месте'); }
     { const bad = newState(); bad.decor.placed = [{ i:'bed', c:0 }]; ok(validateSave(bad).includes('декор'), 'нельзя поставить декор, которого не покупали');
       const bad2 = newState(); bad2.decor = { owned:{ bed:1, rocket:1 }, placed:[] }; ok(validateSave(bad2).includes('декор'), 'неизвестный предмет декора отклоняется');
@@ -3270,6 +3560,59 @@ const Debug = {
       ok(Cats.adults().includes(a) && Breeding.canBreed(a), 'кот из города остаётся доступен для разведения и заказов');
       const L = Decor.layout(Cats.atHome(), 1), L2 = Decor.layout(Cats.atHome(), 1); ok(JSON.stringify(L.map(x => [x.cat.id, x.c])) === JSON.stringify(L2.map(x => [x.cat.id, x.c])), 'расстановка котов в комнате детерминирована');
       S = keep; }
+    // ===== ЭТАП 7: обмен котами, гости, линия друга, резервный код, «Свои коты» =====
+    { const keep = S; S = newState(); S.playerName = 'Маша';
+      const mine = Cats.add(Cats.make({ g: Debug.geno({ color:'orange', pattern:['tabby', 'solid'], quiet:['none', 'quiet'] }), name: 'Рыжик', seed: 123456789, char: 'goof', quirk: 2 }));
+      mine.know.quiet = { a: ['quiet'] }; mine.joke = 'Однажды съел торт.';
+      const code = CatCode.encode(mine), rawBytes = b64uToBytes(code.slice(5)), rawText = String.fromCharCode(...rawBytes);
+      ok(code.length < 900 && !/orange|tabby|quiet|color/.test(code) && !/orange|tabby|quiet|color/.test(rawText), `код кота запутан, гены не читаются на глаз (длина ${code.length})`);
+      S = newState(); S.playerName = 'Петя';
+      const g = Social.acceptCat(code), vA = playerView(mine), vB = playerView(g);
+      ok(g.home === 'guest' && g.owner === 'Маша' && g.seed === mine.seed && JSON.stringify(g.g) === JSON.stringify(mine.g) && g.joke === mine.joke, 'гость: генотип, seed, имя, хозяин и подпись совпадают');
+      ok(drawCat(vA.pheno, vA.seed, { uid: 0, char: vA.char, rarity: vA.rarity.tier }) === drawCat(vB.pheno, vB.seed, { uid: 0, char: vB.char, rarity: vB.rarity.tier }) && vA.rarity.tier === vB.rarity.tier, 'у друга кот выглядит точно так же (та же картинка и редкость)');
+      ok(!Object.keys(g.know).length, 'знания о скрытых генах не передаются');
+      ok(Social.acceptCat(code) === g && Cats.list().length === 1, 'повторный код того же кота не создаёт дубля');
+      const own = Cats.add(Cats.make({ g: Genetics.randomGenotype(R), name: 'Свой' }));
+      const br = Breeding.breed(g.id, own.id), kid = br && br.kittens[0];
+      ok(kid && kid.fa && kid.fa.n === 'Рыжик' && kid.fa.o === 'Маша' && kid.fa.d === 1, 'котёнок помнит, от чьего кота произошёл');
+      kid.grownAt = 0; const mate = Cats.add(Cats.make({ g: Genetics.randomGenotype(R), name: 'Пара' })), gk = Breeding.breed(kid.id, mate.id).kittens[0];
+      ok(gk.fa.d === 2 && Social.lineText(gk) === 'внук кота «Рыжик» · хозяин Маша', 'внук: «' + Social.lineText(gk) + '»');
+      const back = CatCode.decode(CatCode.encode(gk)); ok(back.fa && back.fa.d === 2 && back.owner === 'Петя' && back.pedigree[0] && back.pedigree[0].n === kid.name, 'линия друга и родословная передаются дальше по коду');
+      const bad = s => { try { CatCode.decode(s); return false; } catch (e) { return e instanceof CodeError; } };
+      ok(bad(code.slice(0, -6)) && bad(code.slice(0, 40)) && bad('MUR1.' + 'A'.repeat(5000)) && bad('MUR1.привет') && bad('hello') && bad(Save.exportCode()) && bad(''), 'обрезанный, мусорный, слишком длинный и чужой код вежливо отклоняются');
+      ok(bad('MUR1.' + obfuscate(JSON.stringify({ v:1, gv:2, n:'x', s:-5, g:mine.g, c:'calm', q:0, o:'' }), CAT_KEY)) && bad('MUR1.' + obfuscate('[1,2,3]', CAT_KEY)), 'кривой seed и не-объект отклоняются');
+      const evil = CatCode.decode('MUR1.' + obfuscate(JSON.stringify({ v:1, gv:2, n:'<img src=x onerror=alert(1)>', s:1, g:mine.g, c:'calm', q:0, o:'Я'.repeat(300), j:'Ж'.repeat(900), f:{ n:'a', o:'b', d:1e9 } }), CAT_KEY));
+      ok(evil.owner.length === CONFIG.limits.owner && evil.joke.length === CONFIG.limits.note && evil.fa === null, 'длинные тексты обрезаются, плохая линия друга отбрасывается');
+      ok(!validateSave(S).length, 'сохранение с гостями и потомками проходит проверку');
+      // экспорт/импорт: резервная копия текущего, битый код ничего не трогает
+      const sc = Save.exportCode(), before = localStorage.getItem(KEYS.save), b1 = localStorage.getItem(KEYS.backup1), b2 = localStorage.getItem(KEYS.backup2);
+      try { Save.importCode(sc.slice(0, -10)); } catch {}
+      ok(localStorage.getItem(KEYS.save) === before, 'битый код сохранения не меняет текущее сохранение');
+      const st = Save.parseRaw(deobfuscate(sc.slice(9), SAVE_KEY)); ok(st.state && Object.keys(st.state.cats).length === Cats.list().length, 'код сохранения переносит всех котов');
+      if (b1 !== null) localStorage.setItem(KEYS.backup1, b1); if (b2 !== null) localStorage.setItem(KEYS.backup2, b2);
+      // миграция v5 → v6: потомки гостя получают линию друга
+      const v5 = JSON.parse(JSON.stringify(S)); v5.saveVersion = 5; delete v5.lastExport; delete v5.custom; for (const c of Object.values(v5.cats)) delete c.fa;
+      const m = Save.parseRaw(JSON.stringify(v5));
+      ok(m.state && m.migrated && m.state.saveVersion === 6 && m.state.cats[gk.id].fa.d === 2 && m.state.custom && m.state.lastExport === 0, 'миграция v5 → v6 (этап 6 → этап 7): коты целы, линия друга восстановлена');
+      // напоминание о резервном коде
+      S.flags.tutorial = TUTORIAL.done; S.created = Date.now() - 10 * 864e5; S.lastExport = 0; S.lastBackupReminder = 0;
+      const n1 = Social.needBackupReminder(); S.lastExport = Date.now(); const n2 = Social.needBackupReminder();
+      ok(n1 && !n2 && !Social.needBackupReminder(Date.now() + 864e5) && Social.needBackupReminder(Date.now() + (CONFIG.social.backupDays + .1) * 864e5), `напоминание о резервном коде раз в ${CONFIG.social.backupDays} дня`);
+      S = keep; }
+    { const saved = { ...CUSTOM }; Social._c = null;
+      CUSTOM.friendCats = [{ name:'Пушок', owner:'Петя', joke:'Ест огурцы.', genes:{ color:'cream', fluffy:'fluffy', tail:['long', 'twin'] } }, { name:'', owner:'x' }, { name:'Кот', genes:{ color:'plaid' } }, { name:'Кот2', genes:{ wings:'big' } }];
+      CUSTOM.townSigns = ['Здесь был Петя', ''];
+      CUSTOM.specialOrders = [{ from:'Нина', text:'Хочу кремового!', need:{ color:'cream' }, reward:20 }, { from:'Нина', text:'?', need:{ color:'blue' } }, { from:'Нина', text:'Ок', need:{ eyes:'blue' }, building:'moon' }];
+      const C = Social.checkCustom();
+      ok(C.cats.length === 1 && C.signs.length === 1 && C.orders.length === 1 && C.errs.length === 6, `«Свои коты»: ошибочные записи пропускаются с понятной ошибкой (${C.errs.length})`);
+      const keep = S; S = newState(); S.flags.tutorial = TUTORIAL.done; Social._c = C;
+      const came = Social.arriveCustom(), again = Social.arriveCustom(), c = came[0], ph = c && Cats.pheno(c);
+      ok(came.length === 1 && !again.length && c.owner === 'Петя' && c.joke === 'Ест огурцы.' && ph.color === 'cream' && ph.fluffy === 'fluffy' && JSON.stringify(c.g.tail.slice().sort()) === '["long","twin"]', 'кот друга из таблицы приезжает один раз и с нужными генами');
+      const o = Orders.visible().find(x => x.id.startsWith('cus_'));
+      ok(o && Orders.get(o.id) && !validateSave(S).length, 'особый заказ знакомого виден среди заказов');
+      Cats.add(Cats.make({ g: Debug.geno({ color:'cream' }), name: 'Крем' })); const done = Orders.checkBreed(Orders.own(), 0);
+      ok(done.some(x => x.o.id === o.id && x.reward === 20) && !Orders.visible().some(x => x.id === o.id) && !validateSave(S).length, 'особый заказ выполняется один раз, награда из таблицы');
+      S = keep; Object.assign(CUSTOM, saved); Social._c = null; }
     const fails = out.filter(x => x.startsWith('FAIL')).length;
     out.unshift(`Итого: ${out.length} проверок, ошибок: ${fails}`);
     return out;
