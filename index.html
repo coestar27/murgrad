@@ -121,6 +121,26 @@ textarea{width:100%;min-height:90px;border:3px solid var(--outline);border-radiu
 .celebrate{position:fixed;inset:0;z-index:25;display:flex;align-items:center;justify-content:center;background:rgba(43,31,53,.35)}
 .celebrate .c{background:var(--card);border:4px solid var(--outline);border-radius:26px;padding:18px 20px;max-width:340px;text-align:center;animation:pop .45s cubic-bezier(.34,1.56,.64,1)}
 .celebrate .t{font-size:26px;font-weight:900;color:var(--violet)}
+.cat .twinkle{animation:twinkle 2.8s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes twinkle{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.7) rotate(20deg);opacity:.75}}
+.celebrate.rare .c,.celebrate.legendary .c{border-color:var(--r-rare);position:relative;overflow:hidden}
+.celebrate.legendary .c{border-color:var(--r-legendary)}
+.celebrate .rays{position:absolute;left:50%;top:38%;width:520px;height:520px;margin:-260px 0 0 -260px;z-index:0;pointer-events:none;border-radius:50%;opacity:.5;
+  background:repeating-conic-gradient(from 0deg,#FFF4C7 0 10deg,transparent 10deg 30deg);animation:rays 14s linear infinite}
+.celebrate.legendary .rays{background:repeating-conic-gradient(from 0deg,#F5C04A66 0 10deg,transparent 10deg 30deg);opacity:.7}
+.celebrate .c > *:not(.rays){position:relative;z-index:1}
+@keyframes rays{to{transform:rotate(360deg)}}
+.celebrate .why{font-size:13px;color:var(--muted, #6d6385);margin:4px 0}
+.rarfilter{margin:4px 0 10px}
+.rarfilter .chip.on{background:var(--violet);color:#fff}
+.gb{margin-bottom:12px}
+.gb .row2{display:flex;gap:10px;align-items:center;border-top:2px dashed #d9d1ea;padding:8px 0}
+.gb .row2 .art{width:64px;height:64px;flex:0 0 64px}
+.gb .row2 .q{width:64px;height:64px;flex:0 0 64px;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:900;color:#b9aed2;border:3px dashed #cfc5e3;border-radius:16px}
+.gb .dom{font-size:12px;color:var(--violet);font-weight:800}
+.gb .d{font-size:13px}
+.bar{height:12px;border:2.5px solid var(--outline);border-radius:99px;background:var(--card);overflow:hidden;margin:6px 0 12px}
+.bar > i{display:block;height:100%;background:var(--mint)}
 @keyframes pop{0%{transform:scale(.3);opacity:0}100%{transform:scale(1);opacity:1}}
 .pop{animation:pop .5s cubic-bezier(.34,1.56,.64,1) both}
 /* этап 3: отклик и переходы */
@@ -185,8 +205,8 @@ input.name{font:inherit;font-size:18px;border:3px solid var(--outline);border-ra
    1. КОНФИГУРАЦИЯ, КОНСТАНТЫ И ТАБЛИЦЫ ДАННЫХ
    Всё, что балансируется (цены, шансы, гены, тексты), — только здесь.
    ===================================================================== */
-const SAVE_VERSION = 3;      // версия формата общего сохранения (2: заказы, головоломки, обучение; 3: бродячие коты, генератор, странные заказы)
-const GENOME_VERSION = 1;    // версия формата генома (таблиц генов)
+const SAVE_VERSION = 4;      // версия формата общего сохранения (2: заказы, головоломки, обучение; 3: бродячие коты, генератор, странные заказы; 4: редкие гости)
+const GENOME_VERSION = 2;    // версия формата генома (2: новые мутантные аллели этапа 5)
 const CODE_VERSION = 1;      // версия кода обмена котом
 const KEY_PREFIX = 'murgrad_';
 const KEYS = { save: KEY_PREFIX+'save', backup1: KEY_PREFIX+'backup_1', backup2: KEY_PREFIX+'backup_2' };
@@ -205,7 +225,7 @@ const CONFIG = {
   rewards: { stars:{ 1:15, 2:25, 3:40 }, improve:5, breedOrder:10 }, // монеты за заказы; improve — за каждую новую звезду при перепрохождении
   rewardsMore: { weird:30, genBreed:12, genFeature:4, genPuzzle:20, discovery:10 }, // странный заказ недели (раз в неделю), генератор, открытия в Котопедии
   ordersVisible: { puzzle:2, breed:2 }, // сколько заказов каждого типа открыто одновременно
-  strays: { hours:4, count:3 },          // бродячие коты: новая компания раз в N часов
+  strays: { hours:4, count:3, rareEvery:3 }, // бродячие коты: новая компания раз в N часов; в каждой rareEvery-й — редкий гость
   limits: { name:24, owner:24, note:140, catCode:4000, saveCode:500000, cats:2000 },
 };
 
@@ -222,6 +242,7 @@ const GENES = {
     orange:{name:'Рыжий',    rank:2, freq:.25, rarity:'common', desc:'Один рыжий мозг на всех рыжих котов. Сегодня его очередь не у этого.' },
     cream:{ name:'Кремовый', rank:1, freq:.20, rarity:'uncommon', desc:'Как будто рыжего постирали на 90 градусах.' },
     lilac:{ name:'Сиреневый',rank:0, freq:0, mutant:true, rarity:'rare', desc:'Мутация! Пахнет лавандой и немного — вареньем.' },
+    mint:{  name:'Мятный',   rank:-1, freq:0, mutant:true, rarity:'rare', desc:'Мутация! Освежает комнату одним своим видом. Чай не заваривать.' },
   }, combos:[
     { a:'black', b:'orange', id:'tortie', name:'Черепаховый', rarity:'uncommon', desc:'Два окраса сразу: художник не смог выбрать.' },
   ]},
@@ -231,12 +252,14 @@ const GENES = {
     patches:{name:'Трёхцветный', rank:1, freq:.15, rarity:'uncommon', desc:'Собран из трёх котов, и все довольны.' },
     solid:{  name:'Однотонный', rank:0, freq:.25, rarity:'common', desc:'Минимализм. Ничего лишнего, кроме кота.' },
     swirl:{  name:'Завитки', rank:-1, freq:0, mutant:true, rarity:'rare', desc:'Мутация! Кот закручен, как булочка с корицей.' },
+    moon:{   name:'Лунное пятно', rank:4, freq:0, mutant:true, rarity:'rare', desc:'Мутация! На лбу полумесяц. Ночью кот уверен, что это он светит.' },
   }},
   ears: { name:'Уши', kind:'look', discover:'Увидеть кота с такими ушами', alleles:{
     tufted:{name:'С кисточками', rank:3, freq:0, mutant:true, rarity:'rare', desc:'Мутация! Антенны для приёма сигналов из холодильника.' },
     pointy:{name:'Острые',  rank:2, freq:.55, rarity:'common', desc:'Классика. Слышат открывание пакета за три комнаты.' },
     round:{ name:'Круглые', rank:1, freq:.30, rarity:'common', desc:'Мягкие, как пельмешки.' },
     long:{  name:'Длинные', rank:0, freq:.15, rarity:'uncommon', desc:'Слышат даже, о чём думает книга.' },
+    fold:{  name:'Вислоухий', rank:-1, freq:0, mutant:true, rarity:'rare', desc:'Мутация! Уши сложены, как конвертик. Внутри — секретное письмо «дай поесть».' },
   }},
   eyes: { name:'Глаза', kind:'look', discover:'Увидеть кота с такими глазами', alleles:{
     third:{name:'Третий глаз', rank:3, freq:0, mutant:true, rarity:'legendary', grants:['see'], desc:'Мутация! Видит невидимое. И вас насквозь.' },
@@ -250,6 +273,7 @@ const GENES = {
     puffy:{   name:'Щёки',       rank:1, freq:.30, rarity:'common', desc:'В щеках хранится стратегический запас мурчания.' },
     whiskers:{name:'Длинные усы',rank:0, freq:.15, rarity:'uncommon', desc:'Усы как у профессора. Измеряют ширину коробок.' },
     moustache:{name:'Усы-подкова',rank:-1, freq:0, mutant:true, rarity:'rare', desc:'Мутация! Джентльмен с 1887 года.' },
+    fang:{    name:'Клычок',      rank:3, freq:0, mutant:true, rarity:'rare', desc:'Мутация! Один клычок наружу. Выглядит грозно ровно полсекунды.' },
   }},
   paws: { name:'Лапы', kind:'look', discover:'Увидеть кота с такими лапами', alleles:{
     beans:{  name:'Лишний пальчик', rank:3, freq:0, mutant:true, rarity:'rare', desc:'Мутация! Больше бобов — больше счастья.' },
@@ -262,6 +286,7 @@ const GENES = {
     bob:{   name:'Короткий',rank:1, freq:.30, rarity:'common', desc:'Хвост-пуговка. Экономия на виляниях.' },
     curly:{ name:'Колечком',rank:0, freq:.20, rarity:'uncommon', desc:'Свернулся бубликом и доволен.' },
     spring:{name:'Пружинка',rank:-1, freq:0, mutant:true, rarity:'rare', grants:['jump2'], desc:'Мутация! Двойной прыжок. Боинг-боинг.' },
+    twin:{  name:'Два хвоста', rank:-2, freq:0, mutant:true, rarity:'legendary', desc:'Мутация! Один хвост для радости, второй — про запас. Машет обоими.' },
   }},
   fur: { name:'Шерсть', kind:'look', discover:'Увидеть кота с такой шерстью', alleles:{
     short:{name:'Короткая', rank:1, freq:.60, rarity:'common', desc:'Практично. Почти не остаётся на чёрных штанах.' },
@@ -302,13 +327,13 @@ const GENE_IDS = Object.keys(GENES);
 
 /* Таблица мутаций: какой ген может мутировать (вес) и в какие мутантные аллели (веса). */
 const MUTATIONS = {
-  color:  { weight:1, to:{ lilac:1 } },
-  pattern:{ weight:1, to:{ swirl:1 } },
-  ears:   { weight:1, to:{ tufted:1 } },
+  color:  { weight:1, to:{ lilac:1, mint:1 } },
+  pattern:{ weight:1, to:{ swirl:1, moon:1 } },
+  ears:   { weight:1, to:{ tufted:1, fold:1 } },
   eyes:   { weight:1, to:{ third:1, odd:2 } },
-  mouth:  { weight:1, to:{ moustache:1 } },
+  mouth:  { weight:1, to:{ moustache:1, fang:1 } },
   paws:   { weight:1, to:{ beans:1 } },
-  tail:   { weight:1, to:{ spring:1 } },
+  tail:   { weight:1, to:{ spring:2, twin:1 } },
   fur:    { weight:1, to:{ rex:1 } },
   fluffy: { weight:1, to:{ toasty:1 } },
 };
@@ -347,6 +372,11 @@ const MUT_HINTS = {
   'tail:spring':'Мутация хвоста, рецессивная. Даёт двойной прыжок.',
   'fur:rex':'Мутация шерсти, рецессивная. Два тайных носителя — и кудри обеспечены.',
   'fluffy:toasty':'Мутация пушистости, рецессивная. С таким котом тесто поднимается само.',
+  'color:mint':'Мутация окраса, рецессивная. Свежий цвет может годами прятаться в семье.',
+  'pattern:moon':'Мутация узора, доминантная: если досталась — полумесяц виден сразу.',
+  'ears:fold':'Мутация ушей, рецессивная. Нужны два тайных носителя — и уши сложатся конвертиком.',
+  'mouth:fang':'Мутация мордочки, доминантная. Загляни новорождённым в улыбку.',
+  'tail:twin':'Легендарная мутация хвоста, рецессивная. Очень редкая — но наследуется, как любая другая.',
 };
 ACTIONS.read = { name:'Читать' }; ACTIONS.command = { name:'Командовать' };
 
@@ -355,6 +385,15 @@ const RARITY = {
   points: { common:0, uncommon:1, rare:3, legendary:6 },
   visibleMutation: 2,  // бонус за каждую проявленную мутацию
   breed: 3,            // бонус за именную породу
+  /* Особые сочетания видимых признаков (только фенотип!): name — подпись в карточке кота. */
+  combos: [
+    { need:{ color:'black', eyes:'blue' },   pts:2, name:'Ночное небо' },
+    { need:{ color:'cream', fur:'long' },    pts:2, name:'Сливочное облако' },
+    { need:{ color:'orange', pattern:'solid' }, pts:1, name:'Чистый апельсин' },
+    { need:{ size:'small', ears:'long' },    pts:2, name:'Зайчик' },
+    { need:{ paws:'mittens', size:'big' },   pts:1, name:'Медвежонок' },
+    { need:{ eyes:'third', pattern:'moon' }, pts:3, name:'Звездочёт' },
+  ],
   tiers: [ { id:'common', min:0, name:'Обычный' }, { id:'uncommon', min:3, name:'Необычный' },
            { id:'rare', min:7, name:'Редкий' }, { id:'legendary', min:12, name:'Легендарный' } ],
 };
@@ -363,7 +402,7 @@ const RARITY = {
 const COATS = {
   black:{ h:258, s:16, l:30, shade:[258,24,17] }, gray:{ h:232, s:13, l:68 },
   orange:{ h:22, s:84, l:62 }, cream:{ h:36, s:72, l:83 }, lilac:{ h:272, s:32, l:76 },
-  tortie:{ h:258, s:16, l:30, shade:[22,84,60] },
+  tortie:{ h:258, s:16, l:30, shade:[22,84,60] }, mint:{ h:158, s:36, l:74 },
 };
 const EYE_COLORS = { amber:'#F5C04A', green:'#8CCB66', blue:'#8FC9E8', third:'#F5C04A', odd:'#8FC9E8' };
 
@@ -717,12 +756,14 @@ function containsMultiset(pair, need){ const m = countMap(pair); for (const x of
 
 /* Редкость — только по фенотипу (скрытые аллели не участвуют). */
 function rarityOf(pheno){
-  let score = 0;
+  let score = 0; const why = [];
   for (const gid of GENE_IDS){ const i = Genetics.phenoInfo(gid, pheno[gid]); if (!i) continue;
-    score += RARITY.points[i.rarity] || 0; if (i.mutant) score += RARITY.visibleMutation; }
-  const breed = Genetics.breedOf(pheno); if (breed) score += RARITY.breed;
+    const pts = (RARITY.points[i.rarity] || 0) + (i.mutant ? RARITY.visibleMutation : 0);
+    if (pts){ score += pts; why.push((i.mutant ? 'мутация «' + i.name + '»' : i.name) + ' +' + pts); } }
+  for (const c of RARITY.combos) if (Object.entries(c.need).every(([g, v]) => pheno[g] === v)){ score += c.pts; why.push('сочетание «' + c.name + '» +' + c.pts); }
+  const breed = Genetics.breedOf(pheno); if (breed){ score += RARITY.breed; why.push('порода «' + breed.name + '» +' + RARITY.breed); }
   let tier = RARITY.tiers[0]; for (const t of RARITY.tiers) if (score >= t.min) tier = t;
-  return { tier: tier.id, name: tier.name, score, breed: breed ? breed.id : null };
+  return { tier: tier.id, name: tier.name, score, breed: breed ? breed.id : null, why };
 }
 
 /* =====================================================================
@@ -735,7 +776,7 @@ function newState(){
   return { saveVersion: SAVE_VERSION, genomeVersion: GENOME_VERSION, created: Date.now(), updated: Date.now(),
     coins: CONFIG.startCoins, day: 1, playerName: '', cats: {}, notebook: {}, codex: { genes:{}, breeds:{} },
     settings: { music:.5, sfx:.7, muted:false, useHypo:false }, flags: { tutorial:0, expert:0 }, lastSeen: Date.now(), lastBackupReminder: 0,
-    puzzles: {}, orders: {}, strays: { at:0, list:[] }, gen: { n:0, list:[] }, weekly: { w:0, done:0 } };
+    puzzles: {}, orders: {}, strays: { at:0, list:[], n:0 }, gen: { n:0, list:[] }, weekly: { w:0, done:0 } };
 }
 function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 function randSeed(){ return (Math.random() * 4294967296) >>> 0; }
@@ -904,7 +945,7 @@ function validateSave(s){
   if (typeof s.playerName !== 'string' || s.playerName.length > CONFIG.limits.owner) errs.push('имя игрока');
   if (!isObj(s.puzzles) || !Object.entries(s.puzzles).every(([k, v]) => LEVELS[k] && isObj(v) && isInt(v.stars, 0, 3))) errs.push('головоломки');
   if (!isObj(s.orders) || !Object.entries(s.orders).every(([k, v]) => (ORDERS.some(o => o.id === k) || /^gen_\d{1,7}$/.test(k)) && isObj(v) && isNum(v.at, 0, 1e14))) errs.push('заказы');
-  if (!isObj(s.strays) || !isNum(s.strays.at, 0, 1e14) || !Array.isArray(s.strays.list) || s.strays.list.length > 6 || s.strays.list.some(c => validateCatRecord(c))) errs.push('бродячие коты');
+  if (!isObj(s.strays) || !isNum(s.strays.at, 0, 1e14) || !Array.isArray(s.strays.list) || s.strays.list.length > 6 || !isInt(s.strays.n || 0, 0, 1e7) || s.strays.list.some(c => validateCatRecord(c))) errs.push('бродячие коты');
   if (!isObj(s.gen) || !isInt(s.gen.n, 0, 1e7) || !Array.isArray(s.gen.list) || s.gen.list.length > 10 || s.gen.list.some(o => validateGenOrder(o))) errs.push('генератор заказов');
   if (!isObj(s.weekly) || !isInt(s.weekly.w, 0, 1e7) || !isInt(s.weekly.done, 0, 1)) errs.push('заказ недели');
   if (isObj(s.flags) && (!isInt(s.flags.tutorial, 0, 99) || !isInt(s.flags.expert || 0, 0, 1e6))) errs.push('флаги');
@@ -924,8 +965,11 @@ const SAVE_MIGRATIONS = {
 SAVE_MIGRATIONS[1] = s => { s.puzzles = {}; s.orders = {}; if (!isObj(s.flags)) s.flags = {}; s.flags.tutorial = 0; s.flags.expert = 0; return s; };
 // v2 → v3 (этап 4): бродячие коты, генератор заказов, странный заказ недели. Старые коты, звёзды и заказы не трогаем.
 SAVE_MIGRATIONS[2] = s => { s.strays = { at:0, list:[] }; s.gen = { n:0, list:[] }; s.weekly = { w:0, done:0 }; return s; };
+// v3 → v4 (этап 5): счётчик компаний бродяг для редких гостей. Коты, звёзды и заказы не меняются.
+SAVE_MIGRATIONS[3] = s => { if (isObj(s.strays)) s.strays.n = 0; return s; };
 const GENOME_MIGRATIONS = {
-  // пример на будущее: 1: g => ({ ...g, whiskers:['plain','plain'] }),
+  // 1 → 2 (этап 5): в таблицы добавлены новые мутантные аллели; старые генотипы остаются как есть.
+  1: g => g,
 };
 function migrate(s){
   let v = isInt(s.saveVersion, 0, 999) ? s.saveVersion : 0;
@@ -1046,6 +1090,7 @@ function drawCat(ph, seed, opts = {}){
     tufted:['M60 74 L64 26 L96 50 Z', 'M68 63 L68 39 L87 52 Z'],
     round: ['M59 72 C54 40 70 30 94 50 Z', 'M66 63 C63 46 72 41 86 52 Z'],
     long:  ['M62 72 L52 8 L94 48 Z', 'M68 62 L60 25 L86 50 Z'],
+    fold:  ['M60 70 C56 50 66 40 92 50 Z', 'M66 62 C64 52 70 48 84 52 Z'],
   }[ph.ears] || ['M60 74 L64 26 L96 50 Z', 'M68 63 L68 39 L87 52 Z'];
 
   out.push(`<defs><clipPath id="${P}b"><path d="${BODY}"/></clipPath><clipPath id="${P}h"><path d="${HEAD}"/></clipPath></defs>`);
@@ -1053,7 +1098,13 @@ function drawCat(ph, seed, opts = {}){
   out.push(`<g class="cat-root" transform="translate(100 192) scale(${scale}) translate(-100 -192)"><g class="breath">`);
 
   // слой редкости (задний)
-  if (rare === 'legendary') out.push(`<circle cx="100" cy="112" r="92" fill="${THEME.yellow}" opacity=".22"/><circle cx="100" cy="112" r="70" fill="${THEME.yellow}" opacity=".18"/>`);
+  /* Вид редких котов (Opus). Только отдельные слои поверх обычного кота — фенотип всегда остаётся читаемым:
+     редкий — звёздный мех (бледно-золотые звёздочки в шерсти), золотой ободок глаз, три искры рядом;
+     легендарный — всё то же + мягкий ореол, светящийся золотой контур силуэта и «корона» из шерсти с золотыми кончиками. */
+  const GOLD = THEME.yellow, STAR = '#FFF4C7', shine = rare === 'rare' || rare === 'legendary';
+  const star4 = (x, y, r, fill, w, sc) => `<path d="M${x.toFixed(1)} ${(y - r).toFixed(1)} Q${x.toFixed(1)} ${y.toFixed(1)} ${(x + r).toFixed(1)} ${y.toFixed(1)} Q${x.toFixed(1)} ${y.toFixed(1)} ${x.toFixed(1)} ${(y + r).toFixed(1)} Q${x.toFixed(1)} ${y.toFixed(1)} ${(x - r).toFixed(1)} ${y.toFixed(1)} Q${x.toFixed(1)} ${y.toFixed(1)} ${x.toFixed(1)} ${(y - r).toFixed(1)} Z" fill="${fill}"${w ? ` stroke="${sc || O}" stroke-width="${w}" stroke-linejoin="round"` : ''}/>`;
+  if (rare === 'legendary') out.push(`<circle cx="100" cy="112" r="92" fill="${GOLD}" opacity=".2"/><circle cx="100" cy="112" r="70" fill="${GOLD}" opacity=".16"/>`,
+    `<path d="${BODY}" fill="none" stroke="${GOLD}" stroke-width="16" opacity=".45" stroke-linejoin="round"/><path d="${HEAD}" fill="none" stroke="${GOLD}" stroke-width="16" opacity=".45"/>`);
 
   // хвост (обводка — толстой линией снизу, цвет — тоньше сверху)
   const TAILS = {
@@ -1064,9 +1115,14 @@ function drawCat(ph, seed, opts = {}){
   };
   const tw = longFur ? 22 : 13;
   const tp = TAILS[ph.tail] || TAILS.long;
-  out.push(`<g class="tail"><path d="${tp}" fill="none" stroke="${O}" stroke-width="${tw + sw * 2}" stroke-linecap="round" stroke-linejoin="round"/>`);
-  out.push(`<path d="${tp}" fill="none" stroke="${col.base}" stroke-width="${tw}" stroke-linecap="round" stroke-linejoin="round"/>`);
-  if (ph.pattern === 'tabby' || ph.color === 'tortie') out.push(`<path d="${tp}" fill="none" stroke="${col.shade}" stroke-width="${tw}" stroke-dasharray="5 9" stroke-dashoffset="${(R() * 10).toFixed(1)}"/>`);
+  const tps = ph.tail === 'twin' ? ['M132 178 C176 178 184 142 166 118', 'M128 184 C150 196 174 192 180 172'] : [tp];
+  const tdash = (R() * 10).toFixed(1);
+  out.push(`<g class="tail">`);
+  for (const t of tps){
+    out.push(`<path d="${t}" fill="none" stroke="${O}" stroke-width="${tw + sw * 2}" stroke-linecap="round" stroke-linejoin="round"/>`);
+    out.push(`<path d="${t}" fill="none" stroke="${col.base}" stroke-width="${tw}" stroke-linecap="round" stroke-linejoin="round"/>`);
+    if (ph.pattern === 'tabby' || ph.color === 'tortie') out.push(`<path d="${t}" fill="none" stroke="${col.shade}" stroke-width="${tw}" stroke-dasharray="5 9" stroke-dashoffset="${tdash}"/>`);
+  }
   out.push(`</g>`);
 
   // тело
@@ -1074,6 +1130,7 @@ function drawCat(ph, seed, opts = {}){
   const bodyPat = [];
   bodyPat.push(`<ellipse cx="100" cy="162" rx="21" ry="28" fill="${col.light}"/>`);
   patternLayer(bodyPat, 'body');
+  if (shine) for (let i = 0; i < 5; i++) bodyPat.push(star4(70 + R() * 60, 126 + R() * 50, 4 + R() * 2.5, STAR, 1.3, '#D9A23A'));
   if (rex) for (let i = 0; i < 8; i++){ const x = 68 + R() * 64, y = 128 + R() * 50; bodyPat.push(`<path d="M${x.toFixed(1)} ${y.toFixed(1)} q4 -6 8 0" fill="none" stroke="${col.shade}" stroke-width="2.6" stroke-linecap="round"/>`); }
   out.push(`<g clip-path="url(#${P}b)">${bodyPat.join('')}</g><path d="${BODY}" fill="none" stroke="${O}" stroke-width="${sw}"/>`);
   if (longFur) out.push(`<path d="M72 112 Q70 128 80 127 Q84 138 93 132 Q100 142 107 132 Q116 138 120 127 Q130 128 128 112 Z" ${st(col.light, 3.5)}/>`);
@@ -1094,12 +1151,14 @@ function drawCat(ph, seed, opts = {}){
     let tf = m ? 'matrix(-1 0 0 1 200 0)' : '';
     if (m && expr === 'flop') tf += ' rotate(-42 78 60)';
     out.push(`<g transform="${tf}"><g${m ? ' class="ear-r"' : ''}><path d="${EARS[0]}" ${st(col.base)}/><path d="${EARS[1]}" fill="${THEME.pink}"/>` +
-      (ph.ears === 'tufted' ? `<path d="M64 27 L58 10 M64 27 L66 9 M64 27 L72 13" stroke="${O}" stroke-width="3.2" stroke-linecap="round"/>` : '') + `</g></g>`);
+      (ph.ears === 'tufted' ? `<path d="M64 27 L58 10 M64 27 L66 9 M64 27 L72 13" stroke="${O}" stroke-width="3.2" stroke-linecap="round"/>` : '') +
+      (ph.ears === 'fold' ? `<path d="M64 50 C70 40 84 42 90 51 C82 56 72 58 64 50 Z" ${st(col.base, 3)}/>` : '') + `</g></g>`);
   }
 
   // голова
   out.push(`<path d="${HEAD}" ${st(col.base)}/>`);
   const headPat = []; patternLayer(headPat, 'head');
+  if (shine) for (let i = 0; i < 2; i++) headPat.push(star4(i ? 128 + J(3) : 70 + J(3), 66 + J(5), 3.6, STAR, 1.2, '#D9A23A'));
   out.push(`<g clip-path="url(#${P}h)">${headPat.join('')}<ellipse cx="100" cy="104" rx="18" ry="12" fill="${col.light}" opacity=".9"/></g><path d="${HEAD}" fill="none" stroke="${O}" stroke-width="${sw}"/>`);
 
   // глаза
@@ -1108,6 +1167,7 @@ function drawCat(ph, seed, opts = {}){
   const pj = J(1);
   EX.forEach((x, i) => {
     const px = x + pj + (expr === 'cross' ? (i ? -3.5 : 3.5) : 0);
+    if (shine) out.push(`<ellipse cx="${x}" cy="${EY}" rx="12.5" ry="14" fill="${GOLD}" opacity="${rare === 'legendary' ? .75 : .5}"/>`);
     out.push(`<ellipse cx="${x}" cy="${EY}" rx="9" ry="10.5" ${st(eyeCol(i), 3)}/><ellipse cx="${px.toFixed(1)}" cy="${EY + 1}" rx="3.6" ry="7" fill="${O}"/><circle cx="${(px + 2.6).toFixed(1)}" cy="${EY - 3.5}" r="2.4" fill="#fff"/>`);
   });
   // веки по характеру
@@ -1124,17 +1184,19 @@ function drawCat(ph, seed, opts = {}){
   out.push(`<path d="M95 95 Q100 93 105 95 L100 100 Z" ${st(THEME.pink, 2.6)}/>`);
   if (expr === 'flop') out.push(`<path d="M90 102 Q100 117 110 102 Q100 106 90 102 Z" ${st(THEME.pink, 3)}/>`);
   else out.push(`<path d="M100 100 Q100 105 95 105 Q92 105 91 102 M100 100 Q100 105 105 105 Q108 105 109 102" fill="none" stroke="${O}" stroke-width="3" stroke-linecap="round"/>`);
+  if (ph.mouth === 'fang') out.push(`<path d="M91.5 103 L94 113 L98 104.5 Z" ${st(THEME.white, 2.4)}/>`);
   if (expr === 'tongue') out.push(`<path d="M97 104 Q97 112 101 112 Q105 112 104 104 Z" ${st(THEME.pink, 2.4)}/>`);
   const wl = ph.mouth === 'whiskers' ? 22 : 0;
   for (const m of [0, 1]) out.push(`<path transform="${m ? 'matrix(-1 0 0 1 200 0)' : ''}" d="M80 99 L${60 - wl} ${95 - wl * .2} M80 102 L${58 - wl} 102 M80 105 L${61 - wl} ${109 + wl * .2}" stroke="${O}" stroke-width="2" stroke-linecap="round" opacity=".75"/>`);
   if (ph.mouth === 'moustache') for (const m of [0, 1]) out.push(`<path transform="${m ? 'matrix(-1 0 0 1 200 0)' : ''}" d="M100 100 C94 97 87 99 84 104 C82 108 86 110 88 107" fill="none" stroke="${O}" stroke-width="4" stroke-linecap="round"/>`);
 
   // слой редкости (передний): искры; у легендарных — корона из шерсти
-  if (rare === 'rare' || rare === 'legendary'){
-    for (let i = 0; i < 3; i++){ const a = -2.4 + i * 1.1 + J(.25), x = 100 + Math.cos(a) * 78, y = 100 + Math.sin(a) * 78;
-      out.push(`<path d="M${x} ${y - 8} Q${x} ${y} ${x + 8} ${y} Q${x} ${y} ${x} ${y + 8} Q${x} ${y} ${x - 8} ${y} Q${x} ${y} ${x} ${y - 8} Z" ${st(THEME.yellow, 2)}/>`); }
+  if (shine) for (let i = 0; i < 3; i++){ const a = -2.4 + i * 1.1 + J(.25), x = 100 + Math.cos(a) * 80, y = 100 + Math.sin(a) * 80;
+    out.push(`<g class="twinkle" style="animation-delay:${(i * .7).toFixed(1)}s">${star4(x, y, i === 1 ? 9 : 7, GOLD, 2)}</g>`); }
+  if (rare === 'legendary'){ // корона из шерсти: пушистые пряди цвета кота с золотыми кончиками
+    out.push(`<path d="M84 52 Q84 38 90 34 Q90 44 94 46 Q96 30 100 24 Q104 30 106 46 Q110 44 110 34 Q116 38 116 52 Z" ${st(col.base, 3.5)}/>`);
+    for (const [x, y, r] of [[90, 35, 3.4], [100, 25, 4], [110, 35, 3.4]]) out.push(`<circle cx="${x}" cy="${y}" r="${r}" fill="${GOLD}" stroke="${O}" stroke-width="2"/>`);
   }
-  if (rare === 'legendary') out.push(`<path d="M86 50 L88 36 L94 46 L100 32 L106 46 L112 36 L114 50 Z" ${st(THEME.yellow, 3)}/>`);
 
   out.push(`</g></g>`);
   return `<svg viewBox="-10 -12 220 212" xmlns="http://www.w3.org/2000/svg" class="cat">${out.join('')}</svg>`;
@@ -1160,6 +1222,11 @@ function drawCat(ph, seed, opts = {}){
         const side = R() < .5 ? -1 : 1;
         if (part === 'body') arr.push(`<ellipse cx="${100 + side * 28}" cy="${150 + J(8)}" rx="22" ry="20" fill="${THEME.white}"/><ellipse cx="${100 - side * 30}" cy="${170 + J(6)}" rx="16" ry="14" fill="${sh}"/>`);
         else arr.push(`<ellipse cx="${100 + side * 24}" cy="${60 + J(4)}" rx="22" ry="18" fill="${sh}"/><ellipse cx="100" cy="106" rx="26" ry="16" fill="${THEME.white}"/>`);
+        break; }
+      case 'moon': { // полумесяц: светлый круг, «надкушенный» вторым кругом цвета шерсти
+        const moon = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#FFF1C9"/><circle cx="${(x + r * .45).toFixed(1)}" cy="${(y - r * .3).toFixed(1)}" r="${(r * .85).toFixed(1)}" fill="${col.base}"/>`;
+        if (part === 'body') arr.push(moon(118 + J(3), 146 + J(4), 11));
+        else arr.push(moon(100, 60, 8));
         break; }
       case 'swirl': {
         const sp = (x, y, r) => `<path d="M${x - r} ${y} a${r} ${r} 0 1 1 ${r} ${r} a${r * .62} ${r * .62} 0 1 1 ${-r * .62} ${-r * .62} a${r * .3} ${r * .3} 0 1 1 ${r * .3} ${r * .3}" fill="none" stroke="${sh}" stroke-width="3.6" stroke-linecap="round"/>`;
@@ -1412,6 +1479,9 @@ const Weekly = {
 const Economy = {
   addCoins(n){ S.coins = Math.max(0, Math.round(S.coins + n)); UI.updateCoins(); Save.schedule(); },
 };
+/* Редкие гости: порядок мутаций, которые они приносят (по кругу). */
+const RARE_GUESTS = [['ears','tufted'], ['color','lilac'], ['tail','spring'], ['mouth','fang'], ['pattern','swirl'], ['eyes','odd'],
+  ['fur','rex'], ['pattern','moon'], ['ears','fold'], ['paws','beans'], ['color','mint'], ['fluffy','toasty'], ['mouth','moustache'], ['eyes','third'], ['tail','twin']];
 /* Бродячие коты: раз в CONFIG.strays.hours в город приходит новая компания. Один из них всегда несёт (и показывает)
    признак, нужный для открытого заказа на разведение, — недостающие гены всегда можно найти. Приютить — бесплатно. */
 const Strays = {
@@ -1420,14 +1490,19 @@ const Strays = {
     if (S.flags.tutorial < TUTORIAL.done) return false;
     const now = Date.now(), due = now - S.strays.at >= CONFIG.strays.hours * 3600e3;
     if (!force && !due) return false;
-    const R = mulberry32(randSeed()), list = [];
+    const R = mulberry32(randSeed()), list = [], n = S.strays.n || 0;
     const needs = Orders.visible().filter(o => o.type === 'breed').map(o => o.need);
     for (let i = 0; i < CONFIG.strays.count; i++){
       const g = Genetics.randomGenotype(R);
       if (i === 0 && needs.length){ const need = needs[(R() * needs.length) | 0], keys = Object.keys(need), gid = keys[(R() * keys.length) | 0], v = need[gid];
         const combo = (GENES[gid].combos || []).find(c => c.id === v); g[gid] = combo ? [combo.a, combo.b] : [v, v]; }
+      // редкий гость: в каждой rareEvery-й компании последний бродяга показывает мутацию; мутации идут по кругу (без FOMO)
+      if (i === CONFIG.strays.count - 1 && n % CONFIG.strays.rareEvery === CONFIG.strays.rareEvery - 1){
+        const pool = RARE_GUESTS, [gid, a] = pool[Math.floor(n / CONFIG.strays.rareEvery) % pool.length]; g[gid] = [a, a]; }
       const c = Cats.make({ g, name: Cats.freeName(), origin: 'stray' }); c.home = 'town'; list.push(c); }
-    S.strays = { at: now, list }; Save.schedule(); return true; },
+    S.strays = { at: now, list, n: n + 1 }; Save.schedule(); return true; },
+  /** Редкий гость — по видимой мутации (только фенотип). */
+  isRare(c){ const ph = Cats.pheno(c); return GENE_IDS.some(gid => Genetics.isVisibleMutation(gid, ph[gid])); },
   hoursLeft(){ return Math.max(1, Math.ceil((S.strays.at + CONFIG.strays.hours * 3600e3 - Date.now()) / 3600e3)); },
   /** Приютить: кот переезжает в питомник. */
   adopt(id){ const c = S.strays.list.find(x => x.id === id); if (!c) return null;
@@ -1438,7 +1513,7 @@ const Strays = {
 /* =====================================================================
    9. КОЛЛЕКЦИЯ, КОТОПЕДИЯ И СОЦИАЛЬНЫЕ ФУНКЦИИ
    ===================================================================== */
-/* Котопедия: записи о первом проявлении каждого варианта (книга генов целиком — этап 5). */
+/* Котопедия: записи о первом проявлении каждого варианта; «Породы и мутации» и «Книга генов». */
 const Codex = {
   seenAllele(gid, a){ return !!S.codex.genes[gid + ':' + a]; },
   /** Отметить видимые признаки кота; вернуть впервые увиденные (для праздника мутаций). */
@@ -1453,6 +1528,20 @@ const Codex = {
   /** Пример фенотипа для картинки в Котопедии: обычный кот с нужными признаками. */
   samplePheno(need){ const ph = { color:'gray', pattern:'tabby', ears:'pointy', eyes:'amber', mouth:'w', paws:'plain', tail:'long', fur:'short', size:'normal' };
     for (const g of TRAIT_GENES) ph[g] = 'none'; return Object.assign(ph, need); },
+  /** Доминантность варианта словами (по рангам из таблицы генов). */
+  domText(gid, pid){ const G = GENES[gid], c = (G.combos || []).find(x => x.id === pid);
+    if (c) return `особое сочетание: ${G.alleles[c.a].name} + ${G.alleles[c.b].name}`;
+    const r = G.alleles[pid].rank, others = Object.keys(G.alleles).filter(a => a !== pid).map(a => G.alleles[a].rank);
+    const up = others.filter(x => x < r).length, down = others.filter(x => x > r).length, m = G.alleles[pid].mutant ? 'мутация, ' : '';
+    return m + (!down ? 'доминантный: проявляется от одной копии' : !up ? 'рецессивный: нужны две копии' : `промежуточный: сильнее ${up}, слабее ${down} вариантов`); },
+  /** «Книга генов»: все гены и варианты фенотипа (у черт без варианта «—»). Неоткрытые — без названия и описания. */
+  geneBook(){
+    return GENE_IDS.map(gid => { const G = GENES[gid], look = G.kind === 'look';
+      const rows = Genetics.phenoIds(gid).filter(pid => pid !== 'none').map(pid => { const i = Genetics.phenoInfo(gid, pid), found = S.codex.genes[gid + ':' + pid] || null;
+        return { pid, found, name: i.name, desc: i.desc, rarity: found ? i.rarity : 'common', mutant: !!i.mutant, dom: this.domText(gid, pid),
+          hint: i.mutant ? MUT_HINTS[gid + ':' + pid] : null, pheno: this.samplePheno({ [gid]: pid }),
+          actions: (i.grants || []).map(a => ACTIONS[a].name).join(', ') }; });
+      return { gid, name: G.name, look, rows }; }); },
   /** Записи вкладки «Породы и мутации»: сначала породы, затем мутации. */
   entries(){
     const out = BREEDS.map(b => ({ key: 'breed:' + b.id, kind: 'Порода', name: b.name, hint: b.hint, desc: b.desc, pheno: this.samplePheno(b.need),
@@ -1588,14 +1677,18 @@ const UI = {
     const act = Orders.visible();
     if (act.length){ kids.push(el('h2', { text: 'Заказы' })); act.forEach(o => kids.push(this.orderCard(o))); }
     if (S.flags.tutorial >= TUTORIAL.done) kids.push(this.weeklyCard());
-    const grid = el('div', { class: 'grid' });
-    for (const cat of Cats.list().filter(c => c.home === 'house' || c.home === 'guest')){
+    const grid = el('div', { class: 'grid' }), TIERS = RARITY.tiers.map(t => t.id), minT = TIERS.indexOf(this.rarFilter || 'common');
+    const home = Cats.list().filter(c => c.home === 'house' || c.home === 'guest'), tierOf = c => TIERS.indexOf(playerView(c).rarity.tier);
+    const fl = el('div', { class: 'chips rarfilter' });
+    [['common', 'Все'], ['uncommon', 'Необычные+'], ['rare', 'Редкие+'], ['legendary', 'Легендарные']].forEach(([id, t], i) =>
+      fl.append(el('button', { class: 'chip' + (minT === i ? ' on' : ''), text: `${t} · ${home.filter(c => tierOf(c) >= i).length}`, onclick: () => { this.rarFilter = id; Sound.play('tap'); this.renderHome(); } })));
+    for (const cat of home.filter(c => tierOf(c) >= minT)){
       const v = playerView(cat), card = el('button', { class: 'card', onclick: () => this.openCat(cat.id) },
         this.catArt(cat), el('div', { class: 'nm', text: v.name }), el('div', { class: 'rar ' + v.rarity.tier, text: v.rarity.name }));
       if (!Cats.isGrown(cat)) card.append(el('span', { class: 'badge grow', text: `растёт · ${Cats.minutesToGrow(cat)} мин` }));
       grid.append(card);
     }
-    kids.push(el('h2', { text: 'Питомник' }), grid);
+    kids.push(el('h2', { text: 'Питомник' }), fl, grid.childElementCount ? grid : el('p', { class: 'muted', style: 'text-align:center', text: 'Таких котов пока нет. Всё впереди!' }));
     const work = Cats.list().filter(c => c.home === 'town');
     if (work.length) kids.push(el('p', { class: 'muted', text: 'Работают в городе: ' + work.map(c => `${c.name} (${BUILDINGS[c.job] || 'Мурград'})`).join(', ') }));
     if (S.flags.tutorial >= TUTORIAL.done && S.strays.list.length) kids.push(el('p', { class: 'muted' }, el('span', { text: `В городе бродячие коты: ${S.strays.list.length}. ` }),
@@ -1638,6 +1731,7 @@ const UI = {
     if (S.flags.tutorial >= TUTORIAL.done){
       const sg = el('div', { class: 'grid' });
       for (const c of S.strays.list){ const v = playerView(c), card = el('div', { class: 'card' }, this.catArt(c), el('div', { class: 'nm', text: c.name }),
+          Strays.isRare(c) ? el('div', { class: 'rar rare', text: 'Редкий гость' }) : null,
           el('div', { class: 'badge', text: v.actions.map(a => ACTIONS[a].name).join(', ') || 'без особых черт' }),
           el('button', { class: 'btn small', text: 'Приютить', onclick: () => { const k = Strays.adopt(c.id); if (!k) return;
             Sound.catMeow(k); const [x, y] = Juice.center(card); FX.hearts(x, y, 6);
@@ -1645,7 +1739,7 @@ const UI = {
             this.toast(n > CONFIG.houseSoftLimit ? `${k.name} теперь живёт в питомнике. Дома тесновато — лишних котов позже можно будет переселить в Мурград.` : `${k.name} теперь живёт в питомнике!`);
             this.renderTown(); } }));
         card.firstChild.addEventListener('click', () => this.petCat(c, card.firstChild)); sg.append(card); }
-      kids.push(el('h2', { text: 'Бродячие коты' }), el('p', { class: 'muted', text: `Свежая кровь для питомника: у бродяг бывают гены, которых нет у твоих котов. Новая компания придёт через ${Strays.hoursLeft()} ч.` }),
+      kids.push(el('h2', { text: 'Бродячие коты' }), el('p', { class: 'muted', text: `Свежая кровь для питомника: у бродяг бывают гены, которых нет у твоих котов. Новая компания придёт через ${Strays.hoursLeft()} ч. С каждой ${CONFIG.strays.rareEvery}-й компанией приходит редкий гость с мутацией.` }),
         S.strays.list.length ? sg : el('p', { class: 'muted', text: 'Все бродяги нашли дом. Скоро придут новые.' }));
     }
     const lv = Object.keys(S.puzzles).filter(id => LEVELS[id] && !LEVELS[id].rule);
@@ -1665,7 +1759,19 @@ const UI = {
     const s = $('#scr-codex'), tabs = el('div', { class: 'tabs' });
     [['breeds', 'Породы и мутации'], ['genes', 'Книга генов']].forEach(([id, t]) => tabs.append(el('button', { class: 'btn small' + (this.codexTab === id ? '' : ' alt'), text: t, onclick: () => { this.codexTab = id; this.renderCodex(); } })));
     const kids = [el('h2', { text: 'Котопедия' }), tabs];
-    if (this.codexTab === 'genes') kids.push(el('div', { class: 'placeholder' }, el('div', { text: 'Все гены и их варианты, процент собранной книги.' }), el('div', { text: TEXTS.stageSoon(5), style: 'margin-top:8px' })));
+    if (this.codexTab === 'genes'){ const B = Codex.geneBook(), all = B.flatMap(x => x.rows), got = all.filter(r => r.found).length, P = Math.round(got / all.length * 100);
+      kids.push(el('p', { class: 'muted', text: `Книга собрана на ${P}% (${got} из ${all.length}). Вариант открывается, когда ты впервые видишь его у своего кота или гостя.` }),
+        el('div', { class: 'bar' }, el('i', { style: `width:${P}%` })));
+      B.forEach((G, gi) => { const box = el('div', { class: 'box gb' }, el('h3', { text: `${G.name} · ${G.rows.filter(r => r.found).length}/${G.rows.length}` }));
+        G.rows.forEach((r, ri) => { const pic = !r.found ? el('div', { class: 'q', text: '?' })
+            : G.look ? svgBox('art', drawCat(r.pheno, 777 + gi * 31 + ri, { char: 'calm', uid: `gb${gi}_${ri}`, rarity: 'common' }))
+            : el('div', { class: 'q', style: 'font-size:13px;color:var(--violet);border-style:solid', text: r.actions || '—' });
+          box.append(el('div', { class: 'row2' }, pic, el('div', {},
+            el('div', {}, el('b', { text: r.found ? r.name : '???' }), ' ', el('span', { class: 'rar ' + r.rarity, text: r.found ? RARITY.tiers.find(t => t.id === r.rarity).name : '?' })),
+            el('div', { class: 'dom', text: r.found ? r.dom : (r.mutant ? 'мутация' : 'вариант гена') }),
+            el('div', { class: 'd', text: r.found ? r.desc : (r.hint || 'Пока загадка. Скрещивай и знакомься с бродягами.') }),
+            r.found ? el('div', { class: 'muted', style: 'font-size:11px', text: `Впервые: ${r.found.by}` }) : null))); });
+        kids.push(box); }); }
     else { const E = Codex.entries(), found = E.filter(e => e.found).length, grid = el('div', { class: 'cdx' });
       kids.push(el('p', { class: 'muted', text: `Открыто ${found} из ${E.length}. За каждую новую породу или мутацию — +${CONFIG.rewardsMore.discovery} монет.` }));
       E.forEach((e, i) => { const art = svgBox('art' + (e.found ? '' : ' sil'), drawCat(e.pheno, 4242 + i * 7, { char: 'calm', uid: 'cx' + i }));
@@ -1706,6 +1812,7 @@ const UI = {
       el('div', { style: 'text-align:center;margin-bottom:8px' }, el('span', { class: 'rar ' + v.rarity.tier, text: v.rarity.name }),
         breed ? el('span', { class: 'badge', style: 'margin-left:6px', text: breed.name }) : null,
         !Cats.isGrown(cat) ? el('span', { class: 'badge', style: 'margin-left:6px', text: `подрастёт через ${Cats.minutesToGrow(cat)} мин` }) : null),
+      v.rarity.why.length ? el('div', { class: 'muted', style: 'text-align:center;font-size:12px;margin:-4px 0 8px', text: 'Редкость: ' + v.rarity.why.join(', ') }) : null,
       chips,
       carried.length ? el('div', { class: 'reveal', text: 'Известно, что носит скрытно: ' + carried.map(x => GENES[x.gid].alleles[x.a].name).join(', ') }) : null,
       table,
@@ -1821,6 +1928,13 @@ const UI = {
       await FX.celebrate('Семейная тайна!', `${g.kitten.name} — ${Genetics.phenoInfo(g.gid, g.allele).name.toLowerCase()}! Значит, ${r.parents.map(p => p.name).join(' и ')} — тайные носители.`, 'big', this.catArt(g.kitten, 'cel')); }
     for (const m of muts) await FX.celebrate('Мутация!', `${m.cat.name}: ${Genetics.phenoInfo(m.gid, m.pid).name}. ${Genetics.phenoInfo(m.gid, m.pid).desc}`, 'big', this.catArt(m.cat, 'cel'));
     for (const b of breeds) await FX.celebrate('Новая порода!', `${b.cat.name} — ${b.breed.name}. ${b.breed.desc}`, 'big', this.catArt(b.cat, 'cel'));
+    // Рождение редкого или легендарного котёнка: особое окно с лучами и свой звук (не больше двух окон на помёт)
+    const rares = r.kittens.map(k => [k, playerView(k).rarity]).filter(([, rr]) => rr.tier === 'rare' || rr.tier === 'legendary')
+      .sort((a, b) => b[1].score - a[1].score).slice(0, 2);
+    for (const [k, rr] of rares) await FX.celebrate(rr.tier === 'legendary' ? 'Легендарный котёнок!' : 'Редкий котёнок!',
+      rr.tier === 'legendary' ? `${k.name} родился с золотой короной из шерсти. Такое бывает очень нечасто — покажи друзьям!` : `${k.name} — редкий котёнок со звёздным мехом.`,
+      rr.tier, this.catArt(k, 'cel'), 'Почему: ' + rr.why.join(', '));
+    r.celebratedRare = rares.length > 0;
     this.birthSheet(r); this.renderBreed();
   },
   birthSheet(r){
@@ -1832,8 +1946,8 @@ const UI = {
       setTimeout(() => { Sound.play('pop'); if (i % 2 === 0) Sound.meow({ pitch: 1.3, len: .45, vol: .7 }); }, 150 + i * 180);
       if (tier === 'rare' || tier === 'legendary') rareCards.push([c, i]);
       grid.append(c); });
-    // Особый звук и искры для редких котят (полная особая анимация — этап 5)
-    rareCards.forEach(([c, i], n) => setTimeout(() => { if (!c.isConnected) return; const [x, y] = Juice.center(c); Sound.play('rare'); FX.sparkle(x, y, 12, 60); FX.burst(x, y, 10); }, 300 + r.kittens.length * 180 + n * 700));
+    // Искры над редкими котятами в общем списке (особое окно уже показано выше)
+    rareCards.forEach(([c, i], n) => setTimeout(() => { if (!c.isConnected) return; const [x, y] = Juice.center(c); if (!r.celebratedRare) Sound.play('rare'); FX.sparkle(x, y, 12, 60); FX.burst(x, y, 10); }, 300 + r.kittens.length * 180 + n * 700));
     const rev = []; const seen = new Set();
     for (const x of r.reveals.filter(x => x.allele !== 'none')){ const key = x.gid + x.allele; if (seen.has(key)) continue; seen.add(key);
       const who = r.reveals.filter(y => y.gid === x.gid && y.allele === x.allele).map(y => y.cat.name).join(' и ');
@@ -2149,16 +2263,18 @@ const FX = {
     for (let i = 0; i < n; i++){ const life = 650 + i * 60, dx = tx - x, dy = ty - y, fr = life / 16.7;
       this.spawn('coin', x + (Math.random() - .5) * 30, y, { vx: dx / fr, vy: dy / fr - 4, g: 8 / fr, drag: 1, life, delay: i * 50, size: .9 }); }
   },
-  /** Праздничное окно. level: false/'small' — тихо; true/'big' — фанфары (рецессив, мутация); 'rare' — редкий котёнок.
+  /** Праздничное окно. level: false/'small' — тихо; true/'big' — фанфары (рецессив, мутация); 'rare'/'legendary' — редкий котёнок (лучи, свой звук).
       art — необязательный блок с котом. Закрывается касанием (не раньше чем через 0,4 с, чтобы не пролистнуть случайно). */
-  celebrate(title, text, level, art){
-    const big = level === true || level === 'big' || level === 'rare';
+  celebrate(title, text, level, art, why){
+    const special = level === 'rare' || level === 'legendary', big = level === true || level === 'big' || special;
     return new Promise(res => {
-      const box = el('div', { class: 'c' }, el('div', { class: 't', text: title }), art || null, el('p', { text }), el('div', { class: 'muted', text: 'нажми, чтобы продолжить' }));
-      const ov = el('div', { class: 'celebrate' }, box), t0 = performance.now();
+      const box = el('div', { class: 'c' }, special ? el('div', { class: 'rays' }) : null, el('div', { class: 't', text: title }), art || null, el('p', { text }),
+        why ? el('div', { class: 'why', text: why }) : null, el('div', { class: 'muted', text: 'нажми, чтобы продолжить' }));
+      const ov = el('div', { class: 'celebrate' + (special ? ' ' + level : '') }, box), t0 = performance.now();
       ov.addEventListener('click', () => { if (performance.now() - t0 < 400) return; ov.remove(); res(); });
       document.body.append(ov);
-      Sound.play(level === 'rare' ? 'rare' : big ? 'reveal' : 'chime');
+      Sound.play(special ? level : big ? 'reveal' : 'chime');
+      if (special) for (let i = 0; i < (level === 'legendary' ? 4 : 2); i++) setTimeout(() => { if (ov.isConnected) this.sparkle(innerWidth * (.2 + Math.random() * .6), innerHeight * (.2 + Math.random() * .4), 8, 50); }, 900 + i * 700);
       if (art){ Juice.appear(art.firstElementChild || art, 180); setTimeout(() => Sound.meow({ pitch: 1.25, vol: .8 }), 520); }
       const cx = innerWidth / 2, cy = innerHeight / 2 - 60;
       this.burst(cx, cy, big ? 30 : 16); setTimeout(() => this.burst(cx, cy, 16), 350);
@@ -2207,9 +2323,14 @@ const SFX = {
   fanfare:[[0, [.5, .05, 523, .01, .1, .2, 1]], [120, [.5, .05, 659, .01, .1, .2, 1]], [240, [.5, .05, 784, .01, .1, .2, 1]], [360, [.6, .05, 1046, .01, .25, .5, 1]]],
   reveal: [[0, [.45, .03, 392, .01, .1, .25, 1]], [110, [.45, .03, 523, .01, .1, .25, 1]], [220, [.45, .03, 659, .01, .1, .25, 1]], [330, [.5, .03, 784, .01, .12, .3, 1]],
            [470, [.6, .03, 1046, .02, .35, .6, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, .15]], [470, [.3, .03, 523, .02, .35, .7, 0]]],
-  rare:   [[0, [.35, .02, 1568, .01, .05, .4, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, .08]], [90, [.35, .02, 1760, .01, .05, .4, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, .08]],
-           [180, [.35, .02, 2093, .01, .05, .4, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, .08]], [270, [.35, .02, 2349, .01, .05, .4, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, .08]],
-           [380, [.5, .02, 784, .03, .4, .8, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, .2]], [380, [.4, .02, 1175, .03, .4, .8, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, .2]]],
+  // редкий котёнок: тихая «музыкальная шкатулка» (пентатоника вверх) и тёплый долгий аккорд — мягко, без резких верхов
+  rare:   [[0, [.32, .02, 784, .02, .05, .5, 0]], [140, [.3, .02, 880, .02, .05, .5, 0]], [280, [.3, .02, 1046, .02, .05, .55, 0]], [420, [.3, .02, 1318, .02, .06, .7, 0]],
+           [600, [.26, .02, 523, .12, .5, 1.1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, .2]], [600, [.2, .02, 659, .12, .5, 1.1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, .2]]],
+  // легендарный: та же шкатулка, но длиннее, с возвратом вниз и мягким колыбельным аккордом
+  legendary: [[0, [.3, .02, 659, .02, .05, .5, 0]], [150, [.3, .02, 784, .02, .05, .5, 0]], [300, [.3, .02, 1046, .02, .05, .5, 0]], [450, [.3, .02, 1318, .02, .05, .55, 0]],
+           [600, [.28, .02, 1175, .02, .05, .55, 0]], [750, [.3, .02, 1046, .02, .08, .8, 0]],
+           [900, [.24, .02, 392, .15, .7, 1.4, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, .2]], [900, [.2, .02, 523, .15, .7, 1.4, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, .2]],
+           [900, [.16, .02, 659, .15, .7, 1.4, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, .2]]],
 };
 
 const Sound = {
@@ -2382,7 +2503,8 @@ const Debug = {
     b('мурчание', () => Sound.purr(3)); b('дождь вкл/выкл', () => Ambient.rain(!Ambient.rainNodes));
     b('сердечки', e => FX.hearts(e.clientX, e.clientY)); b('искры', e => FX.sparkle(e.clientX, e.clientY)); b('пыль', e => FX.dust(e.clientX, e.clientY));
     b('+25 монет', () => Economy.addCoins(25)); b('праздник', () => FX.celebrate('Семейная тайна!', 'Проверка праздника.', 'big', UI.catArt(Cats.list()[0], 'cel')));
-    b('редкий', () => FX.celebrate('Редкий котёнок!', 'Проверка особого звука.', 'rare'));
+    b('редкий', () => FX.celebrate('Редкий котёнок!', 'Проверка особого звука.', 'rare', null, 'Почему: проверка'));
+    b('легендарный', () => FX.celebrate('Легендарный котёнок!', 'Проверка особого звука.', 'legendary'));
     box.replaceChildren(row);
   },
   render(){
@@ -2640,8 +2762,27 @@ const Debug = {
       ok(validateSave(bad).length > 0, 'испорченный заказ генератора отклоняется');
       S = keep; }
     { const v2 = newState(); delete v2.strays; delete v2.gen; delete v2.weekly; v2.saveVersion = 2; v2.orders = { breed_quiet:{ at: 5 }, library1:{ at: 6 } }; v2.puzzles = { library1:{ stars: 2 } };
-      const r = Save.parseRaw(JSON.stringify(v2)); ok(r.state && r.migrated && r.state.saveVersion === 3 && r.state.puzzles.library1.stars === 2 && r.state.orders.library1, 'миграция v2 → v3: заказы и звёзды тестеров сохранены'); }
+      const r = Save.parseRaw(JSON.stringify(v2)); ok(r.state && r.migrated && r.state.saveVersion === SAVE_VERSION && r.state.puzzles.library1.stars === 2 && r.state.orders.library1, 'миграция v2 → v3: заказы и звёзды тестеров сохранены'); }
     { const E = Codex.entries(); ok(E.length === BREEDS.length + GENE_IDS.reduce((n, g) => n + Object.values(GENES[g].alleles).filter(a => a.mutant).length, 0) && E.every(e => e.hint && e.desc), `Котопедия «Породы и мутации»: ${E.length} записей, у всех подсказка и подпись`); }
+    // ===== ЭТАП 5: редкость, книга генов, новые мутации, редкие гости =====
+    { const v3 = newState(); v3.saveVersion = 3; v3.genomeVersion = 1; delete v3.strays.n; v3.puzzles = { library1:{ stars: 3 } };
+      const k = Cats.make({ g: Genetics.randomGenotype(R), name: 'Тестер' }); v3.cats[k.id] = k;
+      const r = Save.parseRaw(JSON.stringify(v3)); ok(r.state && r.migrated && r.state.saveVersion === 4 && r.state.genomeVersion === 2 && r.state.strays.n === 0
+        && r.state.puzzles.library1.stars === 3 && r.state.cats[k.id].name === 'Тестер', 'миграция v3 → v4 (этап 4 → этап 5): коты и звёзды тестеров на месте'); }
+    { let bad = 0; for (const gid of GENE_IDS) for (const pid of Genetics.phenoIds(gid)){ try { const svg = drawCat(Codex.samplePheno({ [gid]: pid }), 5, { uid: 't5' });
+        if (!svg.includes('</svg>') || /NaN|undefined/.test(svg)) bad++; } catch { bad++; } }
+      for (const t of ['common', 'uncommon', 'rare', 'legendary']) if (/NaN|undefined/.test(drawCat(Codex.samplePheno({ tail:'twin', ears:'fold', pattern:'moon', mouth:'fang', color:'mint' }), 9, { rarity: t, uid: 't5' + t }))) bad++;
+      ok(!bad, 'все варианты генов и все уровни редкости рисуются без ошибок'); }
+    { const ph = Codex.samplePheno({ eyes:'third', pattern:'moon', tail:'twin' }), a = rarityOf(ph), b = rarityOf({ ...ph });
+      ok(a.tier === 'legendary' && JSON.stringify(a) === JSON.stringify(b) && a.why.some(w => w.includes('Звездочёт')), `редкость по таблицам: третий глаз + луна + два хвоста = ${a.name} (${a.score} очков)`);
+      ok(rarityOf(Codex.samplePheno({})).tier === 'common', 'обычный кот — обычный'); }
+    { const B = Codex.geneBook(), rows = B.flatMap(x => x.rows); ok(rows.length > 40 && rows.every(r => r.name && r.desc && r.dom), `Книга генов: ${rows.length} вариантов, у всех подпись и доминантность`);
+      ok(Codex.domText('ears', 'fold').includes('рецессив') && Codex.domText('pattern', 'moon').includes('доминант') && Codex.domText('color', 'tortie').includes('сочетание'), 'доминантность в книге генов считается по таблице'); }
+    { const keep = S; S = newState(); S.flags.tutorial = TUTORIAL.done; const got = [];
+      for (let k = 0; k < CONFIG.strays.rareEvery * 3; k++){ S.strays.at = 0; Strays.refresh(); got.push(S.strays.list.some(c => Strays.isRare(c))); }
+      ok(got.filter(Boolean).length >= 3 && got[CONFIG.strays.rareEvery - 1] && got[CONFIG.strays.rareEvery * 2 - 1], 'редкий гость приходит в каждой ' + CONFIG.strays.rareEvery + '-й компании');
+      ok(new Set(RARE_GUESTS.map(x => x.join(':'))).size === GENE_IDS.reduce((n, g) => n + Object.values(GENES[g].alleles).filter(a => a.mutant).length, 0), 'редкие гости по кругу приносят все мутации');
+      S = keep; }
     const fails = out.filter(x => x.startsWith('FAIL')).length;
     out.unshift(`Итого: ${out.length} проверок, ошибок: ${fails}`);
     return out;
