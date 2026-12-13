@@ -123,6 +123,30 @@ textarea{width:100%;min-height:90px;border:3px solid var(--outline);border-radiu
 .celebrate .t{font-size:26px;font-weight:900;color:var(--violet)}
 @keyframes pop{0%{transform:scale(.3);opacity:0}100%{transform:scale(1);opacity:1}}
 .pop{animation:pop .5s cubic-bezier(.34,1.56,.64,1) both}
+/* этап 3: отклик и переходы */
+#fx .pt.num{font-weight:900;font-size:20px;-webkit-text-stroke:1px var(--outline);white-space:nowrap}
+.screen.on{animation:scrIn .26s cubic-bezier(.34,1.4,.64,1)}
+@keyframes scrIn{0%{opacity:0;transform:translateY(10px)}100%{opacity:1;transform:none}}
+.sheet-bg{animation:fadeIn .2s ease-out} .sheet{animation:sheetUp .32s cubic-bezier(.34,1.3,.64,1)}
+@keyframes fadeIn{0%{opacity:0}100%{opacity:1}}
+@keyframes sheetUp{0%{transform:translateY(60%)}100%{transform:none}}
+.top .right{display:flex;align-items:center;gap:8px}
+.gear{width:40px;height:40px;display:flex;align-items:center;justify-content:center;background:var(--card);border:3px solid var(--outline);border-radius:999px}
+.gear svg{width:22px;height:22px}
+.coins.bump{animation:bump .4s cubic-bezier(.34,1.56,.64,1)}
+@keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.18)}100%{transform:scale(1)}}
+.setrow{display:flex;align-items:center;gap:10px;margin:12px 4px;font-size:15px}
+.setrow span{flex:0 0 90px}
+.setrow input[type=range]{flex:1;accent-color:var(--violet);height:28px}
+.setrow input[type=checkbox]{width:24px;height:24px;accent-color:var(--violet)}
+.pnode.hl{animation:glow 1.1s ease-in-out infinite alternate}
+@keyframes glow{0%{box-shadow:0 0 0 3px var(--pink)}100%{box-shadow:0 0 0 7px var(--pink)}}
+.order.glow{animation:glowO 1.2s ease-in-out infinite alternate}
+@keyframes glowO{0%{box-shadow:0 0 0 3px var(--yellow),0 3px 0 var(--outline)}100%{box-shadow:0 0 0 7px var(--yellow),0 3px 0 var(--outline)}}
+.big .cat, .pz .hdr .cat{cursor:pointer}
+.stars span{display:inline-block}
+.celebrate .cel{width:160px;margin:4px auto 0}
+.celebrate .cel svg{width:100%;height:auto;display:block}
 input.name{font:inherit;font-size:18px;border:3px solid var(--outline);border-radius:12px;padding:6px 10px;width:70%;background:var(--card);color:var(--ink)}
 </style>
 </head>
@@ -130,7 +154,8 @@ input.name{font:inherit;font-size:18px;border:3px solid var(--outline);border-ra
 <div id="app">
   <header class="top">
     <div class="logo" id="logo">Мур<b>град</b></div>
-    <div class="coins"><svg width="22" height="22" viewBox="0 0 22 22"><circle cx="11" cy="11" r="8.5" fill="#F5C04A" stroke="#2B1F35" stroke-width="3"/><path d="M8 9.5l1.5-2 1.5 2M11 9.5l1.5-2 1.5 2" stroke="#2B1F35" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="coins">0</span></div>
+    <div class="right"><div class="coins"><svg width="22" height="22" viewBox="0 0 22 22"><circle cx="11" cy="11" r="8.5" fill="#F5C04A" stroke="#2B1F35" stroke-width="3"/><path d="M8 9.5l1.5-2 1.5 2M11 9.5l1.5-2 1.5 2" stroke="#2B1F35" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="coins">0</span></div>
+    <button class="gear" id="gear" aria-label="Звук и настройки"><svg viewBox="0 0 24 24"><path d="M4 9 H8 L13 5 V19 L8 15 H4 Z" fill="#F5C04A" stroke="#2B1F35" stroke-width="2.4" stroke-linejoin="round"/><path d="M16.5 9 Q19 12 16.5 15 M18.5 6.5 Q23 12 18.5 17.5" fill="none" stroke="#2B1F35" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>
   </header>
   <main>
     <section class="screen" id="scr-home"></section>
@@ -846,9 +871,10 @@ function drawCat(ph, seed, opts = {}){
   };
   const tw = longFur ? 22 : 13;
   const tp = TAILS[ph.tail] || TAILS.long;
-  out.push(`<path d="${tp}" fill="none" stroke="${O}" stroke-width="${tw + sw * 2}" stroke-linecap="round" stroke-linejoin="round"/>`);
+  out.push(`<g class="tail"><path d="${tp}" fill="none" stroke="${O}" stroke-width="${tw + sw * 2}" stroke-linecap="round" stroke-linejoin="round"/>`);
   out.push(`<path d="${tp}" fill="none" stroke="${col.base}" stroke-width="${tw}" stroke-linecap="round" stroke-linejoin="round"/>`);
   if (ph.pattern === 'tabby' || ph.color === 'tortie') out.push(`<path d="${tp}" fill="none" stroke="${col.shade}" stroke-width="${tw}" stroke-dasharray="5 9" stroke-dashoffset="${(R() * 10).toFixed(1)}"/>`);
+  out.push(`</g>`);
 
   // тело
   out.push(`<path d="${BODY}" ${st(col.base)}/>`);
@@ -874,8 +900,8 @@ function drawCat(ph, seed, opts = {}){
   for (const m of [0, 1]){
     let tf = m ? 'matrix(-1 0 0 1 200 0)' : '';
     if (m && expr === 'flop') tf += ' rotate(-42 78 60)';
-    out.push(`<g transform="${tf}"><path d="${EARS[0]}" ${st(col.base)}/><path d="${EARS[1]}" fill="${THEME.pink}"/>` +
-      (ph.ears === 'tufted' ? `<path d="M64 27 L58 10 M64 27 L66 9 M64 27 L72 13" stroke="${O}" stroke-width="3.2" stroke-linecap="round"/>` : '') + `</g>`);
+    out.push(`<g transform="${tf}"><g${m ? ' class="ear-r"' : ''}><path d="${EARS[0]}" ${st(col.base)}/><path d="${EARS[1]}" fill="${THEME.pink}"/>` +
+      (ph.ears === 'tufted' ? `<path d="M64 27 L58 10 M64 27 L66 9 M64 27 L72 13" stroke="${O}" stroke-width="3.2" stroke-linecap="round"/>` : '') + `</g></g>`);
   }
 
   // голова
@@ -1131,10 +1157,13 @@ const UI = {
   init(){
     const nav = $('#nav');
     [['home', 'Дом'], ['breed', 'Разведение'], ['town', 'Город'], ['codex', 'Котопедия']].forEach(([id, label]) => {
-      const b = el('button', { 'data-scr': id, onclick: () => { Sound.play('blip'); this.show(id); } });
+      const b = el('button', { 'data-scr': id, onclick: () => this.show(id) });
       b.innerHTML = `<svg viewBox="0 0 32 32"><path d="${NAV_ICONS[id]}" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
       b.append(el('span', { text: label })); nav.append(b);
     });
+    $('#gear').addEventListener('click', () => this.openSettings());
+    // Короткий «блип» на любую кнопку, если обработчик сам не сыграл звук.
+    document.addEventListener('click', e => { if (e.target.closest && e.target.closest('button') && performance.now() - Sound.lastAt > 60) Sound.play('tap'); });
     let taps = 0, tt = 0;
     $('#logo').addEventListener('click', () => { clearTimeout(tt); if (++taps >= 5){ taps = 0; this.show('debug'); } tt = setTimeout(() => taps = 0, 1500); });
   },
@@ -1147,7 +1176,43 @@ const UI = {
     window.scrollTo(0, 0);
   },
   refresh(){ if (this.current !== 'debug') this.show(this.current); },
-  updateCoins(){ $('#coins').textContent = String(S.coins); },
+  /** Монеты: бегущий счётчик, «+N» над кошельком и лёгкий подскок. */
+  updateCoins(){
+    const node = $('#coins'), from = Number(node.textContent) || 0, to = S.coins;
+    if (!this._coinsInit || from === to){ this._coinsInit = true; node.textContent = String(to); return; }
+    const box = $('.coins'), [x, y] = Juice.center(box), d = to - from;
+    FX.floatText(x, y + 26, (d > 0 ? '+' : '−') + Math.abs(d), d > 0 ? 'var(--yellow)' : 'var(--pink)');
+    if (d > 0) Sound.play('coin');
+    box.classList.remove('bump'); void box.offsetWidth; box.classList.add('bump');
+    Juice.count(node, from, to, Math.min(900, 300 + Math.abs(d) * 15));
+  },
+  /** Настройки звука: выключатель, отдельные громкости музыки и звуков. */
+  openSettings(){
+    const st = S.settings, upd = () => { Sound.unlock(); Sound.apply(); Save.schedule(); };
+    const on = el('input', { type: 'checkbox' }); on.checked = !st.muted;
+    on.addEventListener('change', () => { st.muted = !on.checked; upd(); if (on.checked) Sound.play('chime'); });
+    const range = (key, test) => { const r = el('input', { type: 'range', min: '0', max: '1', step: '0.05' }); r.value = String(st[key]);
+      r.addEventListener('input', () => { st[key] = Math.min(1, Math.max(0, Number(r.value) || 0)); upd(); });
+      r.addEventListener('change', test); return r; };
+    const sh = this.sheet(el('div', { class: 'title', text: 'Звук' }),
+      el('label', { class: 'setrow' }, el('span', { text: 'Звук' }), on, el('em', { class: 'muted', text: 'включён' })),
+      el('div', { class: 'setrow' }, el('span', { text: 'Музыка' }), range('music', () => {})),
+      el('div', { class: 'setrow' }, el('span', { text: 'Звуки' }), range('sfx', () => Sound.meow())),
+      el('p', { class: 'muted', text: 'На iPhone звук не слышен, если включён беззвучный режим (переключатель сбоку).' }),
+      el('div', { class: 'row' }, el('button', { class: 'btn alt', text: 'Мяу!', onclick: () => Sound.meow() }),
+        el('button', { class: 'btn', text: 'Готово', onclick: () => sh.close() })));
+  },
+  /** Реакция кота на касание: прыгает и мяукает, мурлычет с сердечками или упрямо отворачивается. */
+  petCat(cat, box){
+    const svg = box.querySelector('svg'); if (!svg || box._busy) return; box._busy = true;
+    const [x, y] = Juice.center(box), r = Math.random(), done = () => { box._busy = false; };
+    Sound.lastAt = performance.now();
+    if (r < .42){ Sound.catMeow(cat); Juice.hop(svg, 22).then(done); setTimeout(() => FX.dust(x, y + box.offsetHeight * .42, 5), 470); }
+    else if (r < .85){ Sound.purr(1.8, .9); FX.hearts(x, y - box.offsetHeight * .2, 5); Juice.squash(svg, .12, 900).then(done); }
+    else { svg.style.transformOrigin = '50% 100%'; Sound.play('soft');
+      Juice.tween(900, (_, k) => { svg.style.transform = `scale(${k < .15 ? 1 - k / .15 * 2 : k > .85 ? -1 + (k - .85) / .15 * 2 : -1},1)`; }, Ease.linear)
+        .then(() => { svg.style.transform = ''; done(); }); this.toast(`${cat.name} делает вид, что не заметил.`); }
+  },
   placeholder(id, title, text, stage){
     const s = $('#scr-' + id); s.replaceChildren(el('h2', { text: title }), el('div', { class: 'placeholder' }, el('div', { text }), el('div', { text: TEXTS.stageSoon(stage), style: 'margin-top:8px' })));
   },
@@ -1161,7 +1226,7 @@ const UI = {
     if (!text) return null;
     const b = el('div', { class: 'coach' }); b.innerHTML = OWL_SVG; b.append(el('div', { text: Tutorial.fill(text) })); return b;
   },
-  sheet(...kids){ const bg = el('div', { class: 'sheet-bg' }), sh = el('div', { class: 'sheet' }, ...kids);
+  sheet(...kids){ Sound.play('whoosh'); const bg = el('div', { class: 'sheet-bg' }), sh = el('div', { class: 'sheet' }, ...kids);
     bg.addEventListener('click', e => { if (e.target === bg) bg.remove(); }); bg.append(sh); document.body.append(bg);
     return { bg, sh, close: () => bg.remove() }; },
   closeSheets(){ document.querySelectorAll('.sheet-bg').forEach(x => x.remove()); },
@@ -1213,7 +1278,7 @@ const UI = {
   },
 
   // ---------- Кот: карточка, ячейки аллелей, блокнот, ветеринар ----------
-  openCat(id){
+  openCat(id, opts = {}){
     const cat = Cats.get(id); if (!cat) return; this.closeSheets();
     const v = playerView(cat), ch = CHARACTERS.find(c => c.id === v.char), breed = Genetics.breedOf(v.pheno);
     const table = el('table', { class: 'genes' });
@@ -1227,15 +1292,17 @@ const UI = {
         if (editable) sp.addEventListener('click', () => this.notebookPicker(cat, gid));
         cell.append(sp); });
       const vet = Know.fullyKnown(cat, gid) ? el('td') : el('td', {}, el('button', { class: 'btn small alt', text: 'Вет', title: `Ветеринар: ${CONFIG.vetPrice} монет`, onclick: () => {
-        const r = Know.vet(cat, gid); if (r.error) return this.toast(r.error); Sound.play('chime'); if (!r.hypo) this.toast('Ветеринар посмотрел: всё записано'); this.openCat(id); this.refresh(); } }));
+        const r = Know.vet(cat, gid); if (r.error){ Sound.play('soft'); return this.toast(r.error); } Sound.play('chime'); if (!r.hypo) this.toast('Ветеринар посмотрел: всё записано');
+        const [x, y] = Juice.center(cell); this.openCat(id, { quiet: true }); this.refresh(); FX.sparkle(x, y, 8, 30); } }));
       table.append(el('tr', {}, el('td', { class: 'gn' }, el('div', { text: G.name }), el('div', { style: 'color:var(--ink)', text: phenoLabel(gid, gv.pheno) })), cell, vet));
     }
     const chips = el('div', { class: 'chips' });
     v.actions.forEach(a => chips.append(el('span', { class: 'chip', text: ACTIONS[a] ? ACTIONS[a].name : a })));
     if (!v.actions.length) chips.append(el('span', { class: 'chip', text: 'Пока ничего не умеет — зато очень старается' }));
     const carried = Pedigree.carried(cat);
-    const nameBox = el('div', { class: 'title', text: v.name });
-    const sh = this.sheet(this.catArt(cat, 'big'), nameBox,
+    const nameBox = el('div', { class: 'title', text: v.name }), art = this.catArt(cat, 'big');
+    art.addEventListener('click', () => this.petCat(cat, art));
+    const sh = this.sheet(art, nameBox,
       el('div', { class: 'sub', text: `${ch ? ch.name : ''} · ${QUIRKS[v.quirk] || ''}${v.owner ? ' · кот от ' + v.owner : ''}` }),
       el('div', { style: 'text-align:center;margin-bottom:8px' }, el('span', { class: 'rar ' + v.rarity.tier, text: v.rarity.name }),
         breed ? el('span', { class: 'badge', style: 'margin-left:6px', text: breed.name }) : null,
@@ -1248,15 +1315,18 @@ const UI = {
         el('button', { class: 'btn alt', text: 'Родословная', onclick: () => this.openPedigree(cat) }),
         el('button', { class: 'btn alt', text: 'Имя', onclick: () => {
           const inp = el('input', { class: 'name', maxlength: String(CONFIG.limits.name), value: cat.name });
-          nameBox.replaceChildren(inp, el('button', { class: 'btn small', text: 'OK', onclick: () => { const n = sanitizeText(inp.value, CONFIG.limits.name); if (n){ cat.name = n; Save.schedule(); } this.openCat(id); this.refresh(); } })); inp.focus(); } }),
-        el('button', { class: 'btn', text: 'Закрыть', onclick: () => sh.close() })));
+          nameBox.replaceChildren(inp, el('button', { class: 'btn small', text: 'OK', onclick: () => { const n = sanitizeText(inp.value, CONFIG.limits.name); if (n){ cat.name = n; Save.schedule(); } this.openCat(id, { quiet: true }); this.refresh(); } })); inp.focus(); } }),
+        el('button', { class: 'btn', text: 'Закрыть', onclick: () => sh.close() })),
+      el('p', { class: 'muted', style: 'text-align:center', text: 'Погладь кота — нажми на него.' }));
+    if (!opts.quiet){ Juice.appear(art.firstElementChild, 60, 600); if (Math.random() < .5) setTimeout(() => Sound.purr(1.4, .6), 250); }
+    return sh;
   },
   notebookPicker(cat, gid){
     const G = GENES[gid], cur = Cats.hypo(cat, gid), note = el('textarea', { placeholder: 'Заметка (по желанию): почему так думаешь?', maxlength: String(CONFIG.limits.note) });
     note.value = cur && cur.note || ''; note.style.minHeight = '54px';
     const list = el('div');
     for (const a of Notebook.choices(cat, gid)){
-      const pick = sure => { Notebook.set(cat, gid, a, sure, note.value); Sound.play('blip'); this.openCat(cat.id); if (this.current === 'breed') this.renderBreed(); };
+      const pick = sure => { Notebook.set(cat, gid, a, sure, note.value); Sound.play('blip'); this.openCat(cat.id, { quiet: true }); if (this.current === 'breed') this.renderBreed(); };
       list.append(el('div', { style: 'display:flex;align-items:center;gap:6px;margin:6px 0' },
         el('span', { style: 'flex:1', text: G.alleles[a].name + (cur && cur.a === a ? ' (сейчас)' : '') }),
         el('button', { class: 'btn small alt', text: 'возможно', onclick: () => pick(false) }), el('button', { class: 'btn small', text: 'уверен', onclick: () => pick(true) })));
@@ -1264,8 +1334,8 @@ const UI = {
     this.closeSheets();
     const sh = this.sheet(el('div', { class: 'title', text: `${G.name}: догадка` }), el('div', { class: 'sub', text: `Что, по-твоему, прячет ${cat.name} во второй ячейке?` }),
       list, note, el('div', { class: 'row' },
-        cur ? el('button', { class: 'btn alt', text: 'Стереть догадку', onclick: () => { Notebook.clear(cat, gid); this.openCat(cat.id); } }) : null,
-        el('button', { class: 'btn alt', text: 'Назад', onclick: () => this.openCat(cat.id) })));
+        cur ? el('button', { class: 'btn alt', text: 'Стереть догадку', onclick: () => { Notebook.clear(cat, gid); this.openCat(cat.id, { quiet: true }); } }) : null,
+        el('button', { class: 'btn alt', text: 'Назад', onclick: () => this.openCat(cat.id, { quiet: true }) })));
   },
   openNotebook(){
     const rows = el('div');
@@ -1349,15 +1419,22 @@ const UI = {
     const { kittens, firsts } = r, reveals = r.reveals.filter(x => x.allele !== 'none');
     const muts = firsts.filter(f => f.gid && Genetics.isVisibleMutation(f.gid, f.pid)), breeds = firsts.filter(f => f.breed);
     if (reveals.length){ const g = reveals[0];
-      await FX.celebrate('Семейная тайна!', `${g.kitten.name} — ${Genetics.phenoInfo(g.gid, g.allele).name.toLowerCase()}! Значит, ${r.parents.map(p => p.name).join(' и ')} — тайные носители.`, true); }
-    for (const m of muts) await FX.celebrate('Мутация!', `${m.cat.name}: ${Genetics.phenoInfo(m.gid, m.pid).name}. ${Genetics.phenoInfo(m.gid, m.pid).desc}`, true);
-    for (const b of breeds) await FX.celebrate('Новая порода!', `${b.cat.name} — ${b.breed.name}. ${b.breed.desc}`, true);
+      await FX.celebrate('Семейная тайна!', `${g.kitten.name} — ${Genetics.phenoInfo(g.gid, g.allele).name.toLowerCase()}! Значит, ${r.parents.map(p => p.name).join(' и ')} — тайные носители.`, 'big', this.catArt(g.kitten, 'cel')); }
+    for (const m of muts) await FX.celebrate('Мутация!', `${m.cat.name}: ${Genetics.phenoInfo(m.gid, m.pid).name}. ${Genetics.phenoInfo(m.gid, m.pid).desc}`, 'big', this.catArt(m.cat, 'cel'));
+    for (const b of breeds) await FX.celebrate('Новая порода!', `${b.cat.name} — ${b.breed.name}. ${b.breed.desc}`, 'big', this.catArt(b.cat, 'cel'));
     this.birthSheet(r); this.renderBreed();
   },
   birthSheet(r){
     const grid = el('div', { class: 'grid' });
-    r.kittens.forEach((k, i) => { const c = el('button', { class: 'card pop', style: `animation-delay:${i * .18}s`, onclick: () => this.openCat(k.id) }, this.catArt(k), el('div', { class: 'nm', text: k.name }), el('div', { class: 'rar ' + playerView(k).rarity.tier, text: playerView(k).rarity.name }));
-      setTimeout(() => Sound.play('pop'), i * 180); grid.append(c); });
+    const rareCards = [];
+    r.kittens.forEach((k, i) => { const art = this.catArt(k), tier = playerView(k).rarity.tier;
+      const c = el('button', { class: 'card pop', style: `animation-delay:${i * .18}s`, onclick: () => this.openCat(k.id) }, art, el('div', { class: 'nm', text: k.name }), el('div', { class: 'rar ' + tier, text: playerView(k).rarity.name }));
+      Juice.appear(art.firstElementChild, 120 + i * 180, 650); // котёнок «выпрыгивает» с растяжением
+      setTimeout(() => { Sound.play('pop'); if (i % 2 === 0) Sound.meow({ pitch: 1.35, len: .4, vol: .7 }); }, 150 + i * 180);
+      if (tier === 'rare' || tier === 'legendary') rareCards.push([c, i]);
+      grid.append(c); });
+    // Особый звук и искры для редких котят (полная особая анимация — этап 5)
+    rareCards.forEach(([c, i], n) => setTimeout(() => { if (!c.isConnected) return; const [x, y] = Juice.center(c); Sound.play('rare'); FX.sparkle(x, y, 12, 60); FX.burst(x, y, 10); }, 300 + r.kittens.length * 180 + n * 700));
     const rev = []; const seen = new Set();
     for (const x of r.reveals.filter(x => x.allele !== 'none')){ const key = x.gid + x.allele; if (seen.has(key)) continue; seen.add(key);
       const who = r.reveals.filter(y => y.gid === x.gid && y.allele === x.allele).map(y => y.cat.name).join(' и ');
@@ -1398,7 +1475,7 @@ const UI = {
       svg.push(`<rect x="${o.x * T + 4}" y="${o.y * T + 4}" width="${T - 8}" height="${T - 8}" rx="8" fill="none" stroke="${hm ? '#E86A86' : '#3FA885'}" stroke-width="${hm ? 4 : 3}" stroke-dasharray="${hm ? '' : '5 4'}"/>`); }
     const v = playerView(P.cat), catSvg = drawCat(v.pheno, v.seed, { char: v.char, rarity: v.rarity.tier, uid: 'pz' })
       .replace('<svg ', `<svg x="${st.x * T - 4}" y="${st.y * T - 8}" width="${T + 8}" height="${T + 8}" `);
-    svg.push(catSvg, '</svg>');
+    svg.push('<g class="pzcat">', catSvg, '</g></svg>');
     const board = el('div', { class: 'board' }); board.innerHTML = svg.join('');
     board.firstChild.addEventListener('click', e => {
       const r = board.firstChild.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) / r.width * st.P.w), y = Math.floor((e.clientY - r.top) / r.height * st.P.h);
@@ -1420,16 +1497,28 @@ const UI = {
       chips, board, st.away ? el('div', { class: 'muted', text: 'Сторож ушёл пить чай.' }) : null, btns, hintText].filter(Boolean));
   },
   puzzleDo(o){
-    const P = this.pz, ev = Puzzle.apply(P.st, o); P.hintMove = null;
-    Sound.play(ev === 'woke' ? 'woke' : ev === 'meow' ? 'meow' : 'blip');
+    const P = this.pz, fx = P.st.x, fy = P.st.y, ev = Puzzle.apply(P.st, o); P.hintMove = null;
+    if (ev === 'meow') Sound.catMeow(P.cat, 1.2); else Sound.play(ev === 'woke' ? 'woke' : o.t === 'jump' ? 'pop' : ev === 'knock' ? 'soft' : 'step');
+    const moved = ev !== 'woke' && (fx !== P.st.x || fy !== P.st.y), hopH = o.t === 'jump' ? 30 : 10;
+    // Кот прыгает в новую клетку по дуге; после «сторож отнёс ко входу» — мягко появляется.
+    const animCat = () => { const g = P.inner.querySelector('.pzcat'); if (!g) return;
+      if (ev === 'woke'){ g.setAttribute('opacity', '0'); return Juice.tween(500, e => g.setAttribute('opacity', e.toFixed(2))); }
+      if (!moved) return Juice.tween(380, (_, k) => g.setAttribute('transform', `translate(0 ${(-8 * Math.sin(Math.PI * k)).toFixed(1)})`), Ease.linear);
+      const dx = (fx - P.st.x) * 40, dy = (fy - P.st.y) * 40; g.setAttribute('transform', `translate(${dx} ${dy})`);
+      Juice.tween(o.t === 'jump' ? 420 : 240, (e, k) => g.setAttribute('transform', `translate(${(dx * (1 - e)).toFixed(1)} ${(dy * (1 - e) - hopH * Math.sin(Math.PI * k)).toFixed(1)})`), Ease.inOut); };
     if (ev === 'woke') this.toast('Сторож проснулся, вздохнул и отнёс кота ко входу. И снова уснул.');
     if (ev === 'meow' || ev === 'knock') this.toast(ev === 'meow' ? 'МЯУ! Сторож проснулся и ушёл пить чай.' : 'Бум! Книга упала, сторож пошёл разбираться — и заодно пить чай.');
     if (ev === 'smother') this.toast('Пф-ф. Свеча погасла от смущения.');
     if (ev === 'search') this.toast('Тут потайной ход!');
-    if (ev !== 'win') return this.renderPuzzle();
-    const stars = Puzzle.stars(P.L, P.st.moves), res = Orders.finishPuzzle(P.levelId, P.cat.id, stars);
-    this.renderPuzzle(); Sound.play('fanfare'); FX.burst(innerWidth / 2, innerHeight / 3, 26);
+    if (ev !== 'win'){ this.renderPuzzle(); animCat(); return; }
+    const stars = Puzzle.stars(P.L, P.st.moves);
+    this.renderPuzzle(); animCat(); Sound.play('fanfare'); FX.burst(innerWidth / 2, innerHeight / 3, 26);
+    const res = Orders.finishPuzzle(P.levelId, P.cat.id, stars);
+    if (res.coins){ const b = P.inner.querySelector('.board'); if (b){ const [x, y] = Juice.center(b); FX.coinsTo(x, y, Math.min(10, 3 + Math.round(res.coins / 10))); } }
     const st = el('div', { class: 'stars' }); for (let i = 1; i <= 3; i++) st.append(el('span', { class: i <= stars ? '' : 'off', text: '★' }));
+    // Звёзды выскакивают по одной, каждая со звоном и искрами
+    [...st.children].forEach((sp, i) => { sp.style.transform = 'scale(0)';
+      setTimeout(() => { Juice.appear(sp, 0, 500); if (i < stars){ Sound.play('star'); const [x, y] = Juice.center(sp); FX.sparkle(x, y, 6, 24); } }, 700 + i * 320); });
     const msg = [`Ходов: ${P.st.moves}.`, res.coins ? `+${res.coins} монет.` : '', res.moved ? `${P.cat.name} теперь работает в библиотеке и живёт в городе.` : '',
       stars < 3 ? 'Есть путь короче — может, другой кот или подсказка помогут?' : 'Изящно!'].filter(Boolean).join(' ');
     const tutDone = S.flags.tutorial === TUTORIAL.done && !S.flags.tutShown;
@@ -1467,80 +1556,353 @@ const UI = {
 };
 
 /* =====================================================================
-   11. АНИМАЦИИ И ВИЗУАЛЬНЫЕ ЭФФЕКТЫ (этап 3 расширит: частицы, сжатие/растяжение, счётчики)
-   Один цикл requestAnimationFrame. Анимируем transform/opacity корневой группы кота.
+   11. АНИМАЦИИ И ВИЗУАЛЬНЫЕ ЭФФЕКТЫ — единый набор утилит «сока»
+   Один цикл requestAnimationFrame (Anim.tick). Анимируем только transform/opacity, без SVG-фильтров.
+   Ease — кривые; Juice — твин, сжатие/растяжение, прыжок, появление, бегущий счётчик;
+   Anim — «жизнь в покое» (дыхание, моргание, хвост, уши); FX — пул частиц и праздники.
+   Сила отклика = важность события: клик — короткий блип, рецессив и редкий кот — фанфары. Тряски экрана нет.
    ===================================================================== */
 const Ease = {
   outBack: t => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); },
   outCubic: t => 1 - Math.pow(1 - t, 3),
   inOut: t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2,
+  outElastic: t => t <= 0 || t >= 1 ? t : Math.pow(2, -10 * t) * Math.sin((t * 10 - .75) * 2.0944) + 1,
+  linear: t => t,
+  /** Затухающая «пружинка» вокруг нуля: 0 → ±1 → 0. Для сжатия/растяжения. */
+  jelly: t => Math.exp(-5 * t) * Math.sin(t * 17),
 };
 const Anim = {
   items: [], tasks: new Set(),
-  register(box){ const g = box.querySelector('.breath'), b = box.querySelector('.blink');
-    if (g) this.items.push({ box, g, b, ph: Math.random() * 6.28, nextBlink: performance.now() + 1000 + Math.random() * 4000, blinkEnd: 0 }); },
+  /** Подключить «жизнь в покое» к блоку с котом (svgBox делает это сам). */
+  register(box){
+    const g = box.querySelector('.breath'); if (!g) return;
+    const now = performance.now();
+    this.items.push({ box, g, b: box.querySelector('.blink'), tail: box.querySelector('.tail'), ear: box.querySelector('.ear-r'),
+      ph: Math.random() * 6.28, nextBlink: now + 1000 + Math.random() * 4000, blinkEnd: 0,
+      nextEar: now + 2000 + Math.random() * 6000, earT: -1, vis: true, visAt: 0 });
+  },
   add(fn){ this.tasks.add(fn); },
   tick(t){
     this.items = this.items.filter(it => it.box.isConnected);
     for (const it of this.items){
+      if (t > it.visAt){ it.vis = it.box.getClientRects().length > 0; it.visAt = t + 500; } // скрытые экраны не анимируем
+      if (!it.vis) continue;
       const s = 1 + 0.02 * Math.sin(t / 700 + it.ph);
       it.g.setAttribute('transform', `translate(100 190) scale(${(2 - s).toFixed(4)} ${s.toFixed(4)}) translate(-100 -190)`);
+      if (it.tail){ const a = 4 * Math.sin(t / 900 + it.ph) + 1.5 * Math.sin(t / 340 + it.ph * 2);
+        it.tail.setAttribute('transform', `rotate(${a.toFixed(2)} 132 178)`); }
+      if (it.ear){
+        if (t > it.nextEar){ it.earT = t; it.nextEar = t + 3000 + Math.random() * 7000; }
+        if (it.earT >= 0){ const k = (t - it.earT) / 280;
+          if (k >= 1){ it.ear.removeAttribute('transform'); it.earT = -1; }
+          else it.ear.setAttribute('transform', `rotate(${(-13 * Math.sin(Math.PI * k)).toFixed(2)} 80 62)`); }
+      }
       if (it.b){ if (t > it.nextBlink){ it.b.style.display = ''; it.blinkEnd = t + 130; it.nextBlink = t + 2500 + Math.random() * 5000; }
         else if (it.blinkEnd && t > it.blinkEnd){ it.b.style.display = 'none'; it.blinkEnd = 0; } }
     }
-    for (const f of this.tasks) if (f(t) === false) this.tasks.delete(f);
+    for (const f of this.tasks){ let r; try { r = f(t); } catch (e) { console.error(e); r = false; } if (r === false) this.tasks.delete(f); }
     requestAnimationFrame(tt => this.tick(tt));
   },
 };
 
-/* Частицы и праздники (этап 3 расширит). Частицы — DOM-элементы, анимируются в общем цикле Anim. */
-const FX = {
-  layer(){ let l = $('#fx'); if (!l){ l = el('div', { id: 'fx' }); document.body.append(l); } return l; },
-  burst(x, y, n = 18){
-    const L = this.layer(), cols = ['#E86A86', '#F5C04A'];
-    for (let i = 0; i < n; i++){
-      const p = el('div', { class: 'pt' }), heart = i % 2 === 0, c = cols[i % 2];
-      p.innerHTML = heart ? `<svg width="18" height="18" viewBox="0 0 20 20"><path d="M10 17 C3 12 2 7 5 5 C7 4 9 5 10 7 C11 5 13 4 15 5 C18 7 17 12 10 17Z" fill="${c}" stroke="#2B1F35" stroke-width="1.5"/></svg>`
-        : `<svg width="14" height="14" viewBox="0 0 20 20"><path d="M10 1 Q10 10 19 10 Q10 10 10 19 Q10 10 1 10 Q10 10 10 1Z" fill="${c}" stroke="#2B1F35" stroke-width="1.2"/></svg>`;
-      L.append(p);
-      const a = Math.random() * Math.PI * 2, sp = 3 + Math.random() * 5, st = performance.now();
-      let px = x, py = y, vx = Math.cos(a) * sp, vy = Math.sin(a) * sp - 3;
-      Anim.add(t => { const k = (t - st) / 1100; if (k >= 1){ p.remove(); return false; }
-        vy += .18; px += vx; py += vy; vx *= .98; p.style.transform = `translate(${px}px,${py}px) scale(${1 - k * .4})`; p.style.opacity = String(1 - k * k); });
-    }
+const Juice = {
+  /** Твин: fn(e, k) каждый кадр, e — после кривой, k — линейное время 0…1. Возвращает промис. */
+  tween(ms, fn, ease = Ease.outCubic, delay = 0){
+    return new Promise(res => { let st = null;
+      Anim.add(t => { if (st == null) st = t + delay; if (t < st) return;
+        const k = Math.min(1, (t - st) / ms); fn(ease(k), k); if (k >= 1){ res(); return false; } }); });
   },
-  /** Праздничное окно: заголовок, текст, частицы, звук. Закрывается касанием. */
-  celebrate(title, text, big){
+  /** Сжатие-растяжение «желе» от нижнего края (тап по коту, приземление). */
+  squash(node, power = .18, ms = 600){
+    if (!node) return Promise.resolve(); node.style.transformOrigin = '50% 100%';
+    return this.tween(ms, (j) => { const v = power * j; node.style.transform = `scale(${(1 + v).toFixed(3)},${(1 - v).toFixed(3)})`; }, Ease.jelly)
+      .then(() => { node.style.transform = ''; });
+  },
+  /** Прыжок: присел → вытянулся в полёте → сплющился при приземлении. */
+  hop(node, h = 26, ms = 560){
+    if (!node) return Promise.resolve(); node.style.transformOrigin = '50% 100%';
+    return this.tween(ms, (_, k) => {
+      let y = 0, sx = 1;
+      if (k < .18) sx = 1 + .14 * Math.sin(Math.PI * k / .18);
+      else if (k < .82){ const q = (k - .18) / .64; y = -h * Math.sin(Math.PI * q); sx = 1 - .1 * Math.cos(Math.PI * q); }
+      else sx = 1 + .16 * Math.sin(Math.PI * (k - .82) / .18);
+      node.style.transform = `translateY(${y.toFixed(1)}px) scale(${sx.toFixed(3)},${(2 - sx).toFixed(3)})`;
+    }, Ease.linear).then(() => { node.style.transform = ''; });
+  },
+  /** Появление с упругим «чпок» и растяжением (котята, праздничные окна). */
+  appear(node, delay = 0, ms = 700){
+    if (!node) return Promise.resolve(); node.style.transformOrigin = '50% 100%'; node.style.transform = 'scale(0)';
+    return this.tween(ms, (_, k) => { const s = Ease.outBack(Math.min(1, k * 1.5)), j = .2 * Ease.jelly(k);
+      node.style.transform = `scale(${(s * (1 - j)).toFixed(3)},${(s * (1 + j)).toFixed(3)})`; }, Ease.linear, delay)
+      .then(() => { node.style.transform = ''; });
+  },
+  /** Бегущий счётчик чисел с тихим «тиком». */
+  count(node, from, to, ms = 700){
+    let last = from, tk = 0;
+    return this.tween(ms, (e, k) => { const v = Math.round(from + (to - from) * e);
+      if (v !== last){ last = v; node.textContent = String(v); if (to > from && k * ms - tk > 70){ tk = k * ms; Sound.play('tick'); } } })
+      .then(() => { node.textContent = String(to); });
+  },
+  /** Центр элемента в координатах окна. */
+  center(node){ const r = node.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; },
+};
+
+/* Частицы: пул переиспользуемых DOM-элементов, один общий шаг в цикле Anim.
+   Виды: heart, spark (розовый и жёлтый), dust (пыль), coin, num (всплывающее число). */
+const FX = {
+  pool: [], live: [], running: false,
+  SVG: {
+    heart: c => `<svg width="18" height="18" viewBox="0 0 20 20"><path d="M10 17 C3 12 2 7 5 5 C7 4 9 5 10 7 C11 5 13 4 15 5 C18 7 17 12 10 17Z" fill="${c}" stroke="#2B1F35" stroke-width="1.5"/></svg>`,
+    spark: c => `<svg width="14" height="14" viewBox="0 0 20 20"><path d="M10 1 Q10 10 19 10 Q10 10 10 19 Q10 10 1 10 Q10 10 10 1Z" fill="${c}" stroke="#2B1F35" stroke-width="1.2"/></svg>`,
+    dust: () => `<svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="#DCD3EC" stroke="#8C82A3" stroke-width="1.5"/></svg>`,
+    coin: () => `<svg width="18" height="18" viewBox="0 0 22 22"><circle cx="11" cy="11" r="8.5" fill="#F5C04A" stroke="#2B1F35" stroke-width="3"/></svg>`,
+  },
+  COLORS: ['#E86A86', '#F5C04A'],
+  layer(){ let l = $('#fx'); if (!l){ l = el('div', { id: 'fx' }); document.body.append(l); } return l; },
+  /** Одна частица. o: vx, vy (пикс/кадр), g — гравитация, life — мс, size — масштаб, color, text, spin. */
+  spawn(kind, x, y, o = {}){
+    if (this.live.length > 160) return;
+    const p = this.pool.pop() || el('div');
+    if (kind === 'num'){ p.className = 'pt num'; p.textContent = o.text; p.style.color = o.color || 'var(--ink)'; }
+    else { p.className = 'pt'; p.innerHTML = this.SVG[kind](o.color || this.COLORS[0]); p.style.color = ''; }
+    p.style.opacity = '0'; this.layer().append(p);
+    const now = performance.now();
+    this.live.push({ p, x, y, vx: o.vx || 0, vy: o.vy || 0, g: o.g == null ? .18 : o.g, drag: o.drag || .98, life: o.life || 1100,
+      t0: now + (o.delay || 0), last: now + (o.delay || 0), size: o.size || 1, spin: o.spin || 0, rot: 0, grow: !!o.grow });
+    if (!this.running){ this.running = true; Anim.add(t => this.step(t)); }
+  },
+  step(t){
+    for (let i = this.live.length - 1; i >= 0; i--){
+      const q = this.live[i]; if (t < q.t0) continue;
+      const k = (t - q.t0) / q.life, dt = Math.min(3, (t - q.last) / 16.7); q.last = t;
+      if (k >= 1){ q.p.remove(); this.live.splice(i, 1); if (this.pool.length < 80) this.pool.push(q.p); continue; }
+      q.vy += q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt; const d = Math.pow(q.drag, dt); q.vx *= d; q.vy *= d; q.rot += q.spin * dt;
+      const sc = q.size * (q.grow ? .6 + .6 * k : 1 - k * .4);
+      q.p.style.transform = `translate(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px) translate(-50%,-50%) rotate(${q.rot.toFixed(1)}deg) scale(${sc.toFixed(3)})`;
+      q.p.style.opacity = String(Math.min(1, k * 8, (1 - k) * 2.5).toFixed(3));
+    }
+    if (!this.live.length){ this.running = false; return false; }
+  },
+  /** Взрыв сердечек и искр (праздники). */
+  burst(x, y, n = 18){
+    for (let i = 0; i < n; i++){ const a = Math.random() * Math.PI * 2, sp = 3 + Math.random() * 5;
+      this.spawn(i % 2 ? 'spark' : 'heart', x, y, { vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 3, color: this.COLORS[i % 2], spin: (Math.random() - .5) * 8 }); }
+  },
+  /** Сердечки, плавно всплывающие вверх (погладили кота). */
+  hearts(x, y, n = 5){
+    for (let i = 0; i < n; i++) this.spawn('heart', x + (Math.random() - .5) * 40, y, { vx: (Math.random() - .5) * 1.2, vy: -1.6 - Math.random(), g: -.01, drag: .99, life: 1300, delay: i * 90, color: this.COLORS[0] });
+  },
+  /** Искорки вокруг точки (небольшие события, редкие котята). */
+  sparkle(x, y, n = 8, r = 40){
+    for (let i = 0; i < n; i++){ const a = i / n * Math.PI * 2;
+      this.spawn('spark', x + Math.cos(a) * r * .4, y + Math.sin(a) * r * .4, { vx: Math.cos(a) * 2.2, vy: Math.sin(a) * 2.2, g: 0, drag: .93, life: 800, color: this.COLORS[i % 2], spin: 6, size: 1.1 }); }
+  },
+  /** Облачко пыли (приземление, прыжок кота). */
+  dust(x, y, n = 6){
+    for (let i = 0; i < n; i++){ const s = i % 2 ? 1 : -1;
+      this.spawn('dust', x, y, { vx: s * (1 + Math.random() * 1.8), vy: -.6 - Math.random() * .8, g: .02, drag: .94, life: 600, size: .7 + Math.random() * .5, grow: true }); }
+  },
+  /** Всплывающее число («+15», «−10»). */
+  floatText(x, y, text, color){ this.spawn('num', x, y, { text, color, vy: -1.3, g: .012, drag: 1, life: 1200 }); },
+  /** Монетки, летящие из точки к счётчику монет. */
+  coinsTo(x, y, n = 6){
+    const tgt = $('.coins'); if (!tgt) return; const [tx, ty] = Juice.center(tgt);
+    for (let i = 0; i < n; i++){ const life = 650 + i * 60, dx = tx - x, dy = ty - y, fr = life / 16.7;
+      this.spawn('coin', x + (Math.random() - .5) * 30, y, { vx: dx / fr, vy: dy / fr - 4, g: 8 / fr, drag: 1, life, delay: i * 50, size: .9 }); }
+  },
+  /** Праздничное окно. level: false/'small' — тихо; true/'big' — фанфары (рецессив, мутация); 'rare' — редкий котёнок.
+      art — необязательный блок с котом. Закрывается касанием (не раньше чем через 0,4 с, чтобы не пролистнуть случайно). */
+  celebrate(title, text, level, art){
+    const big = level === true || level === 'big' || level === 'rare';
     return new Promise(res => {
-      const ov = el('div', { class: 'celebrate' }, el('div', { class: 'c' }, el('div', { class: 't', text: title }), el('p', { text }), el('div', { class: 'muted', text: 'нажми, чтобы продолжить' })));
-      ov.addEventListener('click', () => { ov.remove(); res(); });
-      document.body.append(ov); Sound.play(big ? 'fanfare' : 'chime');
-      FX.burst(innerWidth / 2, innerHeight / 2 - 60, big ? 30 : 16); setTimeout(() => FX.burst(innerWidth / 2, innerHeight / 2 - 60, 16), 350);
+      const box = el('div', { class: 'c' }, el('div', { class: 't', text: title }), art || null, el('p', { text }), el('div', { class: 'muted', text: 'нажми, чтобы продолжить' }));
+      const ov = el('div', { class: 'celebrate' }, box), t0 = performance.now();
+      ov.addEventListener('click', () => { if (performance.now() - t0 < 400) return; ov.remove(); res(); });
+      document.body.append(ov);
+      Sound.play(level === 'rare' ? 'rare' : big ? 'reveal' : 'chime');
+      if (art){ Juice.appear(art.firstElementChild || art, 180); setTimeout(() => Sound.meow({ pitch: 1.25, vol: .8 }), 520); }
+      const cx = innerWidth / 2, cy = innerHeight / 2 - 60;
+      this.burst(cx, cy, big ? 30 : 16); setTimeout(() => this.burst(cx, cy, 16), 350);
+      if (big) setTimeout(() => { this.sparkle(cx - 110, cy - 90, 6); this.sparkle(cx + 110, cy - 70, 6); }, 600);
     });
   },
 };
 
 /* =====================================================================
-   12. ЗВУКОВАЯ СИСТЕМА (этап 3: ZzFX, мяуканье, мурчание, музыка)
+   12. ЗВУКОВАЯ СИСТЕМА
+   ZzFX — именованные звуки (мягкие синус/треугольник, сдвиг высоты ±10%); синтез мяуканья и мурчания;
+   тихая пентатоническая петля; эмбиент (мурчание в питомнике, дождь — для погоды этапа 6).
+   Шины: звуки и музыка с отдельной громкостью → общий выключатель. Звук включается после первого касания.
    ===================================================================== */
+/* ZzFXMicro v1.4.0 — Zuper Zmall Zound Zynth by Frank Force, MIT License (Copyright (c) 2019 Frank Force).
+   Изменено для Мурграда: общий AudioContext игры и вывод в шину звуков вместо destination. */
+let zzfxV = .3, zzfxX = null, zzfxOut = null;
+const zzfx = // play sound
+(p=1,k=.05,b=220,e=0,r=0,t=.1,q=0,D=1,u=0,y=0,v=0,z=0,l=0,E=0,A=0,F=0,c=0,w=1,m=0,B=0
+,N=0)=>{let M=Math,d=2*M.PI,R=44100,G=u*=500*d/R/R,C=b*=(1-k+2*k*M.random(k=[]))*d/R,
+g=0,H=0,a=0,n=1,I=0,J=0,f=0,h=N<0?-1:1,x=d*h*N*2/R,L=M.cos(x),Z=M.sin,K=Z(x)/4,O=1+K,
+X=-2*L/O,Y=(1-K)/O,P=(1+h*L)/2/O,Q=-(h+L)/O,S=P,T=0,U=0,V=0,W=0;e=R*e+9;m*=R;r*=R;t*=
+R;c*=R;y*=500*d/R**3;A*=d/R;v*=d/R;z*=R;l=R*l|0;p*=zzfxV;for(h=e+m+r+t+c|0;a<h;k[a++]
+=f*p)++J%(100*F|0)||(f=q?1<q?2<q?3<q?4<q?(g/d%1<D/2)*2-1:Z(g**3):M.max(M.min(M.tan(g)
+,1),-1):1-(2*g/d%2+2)%2:1-4*M.abs(M.round(g/d)-g/d):Z(g),f=(l?1-B+B*Z(d*a/l):1)*(4<q?
+f:(f<0?-1:1)*M.abs(f)**D)*(a<e?a/e:a<e+m?1-(a-e)/m*(1-w):a<e+m+r?w:a<h-c?(h-a-c)/t*w:
+0),f=c?f/2+(c>a?0:(a<h-c?1:(h-a)/c)*k[a-c|0]/2/p):f,N?f=W=S*T+Q*(T=U)+P*(U=f)-Y*V-X*(
+V=W):0),x=(b+=u+=y)*M.cos(A*H++),g+=x+x*E*(a*a*d%2-1),n&&++n>z&&(b+=v,C+=v,n=0),!l||++I%l
+||(b=C,u=G,n=n||1);X=zzfxX,p=X.createBuffer(1,h,R);p.getChannelData(0).set(k);b=X.
+createBufferSource();b.buffer=p;b.connect(zzfxOut);b.start()};
+
+/* Таблица именованных звуков: список [задержка мс, параметры ZzFX].
+   Параметры ZzFX: громкость, разброс высоты (.1 = ±10%), частота, атака, удержание, затухание, форма (0 синус, 1 треугольник), …, скольжение, …, скачок высоты, время скачка. */
+const SFX = {
+  tap:    [[0, [.35, .1, 900, 0, .01, .04, 0]]],
+  blip:   [[0, [.55, .1, 660, .005, .02, .08, 1]]],
+  tick:   [[0, [.18, .1, 1500, 0, 0, .025, 0]]],
+  step:   [[0, [.4, .1, 480, .005, .02, .07, 1, 1, 6]]],
+  pop:    [[0, [.6, .1, 360, .005, .03, .1, 0, 1, 18]]],
+  coin:   [[0, [.45, .1, 1100, 0, .03, .14, 1, 1, 0, 0, 520, .05]]],
+  chime:  [[0, [.5, .1, 1046, .01, .08, .35, 1]], [90, [.4, .1, 1568, .01, .06, .4, 1]]],
+  star:   [[0, [.5, .05, 1318, .005, .05, .3, 1, 1, 0, 0, 330, .06]]],
+  woke:   [[0, [.55, .1, 320, .02, .12, .3, 1, 1, -5]]],
+  soft:   [[0, [.4, .1, 260, .01, .05, .14, 1, 1, -3]]],
+  whoosh: [[0, [.2, .1, 300, .04, .04, .16, 0, 1, 12]]],
+  fanfare:[[0, [.5, .05, 523, .01, .1, .2, 1]], [120, [.5, .05, 659, .01, .1, .2, 1]], [240, [.5, .05, 784, .01, .1, .2, 1]], [360, [.6, .05, 1046, .01, .25, .5, 1]]],
+  reveal: [[0, [.45, .03, 392, .01, .1, .25, 1]], [110, [.45, .03, 523, .01, .1, .25, 1]], [220, [.45, .03, 659, .01, .1, .25, 1]], [330, [.5, .03, 784, .01, .12, .3, 1]],
+           [470, [.6, .03, 1046, .02, .35, .6, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, .15]], [470, [.3, .03, 523, .02, .35, .7, 0]]],
+  rare:   [[0, [.35, .02, 1568, .01, .05, .4, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, .08]], [90, [.35, .02, 1760, .01, .05, .4, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, .08]],
+           [180, [.35, .02, 2093, .01, .05, .4, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, .08]], [270, [.35, .02, 2349, .01, .05, .4, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, .08]],
+           [380, [.5, .02, 784, .03, .4, .8, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, .2]], [380, [.4, .02, 1175, .03, .4, .8, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, .2]]],
+};
+
 const Sound = {
-  ctx: null,
-  unlock(){ if (this.ctx) return; try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch {} },
-  tone(f, dt, dur, type = 'sine', vol = .12, f2){
-    const o = this.ctx.createOscillator(), g = this.ctx.createGain(), t = this.ctx.currentTime + dt;
-    o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol * S.settings.sfx, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g).connect(this.ctx.destination); o.start(t); o.stop(t + dur + 0.02);
+  ctx: null, master: null, sfx: null, music: null, lastAt: 0, noiseBuf: null,
+  /** Вызывается на каждое касание: создаёт и «будит» AudioContext (нужно для Chrome и iPhone). */
+  unlock(){
+    if (!this.ctx){
+      try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; }
+      const c = this.ctx;
+      this.master = c.createGain(); this.master.connect(c.destination);
+      this.sfx = c.createGain(); this.sfx.connect(this.master);
+      const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600; lp.connect(this.master);
+      const dl = c.createDelay(1), fb = c.createGain(); dl.delayTime.value = .36; fb.gain.value = .28; // мягкое эхо для музыки
+      this.music = c.createGain(); this.music.connect(lp); this.music.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(lp);
+      zzfxX = c; zzfxOut = this.sfx;
+      setInterval(() => Ambient.tick(), 1000);
+    }
+    const c = this.ctx;
+    if (c.state !== 'running'){
+      try { const b = c.createBuffer(1, 1, 22050), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0); } catch {} // старые iPhone
+      const p = c.resume(); if (p && p.then) p.then(() => this.apply(), () => {});
+    } else this.apply();
   },
-  /** Именованные звуки (временные; на этапе 3 — ZzFX). Случайный сдвиг высоты ±10%. */
+  running(){ return !!(this.ctx && this.ctx.state === 'running'); },
+  /** Применить настройки громкости (после изменения S.settings). */
+  apply(){
+    if (!this.ctx || !S) return;
+    const st = S.settings, t = this.ctx.currentTime;
+    this.master.gain.setTargetAtTime(st.muted ? 0 : 1, t, .05);
+    this.sfx.gain.setTargetAtTime(st.sfx, t, .05);
+    this.music.gain.setTargetAtTime(st.music * .55, t, .05);
+    Music.sync();
+  },
+  can(){ return this.running() && S && !S.settings.muted && S.settings.sfx > 0; },
+  /** Именованный звук из таблицы SFX. */
   play(name){
-    if (!this.ctx || !S || S.settings.muted) return;
-    if (this.ctx.state === 'suspended') this.ctx.resume();
-    const k = 0.9 + Math.random() * 0.2;
-    const seq = { blip:[[660, 0, .12]], pop:[[520, 0, .1, 'triangle', .12, 900]], chime:[[880, 0, .25, 'triangle'], [1320, .08, .3, 'triangle']],
-      woke:[[300, 0, .25, 'triangle', .12, 180]], meow:[[700, 0, .35, 'triangle', .1, 480]],
-      fanfare:[[523, 0, .18, 'triangle'], [659, .12, .18, 'triangle'], [784, .24, .18, 'triangle'], [1047, .36, .5, 'triangle', .14]] }[name] || [[660, 0, .12]];
-    for (const [f, dt, d, ty, v, f2] of seq) this.tone(f * k, dt, d, ty, v, f2 && f2 * k);
+    if (!this.can()) return;
+    this.lastAt = performance.now();
+    for (const [d, prm] of SFX[name] || SFX.blip) d ? setTimeout(() => zzfx(...prm), d) : zzfx(...prm);
+  },
+  noise(){
+    if (this.noiseBuf) return this.noiseBuf;
+    const c = this.ctx, n = c.sampleRate * 2, b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    return this.noiseBuf = b;
+  },
+  /** Мяуканье: пила через два «ротовых» фильтра, скольжение частоты вверх-вниз и вибрато.
+      pitch: 1 — обычный кот, больше — котёнок/маленький, меньше — крупный. */
+  meow({ pitch = 1, len = .55, vol = 1 } = {}){
+    if (!this.can()) return;
+    this.lastAt = performance.now();
+    const c = this.ctx, t = c.currentTime + .01, f0 = 520 * pitch * (.9 + Math.random() * .2), L = len * (.85 + Math.random() * .3);
+    const o = c.createOscillator(); o.type = 'sawtooth';
+    o.frequency.setValueAtTime(f0 * .78, t); o.frequency.linearRampToValueAtTime(f0 * 1.18, t + L * .32); o.frequency.exponentialRampToValueAtTime(f0 * .62, t + L);
+    const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = 6 + Math.random() * 2; lg.gain.value = f0 * .025; lfo.connect(lg).connect(o.frequency);
+    const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(.48 * vol, t + .05);
+    g.gain.setValueAtTime(.48 * vol, t + L * .6); g.gain.exponentialRampToValueAtTime(0.0001, t + L);
+    for (const [a, b2, z, q, amp] of [[700, 1300, 650, 5, 1], [1700, 2600, 1300, 7, .6]]){ // «м-я-у»: рот открывается и закрывается
+      const bp = c.createBiquadFilter(), bg = c.createGain(); bp.type = 'bandpass'; bp.Q.value = q; bg.gain.value = amp;
+      bp.frequency.setValueAtTime(a, t); bp.frequency.linearRampToValueAtTime(b2, t + L * .35); bp.frequency.linearRampToValueAtTime(z, t + L);
+      o.connect(bp).connect(bg).connect(g); }
+    g.connect(this.sfx); o.start(t); lfo.start(t); o.stop(t + L + .05); lfo.stop(t + L + .05);
+  },
+  /** Мяуканье конкретного кота: высота зависит от видимого размера (фенотип) и возраста. */
+  catMeow(cat, vol = 1){ const v = playerView(cat), p = { small: 1.2, big: .82 }[v.pheno.size] || 1;
+    this.meow({ pitch: p * (Cats.isGrown(cat) ? 1 : 1.3), vol }); },
+  /** Мурчание: шум через низкий фильтр с пульсацией ~25 Гц и «вдохом-выдохом». bus: 'sfx' или 'music' (эмбиент). */
+  purr(dur = 2, vol = 1, bus = 'sfx'){
+    if (!this.running() || S.settings.muted) return;
+    const c = this.ctx, t = c.currentTime + .01, src = c.createBufferSource(); src.buffer = this.noise(); src.loop = true;
+    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 320; lp.Q.value = 1.5;
+    const am = c.createGain(); am.gain.value = .5;
+    const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = 23 + Math.random() * 5; lg.gain.value = .5; lfo.connect(lg).connect(am.gain);
+    const g = c.createGain(), A = .9 * vol, br = 1.1; g.gain.setValueAtTime(0.0001, t);
+    for (let x = 0; x < dur; x += br){ // вдох громче, выдох тише
+      g.gain.linearRampToValueAtTime(A, t + x + br * .25); g.gain.linearRampToValueAtTime(A * .45, t + x + br * .55); g.gain.linearRampToValueAtTime(A * .8, t + x + br * .8); }
+    g.gain.linearRampToValueAtTime(0.0001, t + dur + .3);
+    src.connect(lp).connect(am).connect(g).connect(bus === 'music' ? this.music : this.sfx);
+    src.start(t); lfo.start(t); src.stop(t + dur + .35); lfo.stop(t + dur + .35);
+  },
+};
+
+/* Тихая пентатоническая петля: до-мажорная пентатоника, аккорды C–Am–F–G, мелодия из сидированного генератора
+   (8 тактов, 4 варианта по кругу — не надоедает и не звучит случайно). Планировщик с запасом по времени AudioContext. */
+const Music = {
+  on: false, timer: 0, next: 0, step: 0, BPM: 78,
+  CHORDS: [[48, 52, 55], [45, 52, 57], [41, 48, 53], [43, 50, 55]],
+  PENTA: [60, 62, 64, 67, 69, 72, 74, 76],
+  want(){ return Sound.running() && S && !S.settings.muted && S.settings.music > 0 && !document.hidden; },
+  sync(){ const w = this.want(); if (w && !this.on) this.start(); else if (!w && this.on) this.stop(); },
+  start(){ this.on = true; this.next = Sound.ctx.currentTime + .15; this.timer = setInterval(() => this.schedule(), 100); },
+  stop(){ this.on = false; clearInterval(this.timer); },
+  schedule(){ const c = Sound.ctx, ahead = c.currentTime + .35; if (this.next < c.currentTime - .5) this.next = c.currentTime + .05;
+    while (this.next < ahead){ this.playStep(this.step, this.next); this.next += 30 / this.BPM; this.step = (this.step + 1) % 256; } },
+  playStep(i, t){
+    const pos = i % 8, bar = Math.floor(i / 8) % 8, cyc = Math.floor(i / 64), ch = this.CHORDS[bar % 4], beat = 30 / this.BPM;
+    if (pos === 0){ this.note(ch[0] - 12, t, beat * 7, 'sine', .22); ch.forEach((m, k) => this.note(m + 12, t + k * .02, beat * 7.5, 'triangle', .035)); }
+    if (pos === 4) this.note(ch[0] - 5, t, beat * 3, 'sine', .1);
+    const R = mulberry32(bar * 131 + (cyc % 4 === 3 && bar > 3 ? 7 : cyc % 2) * 977 + pos * 17);
+    if (R() < (pos % 2 ? .35 : .65)){
+      const near = this.PENTA.filter(m => ch.some(x => (m - x) % 12 === 0)), pool = R() < .6 ? near : this.PENTA;
+      this.note(pool[Math.floor(R() * pool.length)], t, beat * (pos % 2 ? 1.2 : 2), 'triangle', .085);
+    }
+  },
+  note(midi, t, dur, type, vol){
+    const c = Sound.ctx, o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.value = 440 * Math.pow(2, (midi - 69) / 12);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .02); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(Sound.music); o.start(t); o.stop(t + dur + .05);
+  },
+};
+
+/* Эмбиент: в питомнике изредка кто-то мурлычет; дождь включается погодой (этап 6). Идёт по шине музыки. */
+const Ambient = {
+  purrAt: 0, rainNodes: null,
+  tick(){
+    if (!Music.want()) { if (this.rainNodes) this.rain(false); return; }
+    const now = Date.now();
+    if (!this.purrAt) this.purrAt = now + 15000;
+    if (now > this.purrAt && typeof UI !== 'undefined' && UI.current === 'home' && Cats.list().length){
+      Sound.purr(3 + Math.random() * 2, .35, 'music'); this.purrAt = now + 25000 + Math.random() * 25000; }
+  },
+  /** Шум дождя (вкл/выкл). */
+  rain(on){
+    if (!on){ if (this.rainNodes){ const [s, g] = this.rainNodes; g.gain.setTargetAtTime(0, Sound.ctx.currentTime, .4); setTimeout(() => s.stop(), 2000); this.rainNodes = null; } return; }
+    if (this.rainNodes || !Music.want()) return;
+    const c = Sound.ctx, s = c.createBufferSource(); s.buffer = Sound.noise(); s.loop = true;
+    const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 900;
+    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 5200;
+    const g = c.createGain(); g.gain.value = 0; g.gain.setTargetAtTime(.22, c.currentTime, .8);
+    s.connect(hp).connect(lp).connect(g).connect(Sound.music); s.start();
+    this.rainNodes = [s, g];
   },
 };
 
@@ -1549,12 +1911,24 @@ const Sound = {
    Отладка: 5 касаний по логотипу или адрес с #debug.
    ===================================================================== */
 const Debug = {
+  /** Пульт этапа 3: прослушать все звуки и посмотреть эффекты. */
+  juice(box){
+    const row = el('div', { class: 'row' }), b = (t, f) => row.append(el('button', { class: 'btn small alt', text: t, onclick: e => { Sound.lastAt = performance.now(); f(e); } }));
+    Object.keys(SFX).forEach(n => b(n, () => Sound.play(n)));
+    b('мяу', () => Sound.meow()); b('мяу котёнка', () => Sound.meow({ pitch: 1.35, len: .4 })); b('мяу большого', () => Sound.meow({ pitch: .8 }));
+    b('мурчание', () => Sound.purr(3)); b('дождь вкл/выкл', () => Ambient.rain(!Ambient.rainNodes));
+    b('сердечки', e => FX.hearts(e.clientX, e.clientY)); b('искры', e => FX.sparkle(e.clientX, e.clientY)); b('пыль', e => FX.dust(e.clientX, e.clientY));
+    b('+25 монет', () => Economy.addCoins(25)); b('праздник', () => FX.celebrate('Семейная тайна!', 'Проверка праздника.', 'big', UI.catArt(Cats.list()[0], 'cel')));
+    b('редкий', () => FX.celebrate('Редкий котёнок!', 'Проверка особого звука.', 'rare'));
+    box.replaceChildren(row);
+  },
   render(){
     const s = $('#scr-debug'), pre = el('pre', { text: 'Нажми «Запустить проверки».' }), gal = el('div', { class: 'grid' }), ta = el('textarea');
     s.replaceChildren(el('h2', { text: 'Отладка' }),
       el('button', { class: 'btn', text: 'Запустить проверки', onclick: () => { pre.textContent = Debug.runTests().join('\n'); } }),
       el('button', { class: 'btn alt', text: 'Галерея 12 котов', onclick: () => Debug.gallery(gal) }),
       el('button', { class: 'btn alt', text: 'Пример семьи', onclick: () => Debug.family(gal) }),
+      el('button', { class: 'btn alt', text: 'Звуки и эффекты', onclick: () => Debug.juice(gal) }),
       el('button', { class: 'btn alt', text: 'Код сохранения', onclick: () => { ta.value = Save.exportCode(); } }),
       el('button', { class: 'btn alt', text: 'Импорт кода', onclick: () => { try {
         const v = ta.value.trim();
@@ -1797,8 +2171,9 @@ function boot(){
   S.lastSeen = Date.now();
   UI.updateCoins();
   UI.show(/debug/.test(location.hash + location.search) ? 'debug' : 'home');
-  addEventListener('pointerdown', () => Sound.unlock(), { once: true, capture: true });
-  addEventListener('visibilitychange', () => { if (document.hidden) Save.write(); });
+  // Звук «просыпается» после касания (Chrome, iPhone); слушатель дешёвый, если контекст уже работает.
+  for (const ev of ['pointerdown', 'touchend', 'keydown']) addEventListener(ev, () => Sound.unlock(), { capture: true, passive: true });
+  addEventListener('visibilitychange', () => { if (document.hidden) Save.write(); Music.sync(); });
   requestAnimationFrame(t => Anim.tick(t));
 }
 boot();
