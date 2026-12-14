@@ -3814,7 +3814,7 @@ const UI = {
     $('#logo').addEventListener('click', () => { clearTimeout(tt); if (++taps >= 5){ taps = 0; this.show('debug'); } tt = setTimeout(() => taps = 0, 1500); });
   },
   show(id){
-    if (id !== this.current) CatVoice.stop(); // мурчание затихает при уходе с экрана
+    if (id !== this.current) CatVoice.stopAll(); // при переходе между экранами все звуки котов останавливаются
     this.current = id; if (id !== 'town') Ambient.rain(false);
     document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === 'scr-' + id));
     document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.scr === id));
@@ -3861,7 +3861,7 @@ const UI = {
     this.queueCel(() => { Sound.play('fanfare'); return FX.celebrate(`Династия: уровень ${L}!`, next ? `Следующая мифическая награда — на уровне ${MYTHS[next].level}.` : 'Все мифические коты уже в династии!', 'big'); }); },
   /** Приход мифического кота: свой звук, сияющий праздник и место на троне. */
   mythArrive(c){ const M = MYTHS[c.myth]; if (!M) return;
-    this.queueCel(() => { Sound.play('m_' + c.myth); FX.burst(innerWidth / 2, innerHeight / 3, 40);
+    this.queueCel(() => { Sound.play('m_' + c.myth); setTimeout(() => Sound.catMeow(c), 900); FX.burst(innerWidth / 2, innerHeight / 3, 40);
       return FX.celebrate('Мифический кот!', `${c.name} пришёл в династию. ${M.ability}`, 'legendary', this.catArt(c, 'cel'), `Награда за уровень династии ${M.level}. Только у тебя — по наследству не передаётся.`); })
       .then(() => { if (this.current === 'home') this.renderHome(); }); },
   /** Статья путеводителя. Закрытое или непосещённое здание — силуэт и тизер; полная статья — с кнопкой «к зданию на карте». */
@@ -4496,7 +4496,7 @@ const UI = {
       if (pr.cat){ const v = playerView(pr.cat); res.append(el('h3', { text: `${pr.cat.name} — ${v.rarity.name.toLowerCase()} кот!` }), this.catArt(pr.cat),
         el('p', { class: 'muted', text: pr.where === 'wait' ? 'Дома нет свободного места — кот ждёт в гардеробе казино (у порога), пока место не появится.' : `${pr.cat.name} уже дома. Его скрытые гены — тайна, как у любого бродяги.` }));
         if (v.rarity.tier === 'legendary' || v.rarity.tier === 'rare') Sound.play(v.rarity.tier); }
-      FX.burst(innerWidth / 2, innerHeight / 2.4, pr.cat ? 28 : 14); Sound.play('fanfare'); };
+      FX.burst(innerWidth / 2, innerHeight / 2.4, pr.cat ? 28 : 14); Sound.play('fanfare'); if (pr.cat) setTimeout(() => Sound.catMeow(pr.cat), 700); };
     const wheel = () => { const W = C.wheel, tot = W.reduce((n, x) => n + x.w, 0), vtot = W.reduce((n, x) => n + (x.vw || x.w), 0); let a = 0, svgs = '', top = '';
       const pt = (deg, r) => [150 + r * Math.sin(deg * Math.PI / 180), 150 - r * Math.cos(deg * Math.PI / 180)];
       // ширина сектора на экране — vw (легенда заметная), а шанс — честный w
@@ -4926,7 +4926,7 @@ const UI = {
           nameBox.replaceChildren(inp, el('button', { class: 'btn small', text: 'OK', onclick: () => { const n = sanitizeText(inp.value, CONFIG.limits.name); if (n){ cat.name = n; Save.schedule(); } this.openCat(id, { quiet: true }); this.refresh(); } })); inp.focus(); } }),
         el('button', { class: 'btn', text: 'Закрыть', onclick: () => sh.close() })),
       el('p', { class: 'muted', style: 'text-align:center', text: 'Погладь кота — нажми на него.' }));
-    if (!opts.quiet){ Juice.appear(art.firstElementChild, 60, 600); if (Math.random() < .5) setTimeout(() => Sound.catPurr(cat, 1.6, .6), 250); }
+    if (!opts.quiet){ Juice.appear(art.firstElementChild, 60, 600); }
     return sh;
   },
   notebookPicker(cat, gid){
@@ -5075,7 +5075,7 @@ const UI = {
     r.kittens.forEach((k, i) => { const art = this.catArt(k), tier = playerView(k).rarity.tier;
       const c = el('button', { class: 'card pop', style: `animation-delay:${i * .18}s`, onclick: () => this.openCat(k.id) }, art, el('div', { class: 'nm', text: k.name }), el('div', { class: 'rar ' + tier, text: playerView(k).rarity.name }));
       Juice.appear(art.firstElementChild, 120 + i * 180, 650); // котёнок «выпрыгивает» с растяжением
-      setTimeout(() => { Sound.play('pop'); if (i % 2 === 0) Sound.catMeow(k, .7); }, 150 + i * 180);
+      setTimeout(() => { Sound.play('pop'); if (i === 0) Sound.catMeow(k, .7); }, 150 + i * 180); // одно мяуканье на весь помёт
       if (tier === 'rare' || tier === 'legendary') rareCards.push([c, i]);
       grid.append(c); });
     // Искры над редкими котятами в общем списке (особое окно уже показано выше)
@@ -5220,6 +5220,7 @@ const UI = {
     // Звёзды выскакивают по одной, каждая со звоном и искрами
     [...st.children].forEach((sp, i) => { sp.style.transform = 'scale(0)';
       setTimeout(() => { Juice.appear(sp, 0, 500); if (i < stars){ Sound.play('star'); const [x, y] = Juice.center(sp); FX.sparkle(x, y, 6, 24); } }, 700 + i * 320); });
+    if (res.gift && res.gift.cat) setTimeout(() => Sound.catMeow(res.gift.cat), 1800); // подарок-кот: одно мяуканье
     const names = res.moved.map(c => c.name).join(' и ');
     const msg = [`Ходов: ${P.st.moves}.`, res.coins ? `+${res.coins} монет.` : '', res.kind === 'weekly' ? 'Странный заказ недели выполнен!' : '',
       names ? `${names} теперь ${res.moved.length > 1 ? 'работают' : 'работает'} ${info.job} и ${res.moved.length > 1 ? 'живут' : 'живёт'} в городе.` : '',
@@ -5434,7 +5435,7 @@ const FX = {
       document.body.append(ov);
       Sound.play(special ? level : big ? 'reveal' : 'chime');
       if (special) for (let i = 0; i < (level === 'legendary' ? 4 : 2); i++) setTimeout(() => { if (ov.isConnected) this.sparkle(innerWidth * (.2 + Math.random() * .6), innerHeight * (.2 + Math.random() * .4), 8, 50); }, 900 + i * 700);
-      if (art){ Juice.appear(art.firstElementChild || art, 180); setTimeout(() => Sound.meow({ pitch: 1.25, vol: .8 }), 520); }
+      if (art) Juice.appear(art.firstElementChild || art, 180);
       const cx = innerWidth / 2, cy = innerHeight / 2 - 60;
       this.burst(cx, cy, big ? 30 : 16); setTimeout(() => this.burst(cx, cy, 16), 350);
       if (big) setTimeout(() => { this.sparkle(cx - 110, cy - 90, 6); this.sparkle(cx + 110, cy - 70, 6); }, 600);
@@ -5445,7 +5446,7 @@ const FX = {
 /* =====================================================================
    12. ЗВУКОВАЯ СИСТЕМА
    ZzFX — именованные звуки (мягкие синус/треугольник, сдвиг высоты ±10%); голоса котов — настоящие записи из папки sounds/;
-   тихая пентатоническая петля; эмбиент (мурчание в питомнике, дождь — для погоды этапа 6).
+   тихая пентатоническая петля; эмбиент (дождь — для погоды этапа 6).
    Шины: звуки и музыка с отдельной громкостью → общий выключатель. Звук включается после первого касания.
    ===================================================================== */
 /* ZzFXMicro v1.4.0 — Zuper Zmall Zound Zynth by Frank Force, MIT License (Copyright (c) 2019 Frank Force).
@@ -5524,7 +5525,7 @@ const Voice = {
 /* Проигрыватель записей: файлы грузятся один раз (fetch + decodeAudioData) после первого касания и кешируются.
    Нет файла или открыто локально без сервера — тишина, без ошибок и без запасного синтеза. Всё идёт через шину «Звуки». */
 const CatVoice = {
-  bufs: { meow: [], purr: [] }, loading: false, last: new Map(), cur: null, GAP: 1500,
+  bufs: { meow: [], purr: [] }, loading: false, lastAny: -1e9, meowSrc: null, cur: null, GAP: 1500,
   /** Загрузить все 8 записей (один раз). */
   load(){ if (this.loading || !Sound.ctx) return; this.loading = true;
     if (typeof location !== 'undefined' && location.protocol === 'file:') return; // локально без сайта — тишина
@@ -5532,11 +5533,14 @@ const CatVoice = {
     for (const k of ['meow', 'purr']) CAT_SOUNDS[k].forEach((u, i) => {
       try { fetch(u).then(r => r.ok ? r.arrayBuffer() : null).then(ab => ab && dec(ab)).then(b => { if (b) this.bufs[k][i] = b; }).catch(() => {}); } catch {} }); },
   ready(){ return this.bufs.meow.filter(Boolean).length + this.bufs.purr.filter(Boolean).length; },
-  /** Мяуканье голосом V. key — для паузы ~1,5 с между мяуканьями одного кота. */
-  meow(V, vol = 1, key){ if (!Sound.can()) return false; const b = this.bufs.meow[V.meow]; if (!b) return false;
-    const now = performance.now(), k = key == null ? V.seed : key; if (now - (this.last.get(k) || -1e9) < this.GAP) return false; this.last.set(k, now);
+  /** Мяуканье голосом V. Во всей игре одновременно — одно мяуканье; следующее не раньше чем через ~1,5 с (лишние пропускаются). */
+  meow(V, vol = 1){ if (!Sound.can()) return false; const b = this.bufs.meow[V.meow]; if (!b) return false;
+    const now = performance.now(); if (now - this.lastAny < this.GAP || this.meowSrc) return false; this.lastAny = now;
     Sound.lastAt = now; const c = Sound.ctx, s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.playbackRate.value = V.rate;
-    g.gain.value = Math.min(1.5, .9 * vol); s.connect(g).connect(Sound.sfx); s.start(c.currentTime + .01); return true; },
+    g.gain.value = Math.min(1.5, .9 * vol); s.connect(g).connect(Sound.sfx); s.start(c.currentTime + .01);
+    this.meowSrc = s; s.onended = () => { if (this.meowSrc === s) this.meowSrc = null; }; return true; },
+  /** Остановить все звуки котов (переход между экранами). */
+  stopAll(){ this.stop(); const s = this.meowSrc; this.meowSrc = null; if (s) try { s.stop(); } catch {} },
   /** Мурчание голосом V: зациклено, плавное появление и затухание; одновременно только одно.
       Тот же голос, пока мурчит, — просто продлевается. Останавливается при уходе с экрана или закрытии окна, где началось. */
   purr(V, dur = 2, vol = 1){ if (!Sound.can()) return false; const b = this.bufs.purr[V.purr]; if (!b) return false;
@@ -5554,7 +5558,7 @@ const CatVoice = {
   stop(){ const P = this.cur; if (!P) return; this.cur = null; clearInterval(P.timer); P.ending = true;
     try { const t = Sound.ctx.currentTime; P.g.gain.cancelScheduledValues(t); P.g.gain.setValueAtTime(Math.max(.0001, P.g.gain.value), t); P.g.gain.linearRampToValueAtTime(0.0001, t + .4); P.s.stop(t + .45); } catch {} },
   /** Отладка: прослушать запись как есть (мурчание — 3 секунды). */
-  raw(kind, i){ if (kind === 'meow'){ this.last.delete('raw'); return this.meow({ seed: -1, meow: i, rate: 1 }, 1, 'raw'); }
+  raw(kind, i){ if (kind === 'meow'){ this.stopAll(); this.lastAny = -1e9; return this.meow({ seed: -1, meow: i, rate: 1 }); }
     this.stop(); return this.purr({ seed: -100 - i, purr: i, rate: 1 }, 3); },
 };
 
@@ -5587,7 +5591,7 @@ const Sound = {
     this.master.gain.setTargetAtTime(st.muted ? 0 : 1, t, .05);
     this.sfx.gain.setTargetAtTime(st.sfx, t, .05);
     this.music.gain.setTargetAtTime(st.music * .5, t, .05);
-    if (st.muted || !(st.sfx > 0)) CatVoice.stop();
+    if (st.muted || !(st.sfx > 0)) CatVoice.stopAll();
     Music.sync();
   },
   can(){ return this.running() && S && !S.settings.muted && S.settings.sfx > 0; },
@@ -5604,7 +5608,7 @@ const Sound = {
     return this.noiseBuf = b;
   },
   /** Мяуканье без конкретного кота (праздники, настройки): pitch > 1 — котёночий голос. */
-  meow({ pitch = 1, vol = 1 } = {}){ return CatVoice.meow(Voice.generic(pitch), vol, 'g' + pitch); },
+  meow({ pitch = 1, vol = 1 } = {}){ return CatVoice.meow(Voice.generic(pitch), vol); },
   /** Мяуканье конкретного кота: его запись и высота (Voice.of); не чаще раза в ~1,5 с на кота. */
   catMeow(cat, vol = 1){ if (!cat) return this.meow({ vol }); return CatVoice.meow(Voice.of(cat), vol); },
   /** Мурчание конкретного кота (зациклено, с плавным появлением и затуханием). */
@@ -5682,15 +5686,13 @@ const Music = {
   },
 };
 
-/* Эмбиент: в питомнике изредка кто-то мурлычет; дождь включается погодой (этап 6). Идёт по шине музыки. */
+/* Эмбиент: дождь включается погодой (этап 6). Идёт по шине музыки. */
 const Ambient = {
   purrAt: 0, rainNodes: null,
   tick(){
     if (!Music.want()) { if (this.rainNodes) this.rain(false); return; }
     const now = Date.now();
-    if (!this.purrAt) this.purrAt = now + 15000;
-    if (now > this.purrAt && typeof UI !== 'undefined' && UI.current === 'home' && Cats.list().length){
-      const L = Cats.list().filter(c => c.home === 'house'); if (L.length && !CatVoice.cur) Sound.catPurr(L[(Math.random() * L.length) | 0], 3 + Math.random() * 2, .35); this.purrAt = now + 25000 + Math.random() * 25000; }
+    // коты сами не мурчат: звуки котов — только в ответ на действие игрока
   },
   /** Шум дождя (вкл/выкл). */
   rain(on){
@@ -5725,10 +5727,10 @@ const Debug = {
     const demo = [['Котёнок', Voice.make(101, 'normal', false)], ['Маленький кот', Voice.make(202, 'small', true)], ['Обычный кот', Voice.make(303, 'normal', true)], ['Большой кот', Voice.make(404, 'big', true)]];
     sec.append(el('b', { text: 'Примеры голосов' }));
     for (const [nm, V] of demo){ const r = row(); r.append(el('span', { style: 'min-width:120px;font-weight:800', text: nm }));
-      btn(r, 'мяу', () => { CatVoice.last.delete(V.seed); CatVoice.meow(V); }); btn(r, 'мур', () => { CatVoice.stop(); CatVoice.purr(V, 3); }); r.append(el('span', { class: 'muted', text: desc(V) })); }
+      btn(r, 'мяу', () => { CatVoice.stopAll(); CatVoice.lastAny = -1e9; CatVoice.meow(V); }); btn(r, 'мур', () => { CatVoice.stop(); CatVoice.purr(V, 3); }); r.append(el('span', { class: 'muted', text: desc(V) })); }
     const own = S ? Cats.list().filter(c => c.home !== 'retired' && !c.myth).slice(0, 8) : [];
     if (own.length){ sec.append(el('b', { text: 'Твои коты' })); own.forEach(c => { const r = row(), V = Voice.of(c); r.append(el('span', { style: 'min-width:120px;font-weight:800', text: c.name }));
-      btn(r, 'мяу', () => { CatVoice.last.delete(V.seed); Sound.catMeow(c); }); btn(r, 'мур', () => { CatVoice.stop(); Sound.catPurr(c, 3); }); r.append(el('span', { class: 'muted', text: desc(V) })); }); }
+      btn(r, 'мяу', () => { CatVoice.stopAll(); CatVoice.lastAny = -1e9; Sound.catMeow(c); }); btn(r, 'мур', () => { CatVoice.stop(); Sound.catPurr(c, 3); }); r.append(el('span', { class: 'muted', text: desc(V) })); }); }
     box.append(sec); return sec; },
   juice(box){
     const row = el('div', { class: 'row' }), b = (t, f) => row.append(el('button', { class: 'btn small alt', text: t, onclick: e => { Sound.lastAt = performance.now(); f(e); } }));
@@ -6492,18 +6494,22 @@ const Debug = {
         const adl = all.filter(([z, g]) => z === 'normal' && g).map(x => x[2]), same = adl.filter(V => V.meow === adl[0].meow);
         ok(new Set(same.map(V => V.rate)).size > 10 && same.every(V => V.rate >= .95 && V.rate <= 1.05), 'личный сдвиг ±5%: коты с одной записью звучат по-разному');
         const kts = all.filter(([, g]) => !g).map(x => x[2]); ok(kts.every(V => V.rate > 1) && all.filter(([z, g]) => z === 'big' && g).every(x => x[2].rate < 1), 'котята всегда выше, большие взрослые — ниже'); }
+      ok(![Ambient.tick, FX.celebrate, UI.openCat].some(f => /catPurr|catMeow|Sound\.purr|Sound\.meow|CatVoice/.test(String(f))), 'коты сами не мяукают и не мурчат: ни фона, ни праздников, ни открытия карточки');
       ok(CAT_SOUNDS.meow.length === 5 && CAT_SOUNDS.purr.length === 3 && [...CAT_SOUNDS.meow, ...CAT_SOUNDS.purr].every(u => /^sounds\/(meow[1-5]|purr[1-3])\.mp3$/.test(u)), '8 записей подключены по относительным путям sounds/…');
       ok(typeof VOICE_KINDS === 'undefined' && typeof PURR_KINDS === 'undefined' && typeof purrSamples === 'undefined' && !Sound.voiceMeow && !Sound.meowOld && !Sound.purrOld, 'синтез мяуканья и мурчания удалён полностью');
       { const keepB = CatVoice.bufs; CatVoice.bufs = { meow: [], purr: [] }; let t = true; try { t = CatVoice.meow(Va) === false && CatVoice.purr(Va) === false && Sound.catMeow(a) === false; } catch { t = false; }
         CatVoice.bufs = keepB; ok(t, 'запись не загрузилась — тишина, без ошибок и без запасного синтеза'); }
-      if (Sound.can()){ const keepB = CatVoice.bufs, keepL = CatVoice.last, c = Sound.ctx, fake = () => c.createBuffer(1, c.sampleRate / 10, c.sampleRate);
-        CatVoice.stop(); CatVoice.bufs = { meow: [0, 1, 2, 3, 4].map(fake), purr: [0, 1, 2].map(fake) }; CatVoice.last = new Map();
-        const b2 = Cats.add(Cats.make({ g: Genetics.wildGenotype(R) })), m1 = Sound.catMeow(a, .01), m2 = Sound.catMeow(a, .01), m3 = Sound.catMeow(b2, .01);
-        ok(m1 && !m2 && m3, 'мяуканье: не чаще раза в ~1,5 с на кота, другие коты мяукают');
+      if (Sound.can()){ const keepB = CatVoice.bufs, keepL = CatVoice.lastAny, c = Sound.ctx, fake = () => c.createBuffer(1, c.sampleRate / 10, c.sampleRate);
+        CatVoice.stopAll(); CatVoice.bufs = { meow: [0, 1, 2, 3, 4].map(fake), purr: [0, 1, 2].map(fake) };
+        CatVoice.stopAll(); CatVoice.lastAny = -1e9; const b2 = Cats.add(Cats.make({ g: Genetics.wildGenotype(R) })), m1 = Sound.catMeow(a, .01), m2 = Sound.catMeow(a, .01), m3 = Sound.catMeow(b2, .01);
+        ok(m1 && !m2 && !m3, 'мяуканье: во всей игре одно за раз, следующее — не раньше ~1,5 с (лишние пропускаются)');
+        CatVoice.meowSrc = null; CatVoice.lastAny = performance.now() - 1600; ok(Sound.catMeow(b2, .01) === true, 'мяуканье: через ~1,5 с снова можно');
+        Sound.catPurr(a, 2, .01); CatVoice.stopAll(); ok(!CatVoice.cur && !CatVoice.meowSrc, 'переход между экранами останавливает все звуки котов');
+        CatVoice.lastAny = -1e9;
         Sound.catPurr(a, 2, .01); const p1 = CatVoice.cur; Sound.catPurr(b2, 2, .01); const p2 = CatVoice.cur;
         ok(p1 && p2 && p1 !== p2 && p1.ending && !p2.ending && p2.s.loop && Math.abs(p2.s.playbackRate.value - Voice.of(b2).rate) < 1e-3, 'мурчание зациклено, своя высота; одновременно — только одно');
         CatVoice.stop(); ok(!CatVoice.cur && p2.ending, 'мурчание останавливается (плавно)');
-        CatVoice.bufs = keepB; CatVoice.last = keepL; } else ok(true, 'мяуканье и мурчание: аудио ещё не включено касанием — проверка проигрывания пропущена');
+        CatVoice.bufs = keepB; CatVoice.lastAny = keepL; } else ok(true, 'мяуканье и мурчание: аудио ещё не включено касанием — проверка проигрывания пропущена');
       { const g = el('div'); Debug.voicePanel(g); const t = [...g.querySelectorAll('button')].map(x => x.textContent);
         ok(['мяу 1', 'мяу 2', 'мяу 3', 'мяу 4', 'мяу 5', 'мур 1', 'мур 2', 'мур 3'].every(x => t.includes(x)) && t.filter(x => x === 'мяу').length >= 4 && /Котёнок/.test(g.textContent) && /Большой кот/.test(g.textContent),
           'в отладке — 8 записей и примеры голосов (котёнок, маленький, обычный, большой)'); CatVoice.stop(); }
