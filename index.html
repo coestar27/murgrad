@@ -15,7 +15,7 @@
   --orange:#F08A4B; --violet:#5B4BC4; --mint:#3FA885; --pink:#E86A86; --yellow:#F5C04A;
   --grass:#BFE3A8; --road:#F3E6CC; --water:#8FC9E8;
   --card:#FFFFFF; --muted:#8C82A3; --soft:#DCD3EC;
-  --r-common:#8C82A3; --r-uncommon:#3FA885; --r-rare:#5B4BC4; --r-legendary:#F5C04A;
+  --r-common:#8C82A3; --r-uncommon:#1F7A57; --r-rare:#4B3BB4; --r-legendary:#F5C04A;
   --nav-h:64px;
 }
 :root[data-time="night"]{ --bg:#2F2A45; --ink:#F1ECFA; --card:#3C3558; --muted:#B3A9CC; --soft:#4A4268; }
@@ -83,6 +83,7 @@ nav.bottom svg{width:28px;height:28px}
 textarea{width:100%;min-height:90px;border:3px solid var(--outline);border-radius:12px;padding:8px;font:inherit;font-size:13px;background:var(--card);color:var(--ink)}
 #toast{width:max-content;max-width:min(86vw,340px);text-align:center;line-height:1.3;box-shadow:0 4px 14px rgba(43,31,53,.25);position:fixed;left:50%;bottom:calc(var(--nav-h) + 10px);transform:translateX(-50%) translateY(20px);opacity:0;z-index:20;background:var(--outline);color:#fff;padding:9px 16px;border-radius:14px;font-size:14px;transition:.25s;pointer-events:none;max-width:90vw;text-align:center}
 #toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+body:has(.sheet-bg) #toast{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 10px)}
 #debug pre{white-space:pre-wrap;font-size:12px;background:var(--card);border:2px solid var(--soft);border-radius:10px;padding:8px;max-height:50vh;overflow:auto}
 .hidden{display:none!important}
 .slot.click{cursor:pointer;box-shadow:0 2px 0 var(--outline)}
@@ -190,7 +191,7 @@ textarea{width:100%;min-height:90px;border:3px solid var(--outline);border-radiu
 #devbar .btn{padding:3px 10px;font-size:12px}
 #devbar.hidden{display:none}
 .devmark{display:inline-block;margin-left:4px;font-size:13px}
-.chip.t-uncommon{background:#1F7A57;color:#fff;border-color:#2B1F35} .chip.t-rare{background:#4B3BB4;color:#fff} .chip.t-legendary{background:#F5C04A;color:#2B1F35}
+.chip.t-uncommon{background:var(--r-uncommon);color:#fff;border-color:#2B1F35} .chip.t-rare{background:var(--r-rare);color:#fff} .chip.t-legendary{background:var(--r-legendary);color:#2B1F35}
 .chip.t-mythic{background:linear-gradient(90deg,#16707A,#6236B0);color:#fff}
 .chip.t-uncommon.on,.chip.t-rare.on,.chip.t-legendary.on,.chip.t-mythic.on{outline:3px solid #2B1F35;outline-offset:1px;box-shadow:0 0 0 5px rgba(245,192,74,.45)}
 .agebox{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:-2px 0 8px;font-size:13px}
@@ -1515,7 +1516,7 @@ const Places = {
   used(){ return Cats.list().filter(c => c.home === 'house' && !c.myth).length; }, // мифический кот сидит на своём троне и места не занимает
   free(){ return Math.max(0, this.total() - this.used()); },
   canBreed(){ return Breeding.tutorialActive() || this.free() >= CONFIG.places.breedNeed; },
-  noRoomText: 'Котятам негде спать — купи лежанку, открой новую комнату или пересели кого-нибудь в Мурград.',
+  noRoomText: 'Котятам негде спать — купи лежанку, открой новую комнату, пересели кого-нибудь в Мурград или отправь на пенсию.',
   // ---- город ----
   slots(b){ return (BUILDING_SLOTS[b] || 0); },
   workersAt(b){ return Cats.list().filter(c => c.home === 'town' && c.job === b).length; },
@@ -2204,7 +2205,7 @@ const Save = {
   /** Разобрать сырую строку сохранения: parse → проверка версии → миграции на копии → проверка целостности. */
   parseRaw(raw){
     let s; try { s = JSON.parse(raw); } catch { return { error: TEXTS.saveBroken }; }
-    if (!isObj(s)) return { error: TEXTS.saveBroken };
+    if (!isObj(s) || !('cats' in s)) return { error: TEXTS.saveBroken }; // без котов это не сохранение — не подменяем им прогресс
     if (isInt(s.saveVersion, 0, 9999) && s.saveVersion > SAVE_VERSION) return { error: TEXTS.saveNewer, newer: true };
     if (isInt(s.genomeVersion, 0, 9999) && s.genomeVersion > GENOME_VERSION) return { error: TEXTS.saveNewer, newer: true };
     const needs = s.saveVersion !== SAVE_VERSION || s.genomeVersion !== GENOME_VERSION;
@@ -3680,7 +3681,7 @@ const Social = {
         if (x.measureText(test).width > maxW && line){ x.fillText(line, X, Y); Y += lh; line = w; if (++n >= maxLines - 1){ line = words.slice(words.indexOf(w)).join(' '); break; } } else line = test; }
       while (line && x.measureText(line).width > maxW) line = line.slice(0, -2) + '…';
       if (line){ x.fillText(line, X, Y); Y += lh; } return Y; };
-    const TC = { common:'#8C82A3', uncommon:'#3FA885', rare:'#5B4BC4', legendary:'#F5C04A' }[v.rarity.tier] || '#8C82A3';
+    const TC = { common:'#8C82A3', uncommon:'#1F7A57', rare:'#4B3BB4', legendary:'#F5C04A' }[v.rarity.tier] || '#8C82A3';
     x.lineWidth = 6; x.strokeStyle = OUT;
     x.fillStyle = '#5B4BC4'; x.font = F(900, 26); x.textAlign = 'left'; x.fillText('Мурград', 56, 74);
     x.textAlign = 'right'; x.fillStyle = INK; x.font = F(800, 20); x.fillText('поколение ' + cat.gen, W - 56, 74);
@@ -5242,7 +5243,8 @@ const UI = {
   _tq: [],
   toast(msg){ msg = String(msg == null ? '' : msg); if (!msg) return; const q = this._tq;
     if (q[q.length - 1] === msg || (this._tnow === msg && !q.length)) return; if (q.length >= 4) q.shift(); q.push(msg); if (!this._tbusy) this._tnext(); },
-  _tnext(){ const t = $('#toast'), msg = this._tq.shift(); if (!t || msg == null){ this._tbusy = false; this._tnow = null; return; }
+  _tnext(){ if (this._tq.length && (FX._celN > 0 || document.querySelector('.celebrate'))){ this._tbusy = true; clearTimeout(this._tt); this._tt = setTimeout(() => this._tnext(), 400); return; } // во время праздника сообщения ждут
+    const t = $('#toast'), msg = this._tq.shift(); if (!t || msg == null){ this._tbusy = false; this._tnow = null; return; }
     this._tbusy = true; this._tnow = msg; t.textContent = msg; t.classList.add('on'); const ms = Math.min(4200, 1600 + msg.length * 28);
     clearTimeout(this._tt); this._tt = setTimeout(() => { t.classList.remove('on'); this._tt = setTimeout(() => this._tnext(), 280); }, ms); },
   /** Экран восстановления: показывается вместо игры, если сохранение не читается. */
@@ -5425,7 +5427,9 @@ const FX = {
   },
   /** Праздничное окно. level: false/'small' — тихо; true/'big' — фанфары (рецессив, мутация); 'rare'/'legendary' — редкий котёнок (лучи, свой звук).
       art — необязательный блок с котом. Закрывается касанием (не раньше чем через 0,4 с, чтобы не пролистнуть случайно). */
-  celebrate(title, text, level, art, why){
+  /** Праздничные окна идут строго по одному: следующее ждёт, пока закроют предыдущее. */
+  celebrate(...a){ this._celN = (this._celN || 0) + 1; const p = (this._celQ || Promise.resolve()).then(() => this._celebrate(...a)).finally(() => { this._celN--; }); this._celQ = p.catch(() => {}); return p; },
+  _celebrate(title, text, level, art, why){
     const special = level === 'rare' || level === 'legendary', big = level === true || level === 'big' || special;
     return new Promise(res => {
       const box = el('div', { class: 'c' }, special ? el('div', { class: 'rays' }) : null, el('div', { class: 't', text: title }), art || null, el('p', { text }),
