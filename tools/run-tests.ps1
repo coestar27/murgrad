@@ -1,0 +1,441 @@
+﻿<#
+  Мурград — все проверки одной командой (для беты).
+    powershell -ExecutionPolicy Bypass -File tools\run-tests.ps1
+
+  Что делает (ничего не скачивает и никуда не ходит, кроме локального сервера и шрифтов Google):
+    1. Поднимает локальный сервер на этой папке и запускает установленный Chrome (или Edge) без окна,
+       с отдельным временным профилем (ваши сохранения в обычном браузере не трогаются).
+    2. Старое сохранение: создаёт игру в основной версии (index.html, префикс murgrad_), переносит её
+       в бету (murgradbeta_) и проверяет, что коты, гены, монеты, опыт и предметы совпали.
+    3. Debug.runTests() в бете — должно быть 0 ошибок.
+    4. Скриншоты 390×844: дом, город, разведение, Котопедия — днём и ночью; с праздником — город и дом днём и ночью.
+    5. Число SVG-элементов на экране и FPS города (и дома) при замедлении процессора в 4 раза — цель не ниже 30.
+    6. Волна 0: симуляция опыта для трёх стилей игры; бета открывается двойным щелчком (file://) с модулями и CSP;
+       ошибки загрузки модулей и нарушения CSP считаются ошибками; поиск по коду: нет eval, new Function,
+       встроенных обработчиков и чужих адресов (кроме Google Fonts).
+    7. Нажатия: скрипт сам нажимает мышью и пальцем на кота в комнате, на предмет (выбор, удержание и перетаскивание),
+       на здание, кота, голубей и лодку в городе, на разведение, Котопедию и мини-игру — и проверяет, что открылось нужное.
+  Бета состоит из модулей (beta/css, beta/js/...): сервер отдаёт их из этой папки как есть.
+  Результаты — в папке tests-output (она не отправляется на GitHub, см. .gitignore).
+  Управляет браузером по протоколу DevTools — так же, как это делает Playwright, но без установки Node.
+
+  Параметры: -BetaFile <путь>  — проверить другой файл вместо beta\index.html (например, старую копию для сравнения);
+             -SkipTests        — без Debug.runTests() (быстрее); -Quick — без скриншотов и FPS; -Port, -Out — порт сервера и папка результатов.
+#>
+param([string]$BetaFile = '', [int]$Port = 18800, [string]$Out = '', [switch]$SkipTests, [switch]$Quick)
+$ErrorActionPreference = 'Stop'
+$Root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+if (-not $BetaFile) { $BetaFile = Join-Path $Root 'beta\index.html' }
+$BetaFile = (Resolve-Path $BetaFile).Path
+if (-not $Out) { $Out = Join-Path $Root 'tests-output' }
+New-Item -ItemType Directory -Force $Out | Out-Null
+$report = [ordered]@{ started = (Get-Date).ToString('s'); betaFile = $BetaFile }
+$fail = New-Object System.Collections.Generic.List[string]
+function Say($t) { Write-Host $t }
+
+# ---------- 1. локальный сервер (отдельный процесс) ----------
+$server = Start-Job -ArgumentList $Root, $BetaFile, $Port -ScriptBlock {
+  param($Root, $BetaFile, $Port)
+  $l = New-Object System.Net.HttpListener; $l.Prefixes.Add("http://localhost:$Port/"); $l.Start()
+  $types = @{ '.html' = 'text/html; charset=utf-8'; '.mp3' = 'audio/mpeg'; '.js' = 'text/javascript'; '.css' = 'text/css'; '.json' = 'application/json'; '.svg' = 'image/svg+xml' }
+  while ($l.IsListening) {
+    $c = $l.GetContext()
+    try {
+      $p = [Uri]::UnescapeDataString($c.Request.Url.AbsolutePath); if ($p -eq '/') { $p = '/index.html' }
+      if ($p -eq '/beta/index.html') { $f = $BetaFile } else { $f = [IO.Path]::GetFullPath((Join-Path $Root ($p.TrimStart('/') -replace '/', '\'))) }
+      if (($f -eq $BetaFile -or $f.StartsWith($Root + '\')) -and (Test-Path $f -PathType Leaf)) {
+        $b = [IO.File]::ReadAllBytes($f); $e = [IO.Path]::GetExtension($f)
+        $c.Response.ContentType = $(if ($types[$e]) { $types[$e] } else { 'application/octet-stream' })
+        $c.Response.OutputStream.Write($b, 0, $b.Length)
+      } else { $c.Response.StatusCode = 404 }
+    } catch { $c.Response.StatusCode = 500 }
+    $c.Response.Close()
+  }
+}
+
+# ---------- 2. браузер ----------
+$browser = $null
+foreach ($k in 'chrome.exe', 'msedge.exe') {
+  $v = (Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\$k" -ErrorAction SilentlyContinue).'(default)'
+  if ($v -and (Test-Path $v)) { $browser = $v; break }
+}
+if (-not $browser) { throw 'Не найден Chrome или Edge.' }
+$dbg = $Port + 1
+$prof = Join-Path $env:TEMP ('murgrad-test-' + [guid]::NewGuid().ToString('N'))
+# видеокарта включена, как в телефоне (без неё безэкранный Chrome рисует всё процессором и FPS занижается в 2–3 раза)
+$proc = Start-Process $browser -PassThru -ArgumentList @('--headless=new', '--enable-gpu', '--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu-rasterization', "--remote-debugging-port=$dbg", "--user-data-dir=`"$prof`"",
+  '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--mute-audio', '--window-size=390,844', 'about:blank')
+
+$ws = $null
+try {
+  $target = $null
+  for ($i = 0; $i -lt 60 -and -not $target; $i++) {
+    Start-Sleep -Milliseconds 300
+    try { $target = (Invoke-RestMethod "http://127.0.0.1:$dbg/json/list" -TimeoutSec 3) | Where-Object { $_.type -eq 'page' } | Select-Object -First 1 } catch {}
+  }
+  if (-not $target) { throw 'Браузер не ответил.' }
+  $ws = New-Object System.Net.WebSockets.ClientWebSocket
+  $ws.Options.KeepAliveInterval = [TimeSpan]::FromSeconds(20)
+  $ws.ConnectAsync([Uri]$target.webSocketDebuggerUrl, [Threading.CancellationToken]::None).Wait()
+  $script:cid = 0
+  $buf = New-Object byte[] 1048576
+  function Receive-Cdp([datetime]$deadline) {
+    $ms = New-Object IO.MemoryStream
+    do {
+      $left = [int][Math]::Max(1, ($deadline - (Get-Date)).TotalMilliseconds)
+      $t = $ws.ReceiveAsync((New-Object 'ArraySegment[byte]' (, $buf)), [Threading.CancellationToken]::None)
+      if (-not $t.Wait($left)) { throw 'Браузер не ответил вовремя.' }
+      $ms.Write($buf, 0, $t.Result.Count)
+    } while (-not $t.Result.EndOfMessage)
+    [Text.Encoding]::UTF8.GetString($ms.ToArray())
+  }
+  function Cdp([string]$method, $params = @{}, [int]$timeoutSec = 60) {
+    $script:cid++; $my = $script:cid
+    $bytes = [Text.Encoding]::UTF8.GetBytes((@{ id = $my; method = $method; params = $params } | ConvertTo-Json -Depth 8 -Compress))
+    $ws.SendAsync((New-Object 'ArraySegment[byte]' (, $bytes)), 'Text', $true, [Threading.CancellationToken]::None).Wait()
+    $deadline = (Get-Date).AddSeconds($timeoutSec)
+    while ($true) {
+      $raw = Receive-Cdp $deadline
+      if ($raw -notmatch ('"id":' + $my + '[,}]')) { continue }   # события и чужие ответы пропускаем
+      $o = $raw | ConvertFrom-Json
+      if ($o.error) { throw "$method : $($o.error.message)" }
+      return $o.result
+    }
+  }
+  # JS в странице; выражение должно вернуть JSON.stringify(...) или простое значение
+  function Js([string]$expr, [int]$timeoutSec = 60) {
+    $r = Cdp 'Runtime.evaluate' @{ expression = $expr; awaitPromise = $true; returnByValue = $true } $timeoutSec
+    if ($r.exceptionDetails) { throw "Ошибка JS: $($r.exceptionDetails.exception.description)" }
+    return $r.result.value
+  }
+  function Open([string]$path) {
+    try { $pe = Js "JSON.stringify(window.__pageErrors || [])"; foreach ($e in ($pe | ConvertFrom-Json)) { $errors.Add($e) } } catch {}
+    Cdp 'Page.navigate' @{ url = "http://localhost:$Port$path" } | Out-Null
+    for ($i = 0; $i -lt 100; $i++) {
+      Start-Sleep -Milliseconds 200
+      try { if ((Js "document.readyState === 'complete' && typeof UI !== 'undefined' && !!UI._ready && typeof S !== 'undefined' && !!S") -eq $true) { Start-Sleep -Milliseconds 600; return } } catch {}
+    }
+    throw "Страница $path не загрузилась."
+  }
+  function Shot([string]$name, [switch]$Full) {
+    $p = @{ format = 'png' }
+    if ($Full) { $h = [int](Js 'Math.min(4000, document.documentElement.scrollHeight)'); $p.captureBeyondViewport = $true; $p.clip = @{ x = 0; y = 0; width = 390; height = $h; scale = 1 } }
+    $r = Cdp 'Page.captureScreenshot' $p 60
+    [IO.File]::WriteAllBytes((Join-Path $Out "$name.png"), [Convert]::FromBase64String($r.data))
+  }
+  Cdp 'Page.enable' | Out-Null
+  # ошибки скриптов, не загрузившиеся файлы модулей (захват на фазе capture) и нарушения Content-Security-Policy
+  Cdp 'Page.addScriptToEvaluateOnNewDocument' @{ source = "window.__pageErrors = []; addEventListener('error', e => window.__pageErrors.push(location.pathname + ': ' + (e.target && e.target !== window ? 'не загрузился ' + (e.target.src || e.target.href || e.target.tagName) : e.message)), true); addEventListener('unhandledrejection', e => window.__pageErrors.push(location.pathname + ': ' + String(e.reason))); document.addEventListener('securitypolicyviolation', e => window.__pageErrors.push(location.pathname + ': CSP запретил ' + e.violatedDirective + ' ' + e.blockedURI));" } | Out-Null
+  Cdp 'Emulation.setDeviceMetricsOverride' @{ width = 390; height = 844; deviceScaleFactor = 1; mobile = $true } | Out-Null
+  $errors = New-Object System.Collections.Generic.List[string]
+
+  # ---------- 3. старое сохранение: основная версия → бета ----------
+  Say '1) Старое сохранение: основная игра → бета'
+  Open '/index.html'
+  Js "localStorage.clear(); Save.broken = true; 1" | Out-Null   # Save.broken — страница больше ничего не запишет
+  Open '/index.html'
+  $oldRaw = Js @'
+(() => { S.coins = 1234; S.dyn.xp = CONFIG.dynasty.levels[6] + 3; S.items = { treat: 2 }; S.playerName = 'Тест';
+  S.flags.tutorial = TUTORIAL.done; Save.write(); Save.broken = true; return localStorage.getItem('murgrad_save'); })()
+'@
+  Js ("localStorage.setItem('murgradbeta_save', " + ($oldRaw | ConvertTo-Json -Compress) + "); 1") | Out-Null
+  Open '/beta/index.html'
+  $mig = (Js @"
+JSON.stringify((() => { const o = $oldRaw, ids = Object.keys(o.cats);
+  const same = ids.every(id => S.cats[id] && Object.keys(o.cats[id]).every(k => JSON.stringify(o.cats[id][k]) === JSON.stringify(S.cats[id][k])));
+  // уровень по старой таблице (у основной игры она своя; с волны 0 бета переводит опыт на 50 уровней без потери уровня)
+  const oldT = typeof DYN_LEVELS_V8 !== 'undefined' && o.saveVersion <= 8 ? DYN_LEVELS_V8 : CONFIG.dynasty.levels, lv = (x, T) => T.reduce((L, v, i) => x >= v ? i + 1 : L, 1);
+  return { prefix: KEY_PREFIX, broken: !!Save.broken, cats: ids.length, catsSame: same, coins: [o.coins, S.coins], xp: [o.dyn.xp, S.dyn.xp], lvl: [lv(o.dyn.xp, oldT), Dynasty.level()],
+    ver: [o.saveVersion, S.saveVersion], backup: !!localStorage.getItem(KEYS.backup1) || o.saveVersion === S.saveVersion,
+    items: JSON.stringify(o.items) === JSON.stringify(S.items), name: S.playerName === o.playerName,
+    mainUntouched: !!localStorage.getItem('murgrad_save') }; })())
+"@) | ConvertFrom-Json
+  $report.oldSave = $mig
+  # монеты и опыт не должны уменьшиться (увеличиться могут: случайный стартовый кот иногда сразу выполняет «цель разведения»)
+  # уровень династии не должен упасть; при смене версии формата должна появиться резервная копия
+  $okMig = (-not $mig.broken) -and $mig.catsSame -and ($mig.coins[1] -ge $mig.coins[0]) -and ($mig.lvl[1] -ge $mig.lvl[0]) -and $mig.items -and $mig.name -and $mig.backup -and ($mig.prefix -eq 'murgradbeta_')
+  if (-not $okMig) { $fail.Add('старое сохранение открылось с потерями') }
+  Say ("   версия {0}→{1}, коты: {2} (совпали: {3}), монеты {4}→{5}, уровень {6}→{7} (опыт {8}→{9}), предметы: {10}, резервная копия: {11} — {12}" -f $mig.ver[0], $mig.ver[1], $mig.cats, $mig.catsSame, $mig.coins[0], $mig.coins[1], $mig.lvl[0], $mig.lvl[1], $mig.xp[0], $mig.xp[1], $mig.items, $mig.backup, $(if ($okMig) { 'OK' } else { 'ОШИБКА' }))
+
+  # ---------- 3б. сохранение версии 9 (расстановка декора по клеткам) → версия 10 (свободная расстановка) ----------
+  Say '1б) Старое сохранение версии 9 (декор по клеткам) → бета'
+  $v9Raw = Js @'
+(() => { const o = JSON.parse(localStorage.getItem(KEYS.save)); Save.broken = true; o.saveVersion = 9; o.coins = 777;
+  o.decor = { owned: { box: 1, lamp: 1, bed: 2, mouse: 1 }, placed: [{ i: 'box', c: 7, r: 'living' }, { i: 'lamp', c: 2, r: 'living' }, { i: 'bed', c: 13, r: 'living' }, { i: 'bed', c: 4, r: 'bedroom' }, { i: 'mouse', c: 9, r: 'living' }] };
+  if (o.dyn) delete o.dyn.rw; return JSON.stringify(o); })()
+'@
+  Js ("localStorage.removeItem(KEYS.backup1); localStorage.removeItem(KEYS.backup2); localStorage.setItem(KEYS.save, " + ($v9Raw | ConvertTo-Json -Compress) + "); 1") | Out-Null
+  Open '/beta/index.html'
+  $m9 = (Js @"
+JSON.stringify((() => { const o = $v9Raw, ids = Object.keys(o.cats), same = ids.every(id => S.cats[id] && S.cats[id].name === o.cats[id].name && JSON.stringify(S.cats[id].g) === JSON.stringify(o.cats[id].g));
+  const pos = o.decor.placed.map(p => { const q = Decor.cellPos(p.c, p.i); return S.decor.placed.some(e => e.i === p.i && e.r === p.r && e.x === q.x && e.y === q.y); });
+  return { ver: [o.saveVersion, S.saveVersion], cats: ids.length, catsSame: same, coins: [o.coins, S.coins], xp: [o.dyn.xp, S.dyn.xp], placed: [o.decor.placed.length, S.decor.placed.length], samePlaces: pos.every(Boolean),
+    owned: JSON.stringify(o.decor.owned) === JSON.stringify(S.decor.owned), backup: !!localStorage.getItem(KEYS.backup1), valid: validateSave(S).length === 0 }; })())
+"@) | ConvertFrom-Json
+  $report.oldSaveV9 = $m9
+  $ok9 = $m9.catsSame -and ($m9.coins[1] -ge $m9.coins[0]) -and ($m9.xp[1] -ge $m9.xp[0]) -and ($m9.placed[1] -eq $m9.placed[0]) -and $m9.samePlaces -and $m9.owned -and $m9.backup -and $m9.valid -and ($m9.ver[1] -eq 10)
+  if (-not $ok9) { $fail.Add('сохранение версии 9 открылось с потерями') }
+  Say ("   версия {0}→{1}, коты: {2} (совпали: {3}), монеты {4}→{5}, декор: {6}→{7} (на тех же местах: {8}), кладовка: {9}, резервная копия: {10} — {11}" -f $m9.ver[0], $m9.ver[1], $m9.cats, $m9.catsSame, $m9.coins[0], $m9.coins[1], $m9.placed[0], $m9.placed[1], $m9.samePlaces, $m9.owned, $m9.backup, $(if ($ok9) { 'OK' } else { 'ОШИБКА' }))
+
+  # ---------- 4. Debug.runTests() ----------
+  if (-not $SkipTests) {
+    Say '2) Debug.runTests() — пара минут'
+    $t = (Js "JSON.stringify((() => { const t0 = performance.now(), r = Debug.runTests(); return { head: r[0], fails: r.filter(l => l.startsWith('FAIL')), sec: Math.round((performance.now() - t0) / 1000) }; })())" 900) | ConvertFrom-Json
+    $report.tests = $t; Say "   $($t.head) (за $($t.sec) с)"
+    foreach ($f in $t.fails) { Say "   $f"; $fail.Add($f) }
+    Open '/beta/index.html'
+  }
+  # симуляция опыта династии для трёх стилей игры (таблица баланса, волна 0)
+  $sim = Js "typeof Debug.balanceSim === 'function' ? JSON.stringify(Object.keys(Debug.STYLES).map(k => Debug.balanceSim(k))) : '[]'"
+  $report.balanceSim = ($sim | ConvertFrom-Json)
+  foreach ($r in $report.balanceSim) { Say ("   {0,-16} ур.10 — {1} ч, ур.25 — {2} ч, ур.40 — {3} ч, ур.50 — {4} ч{5}" -f $r.'стиль', $r.'ур.10, ч', $r.'ур.25, ч', $r.'ур.40, ч', $r.'ур.50, ч', $(if ($r.'ур.10, дней') { " (≈ $($r.'ур.10, дней') / $($r.'ур.25, дней') / $($r.'ур.50, дней') дней)" } else { '' })) }
+
+  if (-not $Quick) { # -Quick: только сохранение, тесты и двойной щелчок — без скриншотов и FPS
+  # ---------- 5. скриншоты и счёт элементов ----------
+  $countJs = @'
+JSON.stringify((() => { const scr = document.querySelector('.screen.on'); if (!scr) return {};
+  const els = [...scr.querySelectorAll('svg *')], W = innerWidth, H = innerHeight; let vis = 0;
+  for (const e of els){ const r = e.getBoundingClientRect(); if (!r.width && !r.height) continue; let b = { top: 0, left: 0, right: W, bottom: H };
+    const clip = e.closest('.tscroll, .room'); if (clip){ const c = clip.getBoundingClientRect(); b = { top: Math.max(0, c.top), left: Math.max(0, c.left), right: Math.min(W, c.right), bottom: Math.min(H, c.bottom) }; }
+    if (r.bottom > b.top && r.top < b.bottom && r.right > b.left && r.left < b.right) vis++; }
+  return { all: els.length, visible: vis, uses: scr.querySelectorAll('svg use').length }; })())
+'@
+  Js "Dev.unlockAll && Dev.unlockAll(); S.flags.tutorial = TUTORIAL.done; 1" | Out-Null
+  # праздничные окна (новый мифический кот и т. п.) закрываем, чтобы они не загораживали экраны
+  $closeCel = "(() => { const o = document.querySelectorAll('.celebrate'); o.forEach(x => x.click()); return o.length; })()"
+  for ($k = 0; $k -lt 8; $k++) { Start-Sleep -Milliseconds 700; if ([int](Js $closeCel) -eq 0 -and $k -gt 1) { break } }
+  $report.screens = [ordered]@{}
+  Say '3) Скриншоты 390×844 (дом, город, разведение, Котопедия — день и ночь; праздник — город и дом)'
+  foreach ($hol in @($false, $true)) {
+    $scrs = if ($hol) { @('home', 'town') } else { @('home', 'town', 'breed', 'codex') }
+    foreach ($ph in @('day', 'night')) {
+      foreach ($s in $scrs) {
+        $name = $(if ($hol) { "ny-" } else { '' }) + "$s-$ph"
+        Js "Holiday.force = $(if ($hol) { 'true' } else { 'null' }); S.settings.dayMode = '$ph'; if (typeof DayClock !== 'undefined') DayClock.cur = null; UI.show('$s'); scrollTo(0, 0); 1" | Out-Null
+        Start-Sleep -Milliseconds 1500
+        if ($s -eq 'town') { Js "(() => { const m = document.querySelector('.townmap'); if (m) m.scrollIntoView({ block: 'center' }); return 1; })()" | Out-Null; Start-Sleep -Milliseconds 300 }
+        if ($s -eq 'home') { Js "(() => { const m = document.querySelector('#scr-home .room'); if (m) m.scrollIntoView({ block: 'center' }); return 1; })()" | Out-Null; Start-Sleep -Milliseconds 300 }
+        if ([int](Js $closeCel) -gt 0) { Start-Sleep -Milliseconds 700; Js $closeCel | Out-Null; Start-Sleep -Milliseconds 300 }
+        $cnt = (Js $countJs) | ConvertFrom-Json
+        $report.screens[$name] = $cnt
+        Shot $name
+        Say ("   {0,-14} элементов SVG: всего {1}, видно {2}, <use> {3}" -f $name, $cnt.all, $cnt.visible, $cnt.uses)
+      }
+    }
+  }
+  Js "Holiday.force = null; delete S.settings.dayMode; 1" | Out-Null
+
+  # волна 1: все комнаты днём и ночью (с котами и набором), каждый набор целиком, магазин декора
+  Say '3б) Комнаты днём и ночью, наборы декора, магазин'
+  Js @'
+(() => { const t = Cats.list()[0], ch = ['sleepy', 'calm', 'goof', 'proud', 'sly', 'dreamer', 'klutz'];
+  for (let i = Cats.list().length; i < 11; i++){ const c = Cats.make({ g: JSON.parse(JSON.stringify(t.g)), name: 'Кот' + i, seed: 4000 + i * 97, char: ch[i % 7], quirk: 0 }); c.home = 'house'; Cats.add(c); }
+  window.__room = (r, ids, cats) => { S.decor.placed = S.decor.placed.filter(p => p.r !== r); for (const id of ids){ S.decor.owned[id] = Math.max(S.decor.owned[id] || 0, S.decor.placed.filter(p => p.i === id).length + 1); Decor.put(id, r); }
+    Cats.list().filter(c => c.home === 'house').forEach((c, i) => { if (i < cats) c.room = r; else if (c.room === r) c.room = r === 'living' ? 'bedroom' : 'living'; });
+    UI.room = r; UI.deco.edit = false; UI.catPos = {}; };
+  return 1; })()
+'@ | Out-Null
+  $roomSets = [ordered]@{ living = 'forest'; bedroom = 'pink'; kitchen = 'sea'; attic = 'attic'; playroom = 'play'; garden = 'green' }
+  $extra = @{ living = "'sofa','lamp','bookshelf','wallshelf','ball'"; bedroom = "'wardrobe','drawer','painting'"; kitchen = "'bowls','fountain','stool'"; attic = "'wardrobe','globe','books'"; playroom = "'tower','mouse','flags'"; garden = "'sunspot','butterfly','hangpot'" }
+  foreach ($r in $roomSets.Keys) {
+    foreach ($ph in @('day', 'night')) {
+      $name = "room-$r-$ph"
+      Js "S.settings.dayMode = '$ph'; DayClock.cur = null; __room('$r', DECOR_SETS.$($roomSets[$r]).items.concat([$($extra[$r])]), 9); UI.show('home'); 1" | Out-Null
+      Start-Sleep -Milliseconds 1300
+      Js "(() => { document.querySelectorAll('.celebrate').forEach(x => x.click()); const m = document.querySelector('#scr-home .room'); if (m) m.scrollIntoView({ block: 'center' }); return 1; })()" | Out-Null; Start-Sleep -Milliseconds 400
+      $cnt = (Js $countJs) | ConvertFrom-Json; $report.screens[$name] = $cnt; Shot $name
+      Say ("   {0,-22} элементов SVG: всего {1}, видно {2}" -f $name, $cnt.all, $cnt.visible)
+      if ([int]$cnt.visible -gt 1500) { $fail.Add("больше 1500 видимых элементов SVG: $name") }
+    }
+  }
+  foreach ($k in $roomSets.Values) {
+    $name = "set-$k"
+    Js "S.settings.dayMode = 'day'; DayClock.cur = null; __room('living', DECOR_SETS.$k.items, 0); UI.show('home'); 1" | Out-Null
+    Start-Sleep -Milliseconds 1200
+    $st = (Js "(() => { const m = document.querySelector('#scr-home .room'); if (m) m.scrollIntoView({ block: 'center' }); const b = document.querySelector('.setbar'); return JSON.stringify({ bar: b ? b.textContent : '', fx: document.querySelectorAll('.room .sfx').length, placed: Decor.inRoom('living').length }); })()") | ConvertFrom-Json
+    Start-Sleep -Milliseconds 400; Shot $name
+    Say ("   {0,-22} предметов {1}, частиц эффекта {2}, «{3}»" -f $name, $st.placed, $st.fx, $st.bar)
+    if ($st.bar -notmatch 'собран') { $fail.Add("набор $k не собрался в комнате") }
+  }
+  foreach ($tab in @('all', 'sets')) {
+    Js "UI.shopTab = '$tab'; UI.show('home'); UI.openShop(); 1" | Out-Null; Start-Sleep -Milliseconds 900
+    $ov = Js "(() => { const s = document.querySelector('.shop'); return s ? s.scrollWidth - s.clientWidth : -1; })()"
+    Shot "shop-$tab"; Say ("   shop-{0,-17} лишняя ширина: {1}px" -f $tab, $ov)
+    if ([int]$ov -gt 1) { $fail.Add("магазин декора шире экрана ($tab)") }
+    Js "(() => { [...document.querySelectorAll('button')].filter(b => b.textContent === 'Закрыть').forEach(b => b.click()); return 1; })()" | Out-Null; Start-Sleep -Milliseconds 400
+  }
+  Js "delete S.settings.dayMode; 1" | Out-Null
+
+  # ---------- 6. FPS при замедлении процессора в 4 раза ----------
+  Say '4) FPS при замедлении процессора в 4 раза (цель — не ниже 30)'
+  # три замера по 1,5 с, берём средний по величине (медиану) — случайные подтормаживания машины не портят итог
+  $fpsJs = "(async () => { const one = () => new Promise(res => { let n = 0, t0 = 0; const f = t => { if (!t0) t0 = t; n++; if (t - t0 < 1500) requestAnimationFrame(f); else res(n * 1000 / (t - t0)); }; requestAnimationFrame(f); }); const a = []; for (let i = 0; i < 3; i++) a.push(await one()); a.sort((x, y) => x - y); return Math.round(a[1] * 10) / 10; })()"
+  $gpu = Js "(() => { try { const g = document.createElement('canvas').getContext('webgl'); const e = g && g.getExtension('WEBGL_debug_renderer_info'); return g ? String(e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : g.getParameter(g.RENDERER)) : 'нет WebGL'; } catch (x) { return 'нет WebGL'; } })()"
+  $soft = $gpu -match 'SwiftShader|Software|Basic Render|нет WebGL'
+  $report.gpu = $gpu; Say "   рисует: $gpu$(if ($soft) { ' — БЕЗ видеокарты, кадры занижены' })"
+  Cdp 'Emulation.setCPUThrottlingRate' @{ rate = 4 } | Out-Null
+  $report.fps = [ordered]@{}
+  $cases = @(
+    @{ n = 'эталон: пустой экран'; js = "Holiday.force = null; UI.show('breed'); scrollTo(0, 0); 1"; ref = $true },
+    @{ n = 'город, экономно'; js = "Holiday.force = null; S.settings.dayMode = 'day'; S.settings.gfx = 'eco'; if (typeof Gfx !== 'undefined') Gfx.apply(); DayClock.cur = null; UI.show('town'); document.querySelector('.townmap').scrollIntoView({ block: 'center' }); 1"; after = "delete S.settings.gfx; if (typeof Gfx !== 'undefined') Gfx.apply(); 1" },
+    @{ n = 'город, день'; js = "Holiday.force = null; S.settings.dayMode = 'day'; DayClock.cur = null; UI.show('town'); document.querySelector('.townmap').scrollIntoView({ block: 'center' }); 1" },
+    @{ n = 'город, смена фазы'; js = "delete S.settings.dayMode; DayClock.cur = 'x'; S.settings.dayMode = 'night'; DayClock.apply(false); 1"; noWait = $true },
+    @{ n = 'город, праздник'; js = "Holiday.force = true; S.settings.dayMode = 'night'; DayClock.cur = null; UI.show('town'); document.querySelector('.townmap').scrollIntoView({ block: 'center' }); 1" },
+    @{ n = 'дом, полная комната'; js = "Holiday.force = null; S.settings.dayMode = 'night'; DayClock.cur = null; __room('living', DECOR_SETS.sea.items.concat(['sofa','lamp','bookshelf','wardrobe','ball','bed','tower','plant','painting','wallshelf','hearth','rug']), 9); UI.show('home'); (document.querySelector('#scr-home .room') || document.body).scrollIntoView({ block: 'center' }); 1" },
+    @{ n = 'дом, праздник'; js = "Holiday.force = true; S.settings.dayMode = 'day'; DayClock.cur = null; UI.show('home'); (document.querySelector('#scr-home .room') || document.body).scrollIntoView({ block: 'center' }); 1" }
+  )
+  foreach ($c in $cases) {
+    Js $c.js | Out-Null; if (-not $c.noWait) { Start-Sleep -Milliseconds 1500 }
+    $fps = [double](Js $fpsJs 60)
+    if ($c.after) { Js $c.after | Out-Null }
+    $report.fps[$c.n] = $fps
+    if ($c.ref) { $refFps = $fps; Say ("   {0,-22} {1} FPS (столько даёт сам браузер без картинок — потолок для этой машины)" -f $c.n, $fps); continue }
+    Say ("   {0,-22} {1} FPS {2}" -f $c.n, $fps, $(if ($fps -ge 30) { 'OK' } else { '— меньше 30' }))
+    if ($fps -lt 30) { $fail.Add("FPS ниже 30: $($c.n) = $fps") }
+  }
+  Cdp 'Emulation.setCPUThrottlingRate' @{ rate = 1 } | Out-Null
+
+  } # конец блока скриншотов и FPS
+  # ---------- 6б. нажатия: настоящие события мыши и пальца (CDP), как у игрока ----------
+  # Скрипт сам нажимает на кота, на предмет, на здание и т. д. и проверяет, что открылось нужное. Так поломки «нажатие ничего не делает» не проскочат.
+  Say '8) Нажатия мышью и пальцем'
+  Open '/beta/index.html'
+  Cdp 'Emulation.setTouchEmulationEnabled' @{ enabled = $true; maxTouchPoints = 5 } | Out-Null
+  function Mouse([string]$type, [double]$x, [double]$y) { Cdp 'Input.dispatchMouseEvent' @{ type = $type; x = $x; y = $y; button = 'left'; buttons = $(if ($type -eq 'mouseReleased') { 0 } else { 1 }); clickCount = 1 } | Out-Null }
+  function Touch([string]$type, [double]$x, [double]$y) { $pts = @(); if ($type -ne 'touchEnd') { $pts = @(@{ x = $x; y = $y }) }; Cdp 'Input.dispatchTouchEvent' @{ type = $type; touchPoints = $pts } | Out-Null }
+  function Pt([string]$expr) { $r = Js $expr; if ($r -eq 'null' -or -not $r) { return $null }; return ($r | ConvertFrom-Json) }
+  function Click($p) { Mouse 'mouseMoved' $p.x $p.y; Mouse 'mousePressed' $p.x $p.y; Start-Sleep -Milliseconds 60; Mouse 'mouseReleased' $p.x $p.y; Start-Sleep -Milliseconds 350 }
+  function Tap($p) { Touch 'touchStart' $p.x $p.y; Start-Sleep -Milliseconds 70; Touch 'touchEnd' $p.x $p.y; Start-Sleep -Milliseconds 450 }
+  $taps = New-Object System.Collections.Generic.List[object]
+  function Check([string]$name, $p, [string]$okExpr) {
+    if (-not $p) { $taps.Add([ordered]@{ n = $name; ok = $false; why = 'не нашлось, куда нажать' }); $fail.Add("нажатие: $name — не нашлось, куда нажать"); Say ("   {0,-52} НЕТ ЦЕЛИ" -f $name); return }
+    $ok = (Js $okExpr) -eq $true; $taps.Add([ordered]@{ n = $name; ok = $ok })
+    if (-not $ok) { $fail.Add("нажатие не сработало: $name") }
+    Say ("   {0,-52} {1}" -f $name, $(if ($ok) { 'OK' } else { 'НЕ СРАБОТАЛО' }))
+  }
+  Js @'
+(() => { S.flags.tutorial = TUTORIAL.done; Dev.unlockAll && Dev.unlockAll(); document.querySelectorAll('.celebrate').forEach(x => x.click());
+  const t = Cats.list().find(c => !c.myth) || Cats.list()[0], ch = ['sleepy', 'calm', 'goof', 'proud', 'sly', 'dreamer'];
+  for (let i = Cats.list().length; i < 8; i++){ const c = Cats.make({ g: JSON.parse(JSON.stringify(t.g)), name: 'Тап' + i, seed: 7000 + i * 31, char: ch[i % 6], quirk: 0 }); c.home = 'house'; Cats.add(c); }
+  Cats.list().filter(c => c.home === 'house').forEach(c => c.room = 'living');
+  S.decor.placed = S.decor.placed.filter(p => p.r !== 'living'); for (const id of ['bed', 'box', 'aquarium', 'plant']){ S.decor.owned[id] = Math.max(S.decor.owned[id] || 0, S.decor.placed.filter(p => p.i === id).length + 1); Decor.put(id, 'living', null, null); }
+  // работник в городе — чтобы было на кого нажать на карте
+  const job = Object.keys(BUILDING_SLOTS).find(b => Town.isOpen(b) && BUILDING_SLOTS[b] > 0), w = Cats.list().filter(c => c.home === 'house')[7]; if (job && w){ w.home = 'town'; w.job = job; delete w.room; }
+  window.__hit = { pet: 0, poke: 0, bld: 0, mv: 0, toast: '' }; { const m0 = Decor.move; Decor.move = function (){ __hit.mv++; return m0.apply(this, arguments); }; const t0 = UI.toast; UI.toast = function (m){ __hit.toast = String(m); return t0.apply(this, arguments); }; }
+  for (const [k, f] of [['pet', 'petSprite'], ['poke', 'townPoke'], ['bld', 'openBuilding']]){ const o = UI[f]; UI[f] = function (){ __hit[k]++; return o.apply(this, arguments); }; }
+  // точка на экране, где под пальцем действительно этот элемент (а не что-то поверх него)
+  window.__pt = (sel, skip = []) => { for (const n of document.querySelectorAll(sel)){ if (skip.includes(n) || n._busy || n.classList.contains('walk')) continue; /* идущий кот ещё в пути — в него не целимся */ n.scrollIntoView({ block: 'center', inline: 'center' }); const b = n.getBoundingClientRect(); if (!b.width) continue;
+      for (const [fx, fy] of [[.5, .6], [.5, .4], [.45, .75], [.6, .5], [.5, .85]]){ const x = b.left + b.width * fx, y = b.top + b.height * fy, e = document.elementFromPoint(x, y);
+        if (e && (e === n || n.contains(e))){ window.__last = n; return JSON.stringify({ x: Math.round(x), y: Math.round(y) }); } } } return 'null'; };
+  UI.deco.edit = false; UI.room = 'living'; UI.show('home'); return 1; })()
+'@ | Out-Null
+  Start-Sleep -Milliseconds 800
+  $goHome = "UI.deco.edit = false; UI.deco.sel = null; UI.show('home'); document.querySelectorAll('.sheet-bg').forEach(x => x.remove()); 1"
+  # --- комната: кот ---
+  Start-Sleep -Milliseconds 2800 # коты доходят до своих мест (переход до 2,6 с)
+  Js "__hit.pet = 0; 1" | Out-Null; $p = Pt "__pt('#scr-home .room .sprite')"; if ($p) { Click $p }
+  Check 'Комната: нажатие мышью на кота' $p '__hit.pet === 1'
+  if ($taps[$taps.Count - 1].ok -ne $true) { Say ('      (вызовов: ' + (Js '__hit.pet') + ')') }
+  Js "__hit.pet = 0; 1" | Out-Null; $p = Pt "__pt('#scr-home .room .sprite', [__last])"; if ($p) { Tap $p }
+  Check 'Комната: нажатие пальцем на кота' $p '__hit.pet === 1'
+  # --- прокрутка страницы пальцем, начиная с комнаты ---
+  Js "document.querySelector('#scr-home .room').scrollIntoView({ block: 'start' }); window.__sy = document.querySelector('#scr-home .room').getBoundingClientRect().top; 1" | Out-Null; Start-Sleep -Milliseconds 300; $p = Pt "(() => { const b = document.querySelector('#scr-home .room').getBoundingClientRect(); return JSON.stringify({ x: Math.round(b.left + b.width / 2), y: Math.round(b.top + b.height / 2) }); })()"
+  if ($p) { Touch 'touchStart' $p.x $p.y; for ($s = 1; $s -le 12; $s++) { Touch 'touchMove' $p.x ($p.y - $s * 22); Start-Sleep -Milliseconds 16 }; Touch 'touchEnd' $p.x ($p.y - 264); Start-Sleep -Milliseconds 600 }
+  Check 'Комната: прокрутка страницы пальцем' $p "document.querySelector('#scr-home .room').getBoundingClientRect().top < __sy - 40"
+  # --- расстановка: выбор, удержание и перетаскивание, свайп без удержания ---
+  Js "UI.deco.edit = true; UI.deco.sel = null; UI.show('home'); 1" | Out-Null; Start-Sleep -Milliseconds 500
+  $p = Pt "__pt('#scr-home .room .dk[data-k]:not(.ed.on)')"; $k = Js "__last ? +__last.dataset.k : -1"
+  if ($p) { Tap $p }
+  Check 'Расстановка: короткое нажатие пальцем выбирает предмет' $p "UI.deco.sel === S.decor.placed[$k]"
+  Js "UI.deco.sel = null; UI.show('home'); 1" | Out-Null; Start-Sleep -Milliseconds 400
+  $p = Pt "__pt('#scr-home .room .dk[data-k]')"; $k = Js "__last ? +__last.dataset.k : -1"; Js "window.__pos = JSON.stringify([S.decor.placed[$k].x, S.decor.placed[$k].y]); __hit.mv = 0; __hit.toast = ''; 1" | Out-Null
+  if ($p) { Touch 'touchStart' $p.x $p.y; Start-Sleep -Milliseconds 120; for ($s = 1; $s -le 6; $s++) { Touch 'touchMove' $p.x ($p.y - $s * 12); Start-Sleep -Milliseconds 25 }; Touch 'touchEnd' $p.x ($p.y - 72); Start-Sleep -Milliseconds 500 }
+  Check 'Расстановка: быстрый свайп пальцем предмет не двигает' $p "JSON.stringify([S.decor.placed[$k].x, S.decor.placed[$k].y]) === __pos"
+  Js "UI.deco.sel = null; UI.show('home'); 1" | Out-Null; Start-Sleep -Milliseconds 400
+  $p = Pt "__pt('#scr-home .room .dk[data-k]')"; $k = Js "__last ? +__last.dataset.k : -1"; Js "window.__pos = JSON.stringify([S.decor.placed[$k].x, S.decor.placed[$k].y]); __hit.mv = 0; __hit.toast = ''; 1" | Out-Null
+  if ($p) { Touch 'touchStart' $p.x $p.y; Start-Sleep -Milliseconds 450; for ($s = 1; $s -le 8; $s++) { Touch 'touchMove' ($p.x + $s * 6) ($p.y + $s * 2); Start-Sleep -Milliseconds 40 }; Touch 'touchEnd' ($p.x + 48) ($p.y + 16); Start-Sleep -Milliseconds 500 }
+  Check 'Расстановка: удержание пальцем и перетаскивание' $p "__hit.mv > 0 || /не встанет|на стену/.test(__hit.toast)"
+  Js "UI.deco.sel = null; UI.show('home'); 1" | Out-Null; Start-Sleep -Milliseconds 400
+  $p = Pt "__pt('#scr-home .room .dk[data-k]')"; $k = Js "__last ? +__last.dataset.k : -1"
+  if ($p) { Click $p }
+  Check 'Расстановка: щелчок мышью выбирает предмет' $p "UI.deco.sel === S.decor.placed[$k]"
+  Js "UI.deco.sel = null; UI.show('home'); 1" | Out-Null; Start-Sleep -Milliseconds 400
+  $p = Pt "__pt('#scr-home .room .dk[data-k]')"; $k = Js "__last ? +__last.dataset.k : -1"; Js "window.__pos = JSON.stringify([S.decor.placed[$k].x, S.decor.placed[$k].y]); __hit.mv = 0; __hit.toast = ''; 1" | Out-Null
+  if ($p) { Mouse 'mouseMoved' $p.x $p.y; Mouse 'mousePressed' $p.x $p.y; for ($s = 1; $s -le 8; $s++) { Mouse 'mouseMoved' ($p.x - $s * 6) ($p.y + $s * 2); Start-Sleep -Milliseconds 30 }; Mouse 'mouseReleased' ($p.x - 48) ($p.y + 16); Start-Sleep -Milliseconds 500 }
+  Check 'Расстановка: перетаскивание мышью' $p "__hit.mv > 0 || /не встанет|на стену/.test(__hit.toast)"
+  Js $goHome | Out-Null; Start-Sleep -Milliseconds 400
+  # --- город ---
+  Js "UI.show('town'); 1" | Out-Null; Start-Sleep -Milliseconds 1200
+  Js "__hit.bld = 0; 1" | Out-Null; $p = Pt "__pt('.townmap .bld[data-b]:not([data-b=home])')"; if ($p) { Tap $p }
+  Check 'Город: нажатие пальцем на здание открывает его' $p "__hit.bld === 1 && !!document.querySelector('.sheet-bg')"
+  $p = Pt "__pt('.sheet .intrwrap .iobj')"; if ($p) { Tap $p }
+  Check 'Город: предмет внутри здания отзывается' $p "!!document.querySelector('.intrwrap .iobj.go')"
+  Js "document.querySelectorAll('.sheet-bg').forEach(x => x.remove()); __hit.pet = 0; 1" | Out-Null
+  $p = Pt "__pt('.townmap .sprite')"; if ($p) { Click $p }
+  Check 'Город: нажатие мышью на кота' $p '__hit.pet === 1'
+  Js "__hit.poke = 0; 1" | Out-Null; $p = Pt "__pt('.townmap .tobj[data-o=pigeon]')"; if ($p) { Tap $p }
+  Check 'Город: голуби' $p '__hit.poke === 1'
+  Js "__hit.poke = 0; 1" | Out-Null; $p = Pt "__pt('.townmap .tobj[data-o=boat]')"; if ($p) { Click $p }
+  Check 'Город: лодка' $p '__hit.poke === 1'
+  # --- разведение, Котопедия, мини-игра ---
+  Js "document.querySelectorAll('.sheet-bg').forEach(x => x.remove()); UI.show('breed'); 1" | Out-Null; Start-Sleep -Milliseconds 500
+  $p = Pt "__pt('#scr-breed .pslot')"; if ($p) { Tap $p }
+  Check 'Разведение: выбор кота открывает список' $p "!!document.querySelector('.sheet-bg')"
+  Js "document.querySelectorAll('.sheet-bg').forEach(x => x.remove()); UI.show('codex'); window.__cx = document.querySelector('#scr-codex').innerHTML.length + '|' + document.querySelectorAll('.sheet-bg').length; 1" | Out-Null; Start-Sleep -Milliseconds 500
+  $p = Pt "__pt('#scr-codex .btn.alt')"; if ($p) { Click $p }
+  Check 'Котопедия: кнопка раздела' $p "(document.querySelector('#scr-codex').innerHTML.length + '|' + document.querySelectorAll('.sheet-bg').length) !== __cx"
+  Js "document.querySelectorAll('.sheet-bg').forEach(x => x.remove()); UI.openMatchGame('level', 0); 1" | Out-Null; Start-Sleep -Milliseconds 700
+  $p = Pt "__pt('.sheet .gem')"; if ($p) { Tap $p }
+  Check 'Мини-игра «Сокровища»: нажатие на фишку' $p "!!document.querySelector('.gem.sel')"
+  Js "document.querySelectorAll('.sheet-bg').forEach(x => x.remove()); 1" | Out-Null
+  Cdp 'Emulation.setTouchEmulationEnabled' @{ enabled = $false } | Out-Null
+  $report['taps'] = $taps.ToArray()
+
+  # ---------- 7. ошибки страницы ----------
+  $pe = Js "JSON.stringify(window.__pageErrors || [])"; foreach ($e in ($pe | ConvertFrom-Json)) { $errors.Add($e) }
+  $report.pageErrors = @($errors)
+  foreach ($e in $errors) { $fail.Add("ошибка в консоли: $e") }
+  Say "5) Ошибки в консоли: $($errors.Count)"
+
+  # ---------- 8. двойной щелчок: бета открывается как файл (file://) — модули и CSP не мешают ----------
+  if ($BetaFile -eq (Join-Path $Root 'beta\index.html')) {
+    Cdp 'Page.navigate' @{ url = ([Uri]$BetaFile).AbsoluteUri } | Out-Null; Start-Sleep -Seconds 4
+    $fr = (Js "JSON.stringify({ ready: typeof UI !== 'undefined' && !!UI._ready, scripts: document.scripts.length, prefix: typeof KEY_PREFIX !== 'undefined' ? KEY_PREFIX : '', errors: window.__pageErrors || [] })") | ConvertFrom-Json
+    $report.fileOpen = $fr
+    $okFile = $fr.ready -and $fr.prefix -eq 'murgradbeta_' -and -not $fr.errors.Count
+    Say ("6) Двойной щелчок по beta\index.html (file://): игра {0}, скриптов {1}, ошибок {2} — {3}" -f $(if ($fr.ready) { 'запустилась' } else { 'НЕ запустилась' }), $fr.scripts, $fr.errors.Count, $(if ($okFile) { 'OK' } else { 'ОШИБКА' }))
+    foreach ($e in $fr.errors) { Say "   $e" }
+    if (-not $okFile) { $fail.Add('бета не открывается двойным щелчком (file://)') }
+  }
+
+  # ---------- 9. безопасность: поиск по коду беты ----------
+  $betaDir = Split-Path $BetaFile
+  $code = @(Get-ChildItem $betaDir -Recurse -Include *.js, *.html, *.css -File | Where-Object { $_.FullName -notmatch '\\tests-output\\' })
+  $sec = [ordered]@{ eval = 0; newFunction = 0; inlineHandlers = 0; inlineScripts = 0; urls = @() }
+  foreach ($fl in $code) { $tx = [IO.File]::ReadAllText($fl.FullName, [Text.Encoding]::UTF8)
+    $sec.eval += ([regex]::Matches($tx, '\beval\s*\(')).Count
+    $sec.newFunction += ([regex]::Matches($tx, 'new\s+Function\s*\(')).Count
+    if ($fl.Extension -eq '.html') { $sec.inlineHandlers += ([regex]::Matches($tx, '<[^>]+\son[a-z]+\s*=', 'IgnoreCase')).Count; $sec.inlineScripts += ([regex]::Matches($tx, '<script(?![^>]*\bsrc=)[^>]*>', 'IgnoreCase')).Count }
+    foreach ($m in [regex]::Matches($tx, 'https?://[a-z0-9.-]+', 'IgnoreCase')) { if ($sec.urls -notcontains $m.Value) { $sec.urls += $m.Value } } }
+  # разрешены только Google Fonts, адрес самого сайта и служебный адрес SVG
+  $badUrls = @($sec.urls | Where-Object { $_ -notmatch '^https://(fonts\.googleapis\.com|fonts\.gstatic\.com|coestar27\.github\.io)$' -and $_ -notmatch '^http://www\.w3\.org$' })
+  $report.security = $sec
+  $okSec = -not ($sec.eval + $sec.newFunction + $sec.inlineHandlers + $sec.inlineScripts) -and -not $badUrls.Count
+  Say ("7) Безопасность: eval {0}, new Function {1}, встроенных обработчиков {2}, встроенных скриптов {3}, чужих адресов {4} — {5}" -f $sec.eval, $sec.newFunction, $sec.inlineHandlers, $sec.inlineScripts, $badUrls.Count, $(if ($okSec) { 'OK' } else { 'ОШИБКА' }))
+  foreach ($b in $badUrls) { Say "   чужой адрес: $b" }
+  if (-not $okSec) { $fail.Add('проверка безопасности кода не пройдена') }
+  $report.finished = (Get-Date).ToString('s')
+  $report.result = $(if ($fail.Count) { 'ЕСТЬ ОШИБКИ' } else { 'ВСЁ В ПОРЯДКЕ' })
+  $report.problems = @($fail)
+  ($report | ConvertTo-Json -Depth 6) | Out-File -Encoding utf8 (Join-Path $Out 'report.json')
+  Say ''
+  Say "Итог: $($report.result). Скриншоты и report.json — в $Out"
+  foreach ($f in $fail) { Say "  - $f" }
+}
+finally {
+  if ($ws) { try { $ws.Dispose() } catch {} }
+  if ($proc -and -not $proc.HasExited) { & taskkill.exe /PID $proc.Id /T /F 2>$null | Out-Null }
+  Stop-Job $server -ErrorAction SilentlyContinue; Remove-Job $server -Force -ErrorAction SilentlyContinue
+  Start-Sleep -Milliseconds 500; Remove-Item $prof -Recurse -Force -ErrorAction SilentlyContinue
+}
+if ($fail.Count) { exit 1 } else { exit 0 }

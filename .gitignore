@@ -1,0 +1,3 @@
+﻿# Результаты локальных проверок (tools\run-tests.ps1) — не отправлять на GitHub
+tests-output/
+backup/

@@ -225,6 +225,9 @@ input.name{font:inherit;font-size:18px;border:3px solid var(--outline);border-ra
 .pz .hdr .pa{flex:0 0 auto} .pz .hdr > div:last-child{flex:1;min-width:0} .pz .hdr.two svg{width:44px}
 /* этап 6: комната-питомник, город, коллекция */
 .room{position:relative;border:3px solid var(--outline);border-radius:20px;overflow:hidden;box-shadow:0 4px 0 var(--outline);background:#F6E7D8;margin-bottom:8px}
+.room .rtw{animation:rtw 2.4s ease-in-out infinite}.room .rtw1{animation-delay:-.8s}.room .rtw2{animation-delay:-1.6s}
+@keyframes rtw{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){ .room .rtw{animation:none} }
 .room svg.rm{display:block;width:100%;height:auto;touch-action:manipulation}
 .sprite{cursor:pointer}
 .sprite .hop{transform-box:fill-box}
@@ -282,6 +285,38 @@ input.name{font:inherit;font-size:18px;border:3px solid var(--outline);border-ra
 .townmap .lighthouse.go .beam{animation:beam 1.6s ease-in-out}
 @keyframes beam{50%{opacity:.9;transform:scale(2.2)}}
 .townmap .lighthouse .beam{transform-box:fill-box;transform-origin:50% 50%}
+/* Art: тени от солнца — солнце слева, тени ложатся вправо-назад; утром и на закате длиннее, ночью почти исчезают */
+.townmap{--t-cast:skewX(-38deg) scaleY(.3);--t-cast-o:.17;--t-tx:4px}
+.townmap[data-time=morning]{--t-cast:skewX(-55deg) scaleY(.42);--t-cast-o:.15;--t-tx:8px}
+.townmap[data-time=sunset]{--t-cast:skewX(-64deg) scaleY(.52);--t-cast-o:.21;--t-tx:12px}
+.townmap[data-time=night]{--t-cast-o:.04;--t-tx:1px}
+.townmap .cast{transform-box:fill-box;transform-origin:0 100%;transform:var(--t-cast);opacity:var(--t-cast-o)}
+.townmap .cast-t{transform:translateX(var(--t-tx));opacity:calc(var(--t-cast-o) * 5)}
+.townmap .night-only{opacity:var(--t-lamp)}
+/* Новогодний Мурград: снег на земле, снегопад, мигающие огоньки, подарок под ёлкой */
+.townmap.ny{--t-grass:#EAF0F8;--t-road:#EFE8DC}
+.townmap.ny[data-time=night]{--t-grass:#C3CDE2;--t-road:#CFC6BC}
+.townmap .snow{position:absolute;inset:0;pointer-events:none;opacity:.9;
+  background-image:radial-gradient(circle,#fff 0 1.8px,transparent 2.4px),radial-gradient(circle,#fff 0 1.2px,transparent 1.8px),radial-gradient(circle,rgba(255,255,255,.8) 0 2.4px,transparent 3px);
+  background-size:97px 97px,61px 61px,151px 151px;background-position:0 0,23px 31px,57px 11px;animation:snowfall 14s linear infinite}
+@keyframes snowfall{to{background-position:0 194px,0 61px,-151px 302px}}
+.townmap .tw{opacity:calc(var(--t-lamp) * .9);animation:twinkle 2.6s ease-in-out infinite}
+.townmap .tw1{animation-delay:-.9s}.townmap .tw2{animation-delay:-1.7s}
+@keyframes twinkle{0%,100%{opacity:calc(var(--t-lamp) * .95)}50%{opacity:calc(var(--t-lamp) * .3)}}
+.townmap .ngift{animation:ngift 2.2s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes ngift{0%,80%,100%{transform:none}88%{transform:translateY(-3px) rotate(-3deg)}94%{transform:translateY(0) rotate(2deg)}}
+.townmap .xtree.go{animation:xshake .6s ease-in-out}
+.townmap .xtree{transform-box:fill-box;transform-origin:50% 100%}
+@keyframes xshake{25%{transform:rotate(-2deg)}75%{transform:rotate(2deg)}}
+@media (prefers-reduced-motion:reduce){ .townmap .snow,.townmap .tw,.townmap .ngift{animation:none} }
+/* Art: ветер в кронах, блики на воде, пена у берега */
+.townmap .sway{animation:sway 5s ease-in-out infinite}
+@keyframes sway{0%,100%{transform:rotate(0)}50%{transform:rotate(2.5deg)}}
+.townmap .glint{animation:glint 3.2s ease-in-out infinite}
+@keyframes glint{0%,100%{opacity:.15;transform:translateX(0)}50%{opacity:.85;transform:translateX(4px)}}
+.townmap .foam{animation:foam 4s ease-in-out infinite}
+@keyframes foam{0%,100%{transform:translateX(0)}50%{transform:translateX(-10px)}}
+@media (prefers-reduced-motion:reduce){ .townmap .sway,.townmap .glint,.townmap .foam{animation:none} }
 .sheet.casino{background:linear-gradient(#3B2E6E,#2E2340);color:#FFF8E6}
 .sheet.casino .title{color:#F5C04A}
 .sheet.casino .muted, .sheet.casino summary{color:#D6CCF0}
@@ -443,6 +478,87 @@ const KEY_PREFIX = 'murgrad_';
 const KEYS = { save: KEY_PREFIX+'save', backup1: KEY_PREFIX+'backup_1', backup2: KEY_PREFIX+'backup_2' };
 const THEME = { outline:'#2B1F35', pink:'#F2A3B5', white:'#FFFFFF', yellow:'#F5C04A', mint:'#3FA885' };
 
+/* ---------- Art: общий набор приёмов графики (дополнение 3, пункт 1) ----------
+   Свет, тени и объём для всего мира. Только градиенты и прозрачность, без SVG-фильтров — быстро на телефоне.
+   Градиенты лежат один раз в скрытом (но не display:none) SVG в начале <body>: на них ссылаются все картинки.
+   Тени тёплые фиолетовые (из контура THEME.outline), а не серые — так они не «пачкают» палитру. */
+const Art = {
+  O: THEME.outline,
+  /** Смешать два цвета #RRGGBB: t = 0 → a, t = 1 → b. */
+  mix(a, b, t){ const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), A = p(a), B = p(b);
+    return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join(''); },
+  light(c, t = .35){ return this.mix(c, '#FFFFFF', t); },
+  dark(c, t = .2){ return this.mix(c, '#5A3F6E', t); },
+  /** Свет по времени суток: цвет солнечного пятна, его сила, цвет и сила общего затемнения. */
+  PHASE: { morning:{ sun:'#FFD9A0', sunO:.55, tint:'#FFB870', tintO:.06 }, day:{ sun:'#FFF4D2', sunO:.6, tint:'#FFFFFF', tintO:0 },
+    sunset:{ sun:'#FFA56B', sunO:.6, tint:'#E8704A', tintO:.12 }, night:{ sun:'#B9CCFF', sunO:.3, tint:'#221D4A', tintO:.36 } },
+  defs(){ const s = (o, c, a) => `<stop offset="${o}" stop-color="${c}" stop-opacity="${a}"/>`, D = '#2B1F35', W = '#FFFFFF';
+    return `<svg id="artDefs" width="0" height="0" style="position:absolute;left:0;top:0" aria-hidden="true"><defs>
+<radialGradient id="aShadow">${s(0, D, .34)}${s(.55, D, .17)}${s(1, D, 0)}</radialGradient>
+<radialGradient id="aGlowWarm">${s(0, '#FFEFB8', .95)}${s(.35, '#FFD36B', .45)}${s(1, '#FFC24A', 0)}</radialGradient>
+<radialGradient id="aGlowCool">${s(0, '#E6EEFF', .8)}${s(.4, '#B9CCFF', .3)}${s(1, '#B9CCFF', 0)}</radialGradient>
+<radialGradient id="aSoft">${s(0, W, 1)}${s(1, W, 0)}</radialGradient>
+<radialGradient id="aVignette" cx=".5" cy=".45" r=".75">${s(.55, D, 0)}${s(1, D, .35)}</radialGradient>
+<linearGradient id="aSide" x1="0" y1="0" x2="1" y2="0">${s(0, W, .26)}${s(.28, W, 0)}${s(.68, D, 0)}${s(1, D, .2)}</linearGradient>
+<linearGradient id="aTop" x1="0" y1="0" x2="0" y2="1">${s(0, W, .38)}${s(.45, W, 0)}${s(.8, D, 0)}${s(1, D, .18)}</linearGradient>
+<linearGradient id="aAO" x1="0" y1="0" x2="0" y2="1">${s(0, D, .26)}${s(1, D, 0)}</linearGradient>
+<linearGradient id="aAOup" x1="0" y1="1" x2="0" y2="0">${s(0, D, .2)}${s(1, D, 0)}</linearGradient>
+<linearGradient id="aWall" x1="0" y1="0" x2="0" y2="1">${s(0, D, .16)}${s(.22, D, 0)}${s(.75, W, 0)}${s(.92, D, .04)}${s(1, D, .12)}</linearGradient>
+<linearGradient id="aFloor" x1="0" y1="0" x2="0" y2="1">${s(0, D, .2)}${s(.35, D, .05)}${s(1, W, .1)}</linearGradient>
+<linearGradient id="aBeam" x1="0" y1="0" x2="0" y2="1">${s(0, W, .55)}${s(1, W, 0)}</linearGradient>
+<linearGradient id="aGlass" x1="0" y1="0" x2="1" y2="1">${s(0, W, .5)}${s(.4, W, .08)}${s(1, W, 0)}</linearGradient>
+<linearGradient id="aWater" x1="0" y1="0" x2="0" y2="1">${s(0, W, .35)}${s(.25, W, 0)}${s(1, '#1E3F7A', .3)}</linearGradient>
+<pattern id="aShingle" width="12" height="8" patternUnits="userSpaceOnUse"><path d="M0 4 Q3 1 6 4 Q9 1 12 4 M-3 8 Q0 5 3 8 Q6 5 9 8 Q12 5 15 8" fill="none" stroke="${D}" stroke-width="1.1" stroke-opacity=".3"/></pattern>
+<pattern id="aBrick" width="16" height="8" patternUnits="userSpaceOnUse"><path d="M0 .5 H16 M0 4.5 H16 M4 .5 V4.5 M12 4.5 V8.5" fill="none" stroke="${D}" stroke-width="1" stroke-opacity=".17"/><path d="M1 1.6 H3 M9 5.6 H11" stroke="${W}" stroke-opacity=".35"/></pattern>
+<pattern id="aSiding" width="8" height="6" patternUnits="userSpaceOnUse"><path d="M0 5.5 H8" stroke="${D}" stroke-width="1.2" stroke-opacity=".16"/><path d="M0 .8 H8" stroke="${W}" stroke-opacity=".3"/></pattern>
+<pattern id="aStone" width="24" height="12" patternUnits="userSpaceOnUse"><path d="M0 .5 H24 M0 6.5 H24 M8 .5 V6.5 M20 6.5 V12.5" fill="none" stroke="${D}" stroke-width="1" stroke-opacity=".13"/><path d="M1 1.8 H6 M10 7.8 H17" stroke="${W}" stroke-opacity=".45"/></pattern>
+<pattern id="aPlaster" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="4" cy="5" r=".9" fill="${D}" fill-opacity=".12"/><circle cx="15" cy="12" r="1.1" fill="${D}" fill-opacity=".1"/><circle cx="9" cy="18" r=".8" fill="${W}" fill-opacity=".5"/><path d="M17 3 q2 1 3 3" stroke="${D}" stroke-opacity=".08" fill="none"/></pattern>
+<pattern id="aCobble" width="11" height="9" patternUnits="userSpaceOnUse"><rect x="1" y="1" width="8" height="3.2" rx="1.6" fill="none" stroke="${D}" stroke-opacity=".1"/><rect x="-4.5" y="5.5" width="8" height="3.2" rx="1.6" fill="none" stroke="${D}" stroke-opacity=".1"/><rect x="6.5" y="5.5" width="8" height="3.2" rx="1.6" fill="none" stroke="${D}" stroke-opacity=".1"/></pattern>
+</defs></svg>`; },
+  /** Мягкая контактная тень под предметом или котом: «ставит» его на пол. */
+  contact(cx, cy, rx, ry = rx * .3, o = 1){ return `<ellipse cx="${(+cx).toFixed(1)}" cy="${(+cy).toFixed(1)}" rx="${(+rx).toFixed(1)}" ry="${(+ry).toFixed(1)}" fill="url(#aShadow)" opacity="${o}" pointer-events="none"/>`; },
+  /** Пятно света: warm — лампа, окно ночью; cool — луна. */
+  glow(cx, cy, r, kind = 'Warm', o = 1, cls = '', style = ''){ return `<circle${cls ? ` class="${cls}"` : ''} cx="${(+cx).toFixed(1)}" cy="${(+cy).toFixed(1)}" r="${(+r).toFixed(1)}" fill="url(#aGlow${kind})" opacity="${o}" pointer-events="none"${style ? ` style="${style}"` : ''}/>`; },
+  /** Объём фасада или предмета: свет слева, тень справа. */
+  side(x, y, w, h, rx = 0, o = 1){ return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="url(#aSide)" opacity="${o}" pointer-events="none"/>`; },
+  /** Объём сверху вниз: блик сверху, тень снизу (для крыш и подушек). Можно передать path d. */
+  top(d, o = 1){ return `<path d="${d}" fill="url(#aTop)" opacity="${o}" pointer-events="none"/>`; },
+  /** Блик-«ободок»: короткая светлая дуга на выпуклой стороне. */
+  rim(d, w = 2.4, o = .7){ return `<path d="${d}" fill="none" stroke="#FFFFFF" stroke-width="${w}" stroke-linecap="round" opacity="${o}" pointer-events="none"/>`; },
+  /** Затемнение по времени суток поверх сцены (ставить после котов и декора, перед светом ламп). */
+  tint(w, h, phase){ const P = this.PHASE[phase] || this.PHASE.day; return P.tintO ? `<rect width="${w}" height="${h}" fill="${P.tint}" opacity="${P.tintO}" pointer-events="none"/>` : ''; },
+};
+document.body.insertAdjacentHTML('afterbegin', Art.defs());
+
+/* ---------- Новогодний Мурград (дополнение 3) ----------
+   С 20 декабря по 14 января, если в настройках не выключено «Праздничное оформление» (S.settings.holiday === false).
+   Праздник только в мире: снег, гирлянды, ёлка, колпачки. Новогодний декор остаётся у игрока навсегда.
+   Новые поля сохранения необязательны (S.hol, S.settings.holiday, кот.hol) — старые сохранения подходят без миграции. */
+const Holiday = {
+  force: null, // для проверки: true/false — праздник независимо от даты (не сохраняется)
+  inSeason(d = new Date()){ const m = d.getMonth() + 1, day = d.getDate(); return (m === 12 && day >= 20) || (m === 1 && day <= 14); },
+  on(){ if (typeof S === 'undefined' || !S) return false; if (S.settings && S.settings.holiday === false) return false; return this.force != null ? !!this.force : this.inSeason(); },
+  /** Можно ли сейчас покупать новогодний декор (только в праздники; купленное остаётся навсегда). */
+  shop(){ return this.force != null ? !!this.force : this.inSeason(); },
+  key(d = new Date()){ return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; },
+  giftReady(){ return this.on() && !(isObj(S.hol) && S.hol.gift === this.key()); },
+  /** Подарок под ёлкой — раз в день: немного монет или угощение. */
+  claimGift(R = Math.random){ if (!this.giftReady()) return null;
+    S.hol = { ...(isObj(S.hol) ? S.hol : {}), gift: this.key() }; let r;
+    if (R() < .55){ const c = 8 + Math.floor(R() * 7); Economy.addCoins(c); r = { coins: c, text: `Под ёлкой мешочек с монетами: +${c}! С наступающим!` }; }
+    else { S.items.treat = (S.items.treat || 0) + 1; r = { treat: 1, text: 'Под ёлкой угощение «Мур-мур»! Оно уже в кладовке.' }; }
+    Save.schedule(); return r; },
+  HATS: { hat:'Колпачок', scarf:'Шарфик' },
+  /** Два новогодних заказа жителей: видны только в праздники (вместе с обычными), выполняются один раз. */
+  ORDERS: [
+    { id:'ny_mittens', type:'breed', need:{ paws:'mittens' }, reward:25, from:'Бабушка Ёжикова', building:'Библиотека',
+      text:'Лепим снеговика у библиотеки! Нужен котик в «варежках», а то у остальных лапки мёрзнут.' },
+    { id:'ny_gingerbread', type:'puzzle', level:'bakery1', from:'Пекарь Пышкин', building:'Пекарня',
+      text:'Пеку пряничный Мурград к Новому году, а тесто замёрзло! Нужен кто-то тёплый.' },
+  ],
+  orders(){ return this.on() ? this.ORDERS.filter(o => !Orders.done(o.id) && Orders.bOpen(o.building)) : []; },
+};
+
 const CONFIG = {
   startCoins: 50,
   mutationChance: 0.18,     // шанс мутации на котёнка (дополнение 2: 18%; дополнение 1: 12%; исходно 5%)
@@ -543,6 +659,14 @@ const DECOR = {
   cactus:{ name:'Кактус в шапочке', price:8, use:'beauty', room:'garden', desc:'В шапочке он совсем не колючий. Почти.' },
   globe:{ name:'Глобус', price:18, use:'beauty', room:'attic', desc:'Кот ищет на нём страну, где много рыбы. Находит каждый раз новую.' },
   gramophone:{ name:'Граммофон', price:28, use:'beauty', room:'bedroom', desc:'Играет колыбельные. Кот засыпает на втором такте.' },
+  // ---- дополнение 3: новогодний декор (ny). Продаётся только в праздники, купленное остаётся навсегда. Спальных мест не даёт ----
+  nytree:{ name:'Ёлочка', price:25, use:'beauty', ny:true, desc:'Маленькая, но настоящая. Нижние игрушки коты уже пересчитали лапой.' },
+  nygarland:{ name:'Гирлянда на окно', price:12, use:'beauty', ny:true, desc:'Вешается над окном комнаты. Вечером мигает, коты пытаются её поймать.' },
+  stocking:{ name:'Носок для подарков', price:8, use:'beauty', ny:true, desc:'Огромный, полосатый. Подозрительно похож на тот, что пропал в прошлом году.' },
+  candles:{ name:'Свечи', price:10, use:'beauty', ny:true, desc:'Тёплый огонёк в праздничный вечер. Электрические, хвосты в безопасности.' },
+  gifts:{ name:'Горка подарков', price:15, use:'hide', ny:true, foot:[30,30], sc:.74, desc:'Самая интересная коробка — та, где уже сидит кот.' },
+  snowman:{ name:'Плюшевый снеговик', price:10, use:'play', ny:true, foot:[22,44], sc:.84, desc:'Не тает, даже если его очень крепко обнять.' },
+  sled:{ name:'Санки', price:18, use:'play', ny:true, foot:[30,34], sc:.82, desc:'Ехать никуда не надо: главное — сидеть с важным видом.' },
 };
 /* Комнаты питомника (дополнение 1; дополнение 2: +2 места в каждой комнате, минимум 5). beds — базовые спальные места комнаты (плюс декор с use:'sleep').
    price — цена в монетах, orders — сколько выполненных заказов нужно, чтобы комнату можно было открыть. */
@@ -1854,7 +1978,7 @@ const Casino = {
   makeCat(tier, rng = Math.random){ const R = mulberry32((rng() * 4294967296) >>> 0); let g = null;
     for (let t = 0; t < CONFIG.casino.maxTries; t++){ g = Genetics.wildGenotype(R); if (rarityOf(Genetics.phenotypeOf(g)).tier === tier) break; }
     return Cats.make({ g, origin: 'casino' }); },
-  decorPrize(rng = Math.random){ const list = Object.keys(DECOR).filter(id => DECOR[id].price <= CONFIG.casino.decorMaxPrice && (S.decor.owned[id] || 0) < CONFIG.room.maxEach);
+  decorPrize(rng = Math.random){ const list = Object.keys(DECOR).filter(id => !DECOR[id].ny && DECOR[id].price <= CONFIG.casino.decorMaxPrice && (S.decor.owned[id] || 0) < CONFIG.room.maxEach);
     return list.length ? list[(rng() * list.length) | 0] : null; },
   /** Выдать приз: монеты, декор (если покупать уже нечего — монеты взамен), угощение, прокрут ещё раз, редкий гость или кота.
       Всегда возвращает понятный приз (дополнение 2: исправлена надпись «null»). */
@@ -2041,6 +2165,7 @@ function validateCatRecord(c){
   if (c.room != null && !ROOMS[c.room]) return 'плохая комната';
   if (c.groomed != null && !isNum(c.groomed, 0, 1e14)) return 'плохой уход';
   if (c.acc != null && !(GROOM.acc[c.acc] && c.acc !== 'none')) return 'плохое украшение';
+  if (c.hol != null && !Holiday.HATS[c.hol]) return 'плохой праздничный наряд';
   // дополнение 2: возраст (счётчики событий), пометка режима разработчика, мифический кот и его потомки
   for (const k of ['lt', 'od', 'dy']) if (c[k] != null && !isInt(c[k], 0, 9999)) return 'плохой возраст';
   if (c.dev != null && c.dev !== 1) return 'плохая пометка';
@@ -2085,7 +2210,7 @@ function validateSave(s){
   else for (const k of ['music', 'sfx']) if (!isNum(s.settings[k], 0, 1)) errs.push('громкость');
   if (typeof s.playerName !== 'string' || s.playerName.length > CONFIG.limits.owner) errs.push('имя игрока');
   if (!isObj(s.puzzles) || !Object.entries(s.puzzles).every(([k, v]) => LEVELS[k] && isObj(v) && isInt(v.stars, 0, 3))) errs.push('головоломки');
-  if (!isObj(s.orders) || !Object.entries(s.orders).every(([k, v]) => (ORDERS.some(o => o.id === k) || /^(gen_\d{1,7}|cus_[a-z0-9]{1,8})$/.test(k)) && isObj(v) && isNum(v.at, 0, 1e14))) errs.push('заказы');
+  if (!isObj(s.orders) || !Object.entries(s.orders).every(([k, v]) => (ORDERS.some(o => o.id === k) || Holiday.ORDERS.some(o => o.id === k) || /^(gen_\d{1,7}|cus_[a-z0-9]{1,8})$/.test(k)) && isObj(v) && isNum(v.at, 0, 1e14))) errs.push('заказы');
   if (!isObj(s.strays) || !isNum(s.strays.at, 0, 1e14) || !Array.isArray(s.strays.list) || s.strays.list.length > 6 || !isInt(s.strays.n || 0, 0, 1e7) || s.strays.list.some(c => validateCatRecord(c))) errs.push('бродячие коты');
   if (!Array.isArray(s.album) || s.album.length > CONFIG.albumMax || !s.album.every(validAlbumEntry)) errs.push('альбом');
   if (!Array.isArray(s.wait) || s.wait.length > CONFIG.waitMax || s.wait.some(c => validateCatRecord(c) || (s.cats && s.cats[c.id]))) errs.push('коты у порога');
@@ -2114,6 +2239,8 @@ function validateSave(s){
   if (!isObj(s.match) || !isInt(s.match.best, 0, 1e9) || !isInt(s.match.games || 0, 0, 1e7) || !isObj(s.match.lv) || !Object.entries(s.match.lv).every(([k, v]) => /^\d{1,2}$/.test(k) && +k < MATCH.levels.length && isInt(v, 0, 1e9))) errs.push('три в ряд');
   if (isObj(s.flags) && s.flags.dev != null && !isInt(s.flags.dev, 0, 1)) errs.push('режим разработчика');
   if (isObj(s.casino) && (!isInt(s.casino.again || 0, 0, 999) || !isInt(s.casino.slotFree || 0, 0, 999) || !isInt(s.casino.guests || 0, 0, 1e7))) errs.push('казино');
+  if (s.hol != null && !(isObj(s.hol) && (s.hol.gift == null || (typeof s.hol.gift === 'string' && s.hol.gift.length <= 12)))) errs.push('праздник');
+  if (isObj(s.settings) && s.settings.holiday != null && s.settings.holiday !== false) errs.push('праздничное оформление');
   if (!isObj(s.custom) || !Array.isArray(s.custom.got) || s.custom.got.length > 500 || !s.custom.got.every(x => typeof x === 'string' && x.length <= 60)) errs.push('свои коты');
   return errs;
 }
@@ -2669,6 +2796,13 @@ function drawCat(ph, seed, opts = {}){
   const ACC = opts.acc && GROOM.acc[opts.acc];
   if (ACC && opts.acc.startsWith('collar')) out.push(`<path d="M74 119 Q100 132 126 119" fill="none" stroke="${O}" stroke-width="10" stroke-linecap="round"/><path d="M74 119 Q100 132 126 119" fill="none" stroke="${ACC.c}" stroke-width="5" stroke-linecap="round"/>` +
     (opts.acc === 'collar_gold' ? `<circle cx="100" cy="131" r="5" fill="${GOLD}" ${st(GOLD, 2.4)}/>` : ''));
+  // дополнение 3: праздничный наряд (только облик): шарфик на шее, колпачок на голове
+  if (opts.hol === 'scarf') out.push(`<path d="M72 117 Q100 134 128 117" fill="none" stroke="${O}" stroke-width="14" stroke-linecap="round"/><path d="M72 117 Q100 134 128 117" fill="none" stroke="#E2453C" stroke-width="9" stroke-linecap="round"/>` +
+    `<path d="M80 121 l4 8 M92 125 l3 8 M106 125 l-2 8 M118 121 l-4 8" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>` +
+    `<path d="M112 124 L118 160 L106 160 L104 126 Z" ${st('#E2453C', 3.4)}/><path d="M106 136 h9 M107 147 h10" stroke="#FFFFFF" stroke-width="3"/><path d="M106 160 v5 M110 160 v6 M114 160 v5 M118 160 v6" stroke="${O}" stroke-width="2.4" stroke-linecap="round"/>`);
+  if (opts.hol === 'hat') out.push(`<g transform="translate(104 50) rotate(12)"><path d="M-34 0 Q-26 -40 4 -50 Q34 -58 50 -28 Q40 -36 30 -32 Q30 -14 34 0 Z" ${st('#E2453C', 3.6)}/>` +
+    `<path d="M-24 -6 Q-16 -34 6 -42" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" opacity=".45"/>` +
+    `<rect x="-40" y="-8" width="80" height="16" rx="8" ${st('#FFFFFF', 3.6)}/><circle cx="50" cy="-26" r="9" ${st('#FFFFFF', 3.2)}/></g>`);
   if (ACC && opts.acc.startsWith('bow')) out.push(`<g transform="translate(122 52) rotate(18)"><path d="M0 0 L-13 -8 L-13 8 Z M0 0 L13 -8 L13 8 Z" ${st(ACC.c, 2.6)}/><circle r="4" ${st(ACC.c, 2.4)}/></g>`);
   if (opts.groomed) for (let i = 0; i < 3; i++){ const a = -0.4 + i * 1.3, x = 100 + Math.cos(a) * 62, y = 120 + Math.sin(a) * 50;
     out.push(`<g class="twinkle" style="animation-delay:${(i * .5).toFixed(1)}s">${star4(x, y, 5.5, '#FFFFFF', 1.6, '#8FC9E8')}</g>`); }
@@ -2994,10 +3128,11 @@ const Orders = {
     const out = [];
     for (const type of ['puzzle', 'breed']) out.push(...this.manual(type).slice(0, CONFIG.ordersVisible[type]), ...S.gen.list.filter(o => o.type === type));
     out.push(...this.special().slice(0, 1)); // особый заказ от знакомых из «Свои коты и пасхалки» — по одному
+    out.push(...Holiday.orders()); // дополнение 3: новогодние заказы
     return out; },
   special(){ return Social.custom().orders.filter(o => !this.done(o.id)); },
   active(){ return this.visible(); },
-  get(id){ return ORDERS.find(o => o.id === id) || S.gen.list.find(o => o.id === id) || Social.custom().orders.find(o => o.id === id) || null; },
+  get(id){ return ORDERS.find(o => o.id === id) || Holiday.ORDERS.find(o => o.id === id) || S.gen.list.find(o => o.id === id) || Social.custom().orders.find(o => o.id === id) || null; },
   matches(cat, need){ const ph = Cats.pheno(cat); return Object.entries(need).every(([g, v]) => ph[g] === v); },
   /** Свои коты (не гости) — для проверки целей разведения. */
   own(){ return Cats.list().filter(c => c.home !== 'guest'); },
@@ -3283,12 +3418,67 @@ const DECOR_ART = (() => { const O = THEME.outline, st = (w = 3) => `stroke="${O
     cactus:{ back:'', front:`<path d="M26 32 V12 Q30 6 34 12 V32" fill="#3FA885" ${st(2.5)}/><path d="M26 10 Q30 2 34 10" fill="#E86A86" ${st(2)}/><path d="M20 34 H40 L37 46 H23 Z" fill="#F08A4B" ${st(2.5)}/>` },
     globe:{ back:`<path d="M30 46 V36" ${st(3)}/><ellipse cx="30" cy="46" rx="10" ry="3" fill="#8A5A2E" ${st(2.5)}/><circle cx="30" cy="20" r="15" fill="#8FC9E8" ${st()}/><path d="M22 14 q6 -2 8 4 q-2 6 -8 4 z M34 24 q6 -2 6 4 q-4 4 -8 0 z" fill="#3FA885"/>`, front:'' },
     gramophone:{ back:`<rect x="12" y="32" width="36" height="14" rx="3" fill="#8A5A2E" ${st()}/><path d="M30 32 V22 L46 4 Q56 14 48 22 Z" fill="#F5C04A" ${st()}/>`, front:'' },
+    // ---- дополнение 3: новогодний декор ----
+    nytree:{ back:`<path d="M30 10 L50 36 Q30 40 10 36 Z" fill="#2E8A6C" ${st()}/><path d="M30 -2 L45 22 Q30 26 15 22 Z" fill="#2E8A6C" ${st()}/><path d="M30 -12 L40 8 Q30 11 20 8 Z" fill="#2E8A6C" ${st()}/>` +
+      `<path d="M30 12 L12 35 Q18 37 24 37 Z M30 0 L17 21 Q21 23 25 23 Z" fill="#3FA885"/><path d="M15 30 Q30 26 46 32 M19 17 Q30 14 42 19" stroke="#F5C04A" stroke-width="1.8" fill="none" stroke-dasharray="3 2"/>` +
+      [[18, 33, '#E2453C'], [30, 34, '#5B4BC4'], [42, 33, '#F5C04A'], [22, 20, '#8FC9E8'], [37, 21, '#E86A86'], [29, 6, '#E2453C']].map(([x, y, c]) => `<circle cx="${x}" cy="${y}" r="2.6" fill="${c}" ${st(1.2)}/>`).join('') +
+      `<rect x="27" y="36" width="6" height="4" fill="#8A5A2E"/><path d="M20 46 L22 38 H38 L40 46 Z" fill="#E2453C" ${st()}/><rect x="20" y="36" width="20" height="4" rx="1.5" fill="#C9363A" ${st(2)}/>` +
+      `<path d="M30 -20 l2.2 4.6 5 .5 -3.8 3.3 1.2 5 -4.6 -2.7 -4.6 2.7 1.2 -5 -3.8 -3.3 5 -.5 z" fill="#F5C04A" ${st(1.8)}/>`, front:'' },
+    nygarland:{ back:`<rect x="14" y="34" width="32" height="12" rx="2" fill="#C98A4B" ${st()}/><path d="M14 38 H46" stroke="#A86B35" stroke-width="2"/>` +
+      `<path d="M12 34 Q20 22 30 32 Q40 22 48 34 M18 34 Q30 26 42 34" fill="none" stroke="${O}" stroke-width="1.4"/>` +
+      [[15, 30, '#E86A86'], [22, 26, '#F5C04A'], [30, 31, '#3FA885'], [38, 26, '#8FC9E8'], [45, 30, '#E2453C'], [26, 31, '#FFFFFF'], [34, 31, '#F5C04A']].map(([x, y, c]) => `<ellipse cx="${x}" cy="${y}" rx="2" ry="2.6" fill="${c}" ${st(1)}/>`).join(''), front:'' },
+    stocking:{ back:`<ellipse cx="44" cy="46" rx="9" ry="3" fill="#8A5A2E" ${st(2.2)}/><path d="M44 46 V4 H28 V8" fill="none" ${st(3)}/>` +
+      `<path d="M24 8 H38 V30 Q38 40 30 42 L18 44 Q12 44 12 38 Q12 33 18 32 L24 30 Z" fill="#E2453C" ${st()}/><rect x="22" y="6" width="18" height="8" rx="3" fill="#FFFFFF" ${st(2.4)}/>` +
+      `<path d="M24 20 H38 M24 26 H38" stroke="#FFFFFF" stroke-width="2.6"/><path d="M28 6 q-4 -8 2 -10 q4 2 0 6" fill="#3FA885" ${st(1.6)}/>`, front:'' },
+    candles:{ back:`<ellipse cx="30" cy="44" rx="18" ry="4.5" fill="#F5C04A" ${st()}/>` +
+      [[19, 26, 16], [27, 18, 24], [36, 24, 18]].map(([x, top, h]) => `<rect x="${x}" y="${top}" width="7" height="${h}" rx="2" fill="#FFF8E6" ${st(2.2)}/><path d="M${x + 1} ${top + 5} h5" stroke="#E2453C" stroke-width="1.6"/>` +
+        `<path d="M${x + 3.5} ${top - 9} q4 5 0 8 q-4 -3 0 -8" fill="#F5C04A" ${st(1.4)}/><path d="M${x + 3.5} ${top - 5} q1.6 2 0 3.4" fill="#FFF1C9"/>`).join('') +
+      `<path d="M12 42 q4 -6 10 -2 M38 41 q6 -5 10 1" stroke="#2E8A6C" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="14" cy="40" r="2" fill="#E2453C"/><circle cx="47" cy="40" r="2" fill="#E2453C"/>`, front:'' },
+    gifts:{ back:`<rect x="26" y="14" width="28" height="26" rx="2" fill="#5B4BC4" ${st()}/><path d="M40 14 V40" stroke="#F5C04A" stroke-width="3.4"/><path d="M40 14 q-8 -10 -10 -2 q2 3 10 2 q8 -10 10 -2 q-2 3 -10 2" fill="#F5C04A" ${st(1.6)}/>`,
+      front:`<rect x="4" y="28" width="22" height="18" rx="2" fill="#E2453C" ${st()}/><path d="M15 28 V46 M4 36 H26" stroke="#FFFFFF" stroke-width="3"/><path d="M15 28 q-6 -7 -8 -1 q2 2 8 1 q6 -7 8 -1 q-2 2 -8 1" fill="#FFFFFF" ${st(1.5)}/>` +
+        `<rect x="32" y="34" width="22" height="12" rx="2" fill="#3FA885" ${st()}/><path d="M43 34 V46" stroke="#E86A86" stroke-width="3"/><circle cx="43" cy="33" r="3" fill="#E86A86" ${st(1.4)}/>` },
+    snowman:{ back:'', front:`<circle cx="45" cy="39" r="8" fill="#FFFFFF" ${st(2.5)}/><circle cx="45" cy="27" r="6" fill="#FFFFFF" ${st(2.5)}/><path d="M38 32 Q45 36 52 32" stroke="#E2453C" stroke-width="3.4" fill="none" stroke-linecap="round"/>` +
+      `<path d="M50 33 l3 8" stroke="#E2453C" stroke-width="3" stroke-linecap="round"/><circle cx="43" cy="26" r="1" fill="${O}"/><circle cx="47.5" cy="26" r="1" fill="${O}"/><path d="M45 28.5 l5 1 -5 1 z" fill="#F08A4B"/>` +
+      `<circle cx="45" cy="38" r="1.2" fill="${O}"/><circle cx="45" cy="42" r="1.2" fill="${O}"/><path d="M39 22 H51 M41 22 V15 H49 V22" fill="#5B4BC4" ${st(2)}/>` },
+    sled:{ back:`<path d="M8 30 H52 L50 36 H10 Z" fill="#E2453C" ${st()}/><path d="M18 30 V36 M30 30 V36 M42 30 V36" stroke="#B8323A" stroke-width="2"/><path d="M14 36 V42 M46 36 V42" ${st(2.5)}/>`,
+      front:`<path d="M4 44 H50 Q58 44 56 36 Q55 32 51 33" fill="none" stroke="${O}" stroke-width="5.5" stroke-linecap="round"/><path d="M4 44 H50 Q58 44 56 36 Q55 32 51 33" fill="none" stroke="#C9BDB0" stroke-width="2.8" stroke-linecap="round"/>` },
   }; })();
+
+/* Art: контактные тени декора. Число — полуширина тени по центру клетки; [cx, rx] — тень не по центру; 0 — предмет плоский или висит. */
+const DECOR_SHADOW = { rug:0, sunspot:0, flowerbed:0, butterfly:0, plant:[31, 14], scratch:22, yarn:[40, 22], mouse:[44, 10], ball:[46, 8], feather:[52, 8], ladder:22,
+  yarnbig:[44, 13], bag:[30, 18], potbig:[30, 19], barrel:[30, 19], lamp:[30, 11], cactus:[30, 11], globe:[30, 11], gramophone:[30, 19], bed:28, basket:27, stovebed:28, tunnel:28,
+  nytree:[30, 14], nygarland:[30, 18], stocking:[40, 12], candles:[30, 18], snowman:[45, 10], sled:28 };
+/* Окна комнат [x, y, w, h] — для света из окна и гирлянды над окном. */
+const ROOM_WIN = { living:[140, 16, 80, 62], bedroom:[40, 18, 70, 58], kitchen:[150, 10, 64, 46], attic:[150, 16, 60, 60], playroom:[140, 44, 80, 50], garden:[60, 0, 240, 104] };
+/* Art: объём на предметах — свет слева-сверху, тень справа-снизу, блики. Накладывается поверх нарисованного, исходные рисунки не меняются. */
+(() => { const S = (d, g = 'aSide') => `<path d="${d}" fill="url(#${g})" pointer-events="none"/>`, R = Art.rim.bind(Art);
+  const add = { box:{ front: S('M8 24 H52 V46 H8 Z') + R('M11 27.5 H32') },
+    pillow:{ back: S('M15 25 H45 A10 10 0 0 1 45 46 H15 A10 10 0 0 1 15 25 Z', 'aTop') + R('M12 30 q6 -3 14 -2') },
+    plant:{ front: S('M19 46 L21 31 H41 L43 46 Z') + R('M23 34.5 H30', 2) + R('M19 7 q3 10 10 21', 1.8, .55) + R('M44 8 q-6 8 -11 18', 1.8, .45) },
+    scratch:{ back: S('M24 8 H36 V41 H24 Z') + R('M18 6 q8 -4 18 -2', 2) + S('M8 39 H52 V47 H8 Z', 'aTop') },
+    bed:{ back: S('M2 38 A28 12 0 0 1 58 38 A28 12 0 0 1 2 38 Z', 'aTop'), front: S('M2 38 Q30 58 58 38 Q30 49 2 38 Z') + R('M8 42 q8 5 16 6', 2) },
+    basket:{ front: S('M4 30 L9 46 Q30 52 51 46 L56 30 Q30 42 4 30 Z') + R('M10 37 q4 2 8 3', 2) },
+    cushions:{ back: S('M6 34 H54 V46 H6 Z', 'aTop') + S('M9 25 H51 V36 H9 Z', 'aTop') + S('M12 17 H48 V27 H12 Z', 'aTop') + R('M17 20 H30', 2) },
+    barrel:{ front: S('M12 20 Q8 33 12 46 H48 Q52 33 48 20 Z') + R('M15 24 q-2 9 0 18', 2.2) },
+    chest:{ back: S('M6 30 Q6 16 30 16 Q54 16 54 30 Z', 'aTop'), front: S('M6 30 H54 V46 H6 Z') + R('M10 20 q8 -3 16 -3', 2) },
+    drawer:{ back: S('M4 -2 H56 V46 H4 Z'), front: S('M2 32 H58 V46 H2 Z') },
+    wardrobe:{ front: S('M6 46 V-14 H54 V46 Z') + R('M10 -10 V10', 2.2, .5) },
+    yarnbig:{ front: S('M32 38 A12 12 0 0 1 56 38 A12 12 0 0 1 32 38 Z') + R('M36 32 q3 -5 8 -6', 2.2) },
+    ball:{ front: R('M41 39 q1 -4 5 -4', 1.8) },
+    potbig:{ front: S('M10 22 H50 L45 46 H15 Z') + R('M14 26 L17 40', 2) },
+    bookshelf:{ back: S('M4 0 H56 V46 H4 Z') },
+    piano:{ back: S('M6 18 H54 V46 H6 Z') + R('M10 35 H30', 2, .5) },
+    aquarium:{ back: `<path d="M8 16 L22 16 L10 40 Z" fill="#fff" opacity=".35" pointer-events="none"/>` + R('M44 18 v24', 1.6, .5) },
+    suitcase:{ back: S('M6 22 H54 V46 H6 Z') },
+    tunnel:{ front: S('M4 25 H54 V47 H4 Z', 'aTop') },
+  };
+  for (const [id, a] of Object.entries(add)) if (DECOR_ART[id]){ if (a.back) DECOR_ART[id].back += a.back; if (a.front) DECOR_ART[id].front += a.front; }
+})();
 
 /** Кот-спрайт для комнаты и города: вложенный SVG drawCat, стоящий «ногами» в точке (x, y). Только числа и таблицы — без текста игрока. */
 function catSprite(cat, x, y, w, cls = '', flip = false, place = 'room'){
   const v = playerView(cat), h = w * 212 / 220, q = cat.quirk, k = w / 58;
-  let svg = drawCat(v.pheno, v.seed, { char: v.char, rarity: v.rarity.tier, acc: cat.acc, groomed: Cats.groomed(cat) });
+  let svg = drawCat(v.pheno, v.seed, { char: v.char, rarity: v.rarity.tier, acc: cat.acc, groomed: Cats.groomed(cat), hol: cat.hol && Holiday.on() ? cat.hol : undefined });
   // причуды в поведении (дополнение 1): носок в зубах, рыбка, мысли вслух, «собака» виляет хвостом, охота на шнурки, зонтик от дождя
   const sleeping = cls.includes('sleep'); let extra = '', ex2 = '';
   if (q === QUIRK_FX.socks && !sleeping) extra += `<g transform="translate(${(2 * k).toFixed(1)} ${(-h * .41).toFixed(1)}) scale(${k.toFixed(2)})"><path d="M-2 -2 H8 V8 Q8 14 14 14 V20 H4 Q-2 20 -2 12 Z" fill="#fff" stroke="#2B1F35" stroke-width="2.4" stroke-linejoin="round"/><path d="M-2 2 H8 M-2 6 H8" stroke="#E86A86" stroke-width="2"/></g>`;
@@ -3299,7 +3489,8 @@ function catSprite(cat, x, y, w, cls = '', flip = false, place = 'room'){
   if (cls.includes('sleep')) svg = svg.replace('class="blink" style="display:none"', 'class="shut"');
   svg = svg.replace('<svg ', `<svg x="${(-w / 2).toFixed(1)}" y="${(-h * .962).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" `);
   const zz = cls.includes('sleep') ? `<text class="zz" x="${(w * .18).toFixed(1)}" y="${(-h * .8).toFixed(1)}">z</text>` : '';
-  return `<g class="sprite ${cls}" data-id="${cat.id}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><g class="flip"${flip ? ' transform="scale(-1 1)"' : ''}><g class="hop"><g class="br">${svg}${extra}</g></g></g>${zz}${ex2}</g>`;
+  const shade = Art.contact(0, -1, w * (sleeping ? .42 : .34), w * .1, .9); // Art: кот стоит на полу, а не висит над ним
+  return `<g class="sprite ${cls}" data-id="${cat.id}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})">${shade}<g class="flip"${flip ? ' transform="scale(-1 1)"' : ''}><g class="hop"><g class="br">${svg}${extra}</g></g></g>${zz}${ex2}</g>`;
 }
 
 /* Карта Мурграда (вид сверху, 360×400). Цвета земли, дорог, воды и окон — из переменных времени суток. */
@@ -3449,7 +3640,23 @@ function interiorSvg(b, workers){ const I = INTERIORS[b], O = THEME.outline, own
   workers.slice(0, 4).forEach((c, i) => { s += catSprite(c, 40 + i * 62, 214, 52, 'work', i % 2 === 1); });
   return s + '</svg>'; }
 const TOWN_MAP = {
-  W: 720, H: 780,
+  W: 720, H: 780, uid: 0,
+  /** Новогодняя ёлка на площади (в замёрзшей чаше фонтана): ярусы со снегом, игрушки, мишура, звезда, огоньки (glow) и подарок дня. */
+  xtree(cx, y, st, glow){ const O = THEME.outline, BALL = ['#E2453C', '#F5C04A', '#5B4BC4', '#8FC9E8', '#E86A86'];
+    let s = `<g class="tobj xtree" data-o="xtree"><ellipse cx="${cx}" cy="${y + 102}" rx="36" ry="16" fill="#CFE3F2" ${st()}/><ellipse cx="${cx}" cy="${y + 96}" rx="36" ry="10" fill="#F2F8FD" ${st(2)}/>` +
+      `<path d="M${cx - 26} ${y + 95} q8 -3 14 0 M${cx + 10} ${y + 98} q8 -3 16 0" stroke="#fff" stroke-width="2" fill="none" opacity=".9"/>` + Art.contact(cx + 8, y + 96, 30, 6) +
+      `<rect x="${cx - 4}" y="${y + 84}" width="8" height="12" fill="#8A5A2E" ${st(2)}/>`;
+    for (let k = 3; k >= 0; k--){ const t = y + 24 + k * 15, b = t + 26, w = 9 + k * 7.5;
+      s += `<path d="M${cx} ${t} L${cx + w} ${b} Q${cx} ${b + 5} ${cx - w} ${b} Z" fill="#2E8A6C" ${st(2.4)}/><path d="M${cx} ${t + 2} L${cx - w + 2} ${b - 1} Q${cx - w * .45} ${b + 2.5} ${cx - w * .12} ${b + 2.6} Z" fill="#3FA885"/>` +
+        `<path d="M${cx - w * .82} ${b - .5} Q${cx} ${b + 4} ${cx + w * .82} ${b - .5}" stroke="#FFFFFF" stroke-width="2.4" fill="none" stroke-linecap="round"/>` +
+        `<path d="M${cx - w * .55} ${b - 9} Q${cx} ${b - 4} ${cx + w * .6} ${b - 12}" stroke="#F5C04A" stroke-width="1.6" fill="none" stroke-dasharray="3 2"/>`;
+      for (let j = 0; j < k + 1; j++){ const fx = (j + .5) / (k + 1) * 2 - 1, bx = cx + fx * w * .72, by = b - 3 - Math.abs(fx) * 2;
+        s += `<circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="2.8" fill="${BALL[(j + k) % 5]}" stroke="${O}" stroke-width="1.2"/><circle cx="${(bx - .9).toFixed(1)}" cy="${(by - .9).toFixed(1)}" r=".9" fill="#fff"/>`; }
+      for (let j = 0; j < 2 + k; j++){ const lx = cx + ((j + .5) / (2 + k) * 2 - 1) * w * .55, ly = b - 11 + (j % 2) * 3; s += `<circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="1.4" fill="#FFF3B0"/>`; glow.push([lx, ly, 7, j % 3]); } }
+    s += `<path d="M${cx} ${y + 13} l2.6 5.6 6 .6 -4.5 4 1.4 6 -5.5 -3.2 -5.5 3.2 1.4 -6 -4.5 -4 6 -.6 z" fill="#F5C04A" ${st(2)}/>`; glow.push([cx, y + 21, 22, 0]);
+    if (Holiday.giftReady()) s += `<g class="ngift"><rect x="${cx - 30}" y="${y + 88}" width="14" height="11" rx="1.5" fill="#E2453C" ${st(2)}/><path d="M${cx - 23} ${y + 88} v11 M${cx - 30} ${y + 93} h14" stroke="#F5C04A" stroke-width="2.2"/><path d="M${cx - 23} ${y + 88} q-5 -6 -6 0 q1 2 6 0 q5 -6 6 0 q-1 2 -6 0" fill="#F5C04A" ${st(1.2)}/>` +
+      `<rect x="${cx + 15}" y="${y + 90}" width="12" height="10" rx="1.5" fill="#5B4BC4" ${st(2)}/><path d="M${cx + 21} ${y + 90} v10" stroke="#FFFFFF" stroke-width="2.2"/></g>`;
+    return s + '</g>'; },
   // прямоугольники зданий [x, y, w, h]: по ним рисуются замки, подписи и места работников
   rect:{ library:[15,20,210,175], bakery:[256,20,100,175], cafe:[364,20,100,175], townhall:[496,20,210,175],
     home:[15,228,210,190], park:[256,228,208,190], market:[496,228,210,190],
@@ -3465,16 +3672,70 @@ const TOWN_MAP = {
     return Array.from({ length: n }, (_, i) => [x + w * (i + 1) / (n + 1), y + h + 2]); },
   bang(b){ const R = this.rect[b]; if (!R) return null; return b === 'market' ? [R[0] + R[2] - 14, R[1] - 2] : b === 'park' ? [R[0] + R[2] - 20, R[1] + 6] : [R[0] + R[2] / 2, R[1] + 4]; },
   svg(isOpen){ const O = THEME.outline, st = (w = 3) => `stroke="${O}" stroke-width="${w}" stroke-linejoin="round"`, wins = [];
-    const shadow = (x, y, w, h) => `<rect x="${x + 6}" y="${y + 6}" width="${w}" height="${h}" rx="4" fill="#2B1F35" opacity=".13"/>`;
-    // окно с наличником, ставнями и подоконником; ночью светится
-    const win = (x, y, w = 18, h = 20, sh = null) => { wins.push([x + w / 2, y + h / 2]);
-      return (sh ? `<rect x="${x - 7}" y="${y}" width="7" height="${h}" rx="1.5" fill="${sh}" ${st(2)}/><rect x="${x + w}" y="${y}" width="7" height="${h}" rx="1.5" fill="${sh}" ${st(2)}/>` : '') +
-        `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" style="fill:var(--t-win)" ${st(2.5)}/><path d="M${x + w / 2} ${y} V${y + h} M${x} ${y + h / 2} H${x + w}" stroke="${O}" stroke-width="1.6"/>` +
-        `<rect x="${x - 3}" y="${y + h}" width="${w + 6}" height="4" rx="1.5" fill="#FFFFFF" ${st(2)}/>`; };
-    const door = (x, y, w, h, f, arch = true) => `<rect x="${x - 4}" y="${y + h}" width="${w + 8}" height="5" rx="1.5" fill="#C9BDB0" ${st(2)}/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${arch ? w / 2 : 3}" fill="${f}" ${st(2.5)}/><circle cx="${x + w * .75}" cy="${y + h * .6}" r="1.8" fill="#F5C04A"/>`;
-    const tiles = (d, f, lines) => `<path d="${d}" fill="${f}" ${st()}/>` + (lines ? `<path d="${lines}" stroke="#2B1F35" stroke-width="1.3" opacity=".35" fill="none"/>` : '');
+    // дополнение 3: Новый год — снег на крышах, деревьях и кустах, гирлянды, ёлка на площади. nyGlow — огоньки, светящиеся ночью
+    const ny = Holiday.on(), nyGlow = [], SNOW = '#FFFFFF';
+    /** Шапка снега на крыше: белая волнистая полоса в верхней части ската (по контуру крыши). */
+    const snowRoof = d => { const tk = d.match(/[MLHVZ]|-?\d+(?:\.\d+)?/g), xs = [], ys = []; let cmd = 'M', cx = 0, cy = 0;
+      for (let i = 0; i < tk.length; i++){ const t = tk[i]; if (/[A-Z]/.test(t)){ cmd = t; continue; }
+        if (cmd === 'H') cx = +t; else if (cmd === 'V') cy = +t; else { cx = +t; cy = +tk[++i]; } xs.push(cx); ys.push(cy); }
+      const x0 = Math.min(...xs) - 6, x1 = Math.max(...xs) + 6, y0 = Math.min(...ys), y1 = Math.max(...ys), h = Math.max(7, (y1 - y0) * .45), id = 'sn' + (++TOWN_MAP.uid);
+      let wave = `M${x0} ${y0 - 10} H${x1} V${(y0 + h).toFixed(1)}`; for (let x = x1, k = 0; x > x0; x -= 11, k++) wave += ` Q${(x - 5.5).toFixed(1)} ${(y0 + h + (k % 2 ? 6 : 2.5)).toFixed(1)} ${(x - 11).toFixed(1)} ${(y0 + h).toFixed(1)}`;
+      return `<clipPath id="${id}"><path d="${d}"/></clipPath><g clip-path="url(#${id})" pointer-events="none"><path d="${wave} Z" fill="${SNOW}" stroke="${O}" stroke-width="2"/><path d="${wave} Z" fill="url(#aTop)" opacity=".6"/></g><path d="${d}" fill="none" ${st()} pointer-events="none"/>`; };
+    /** Гирлянда-провисание с лампочками разных цветов; ночью лампочки светятся и мигают. */
+    const garland = (x1, y1, x2, y2, n) => { const mx = (x1 + x2) / 2, my = (y1 + y2) / 2 + 7 + (x2 - x1) * .04; let s = `<path d="M${x1} ${y1} Q${mx} ${my} ${x2} ${y2}" fill="none" stroke="${O}" stroke-width="1.3"/>`;
+      for (let i = 1; i < n; i++){ const t = i / n, x = (1 - t) * (1 - t) * x1 + 2 * (1 - t) * t * mx + t * t * x2, y = (1 - t) * (1 - t) * y1 + 2 * (1 - t) * t * my + t * t * y2 + 2.2, c = ['#E86A86', '#F5C04A', '#3FA885', '#8FC9E8', '#FFFFFF'][i % 5];
+        s += `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="2" ry="2.6" fill="${c}" stroke="${O}" stroke-width="1"/>`; nyGlow.push([x, y, 9, i % 3]); }
+      return `<g pointer-events="none">${s}</g>`; };
+    // Art: тень здания мягче — лёгкая заливка плюс густая контактная тень у основания
+    // Art: тень здания отбрасывается от солнца (длина зависит от времени суток, см. .cast) + густая тень у основания
+    const shadow = (x, y, w, h) => `<rect class="cast" x="${x + 2}" y="${y}" width="${w}" height="${h}" rx="4" fill="#2B1F35"/>` + Art.contact(x + w / 2 + 4, y + h + 3, w * .62, 9, .9);
+    // окно (Art): перемычка, шторки, блик на стекле, подоконник; у части окон ящик с цветами; ночью светится
+    const FLW = ['#E86A86', '#F5C04A', '#FFFFFF', '#8C7FE0'], doorLamps = [];
+    const win = (x, y, w = 18, h = 20, sh = null) => { wins.push([x + w / 2, y + h / 2]); const k = Math.abs(Math.round(x * 13 + y * 7)) % 5;
+      return (sh ? `<rect x="${x - 7}" y="${y}" width="7" height="${h}" rx="1.5" fill="${sh}" ${st(2)}/><rect x="${x + w}" y="${y}" width="7" height="${h}" rx="1.5" fill="${sh}" ${st(2)}/>` +
+          `<path d="M${x - 5} ${y + 4} h3 M${x - 5} ${y + h / 2} h3 M${x - 5} ${y + h - 4} h3 M${x + w + 2} ${y + 4} h3 M${x + w + 2} ${y + h / 2} h3 M${x + w + 2} ${y + h - 4} h3" stroke="${O}" stroke-width="1" opacity=".35"/>` : '') +
+        `<rect x="${x - 2}" y="${y - 5}" width="${w + 4}" height="5" rx="1.5" fill="#FFFFFF" opacity=".75" ${st(1.6)}/>` +
+        `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" style="fill:var(--t-win)"/>` +
+        `<path d="M${x + 1.5} ${y + 1.5} h${(w * .3).toFixed(1)} q${(-w * .12).toFixed(1)} ${(h * .4).toFixed(1)} ${(-w * .3).toFixed(1)} ${(h * .65).toFixed(1)} z M${x + w - 1.5} ${y + 1.5} h${(-w * .3).toFixed(1)} q${(w * .12).toFixed(1)} ${(h * .4).toFixed(1)} ${(w * .3).toFixed(1)} ${(h * .65).toFixed(1)} z" fill="${k < 2 ? '#F7C6D2' : '#FFF1C9'}" opacity=".95"/>` +
+        `<rect x="${x}" y="${y}" width="${w}" height="3" fill="url(#aAO)"/><path d="M${x + w * .62} ${y + 2.5} L${x + w * .3} ${y + h - 2.5}" stroke="#fff" stroke-width="2" stroke-linecap="round" style="opacity:calc(.5 - var(--t-lamp) * .45)"/>` +
+        `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="none" ${st(2.5)}/><path d="M${x + w / 2} ${y} V${y + h} M${x} ${y + h / 2} H${x + w}" stroke="${O}" stroke-width="1.6"/>` +
+        `<rect x="${x - 3}" y="${y + h}" width="${w + 6}" height="4" rx="1.5" fill="#FFFFFF" ${st(2)}/>` +
+        (k === 0 && w >= 14 ? `<rect x="${x - 1}" y="${y + h + 4}" width="${w + 2}" height="5" rx="1.5" fill="#B96B4A" ${st(1.5)}/>` +
+          Array.from({ length: Math.max(2, Math.round(w / 6)) }, (_, i) => `<circle cx="${(x + 2 + i * (w - 4) / Math.max(1, Math.round(w / 6) - 1)).toFixed(1)}" cy="${y + h + 3}" r="2.2" fill="${FLW[(i + k) % 4]}" stroke="${O}" stroke-width="1"/>`).join('') +
+          `<path d="M${x + 1} ${y + h + 4.5} q3 -3 5 0 M${x + w - 6} ${y + h + 4.5} q3 -3 5 0" stroke="#3FA885" stroke-width="2" fill="none"/>` : ''); };
+    // дверь (Art): ступенька с тенью, филёнки, блик, ручка; у входа фонарик, который ночью светится
+    const door = (x, y, w, h, f, arch = true) => { const dk = Art.dark(f, .28), top = arch ? w / 2 : 4; doorLamps.push([x + w + 6, y + h * .3]);
+      return `<rect x="${x - 4}" y="${y + h}" width="${w + 8}" height="5" rx="1.5" fill="#C9BDB0" ${st(2)}/><rect x="${x - 4}" y="${y + h + 5}" width="${w + 8}" height="3" fill="url(#aAO)"/>` +
+        `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${arch ? w / 2 : 3}" fill="${f}" ${st(2.5)}/>` +
+        (w >= 20 ? `<rect x="${x + 4}" y="${y + top + 2}" width="${w / 2 - 6}" height="${h * .3}" rx="2" fill="none" stroke="${dk}" stroke-width="1.6"/><rect x="${x + w / 2 + 2}" y="${y + top + 2}" width="${w / 2 - 6}" height="${h * .3}" rx="2" fill="none" stroke="${dk}" stroke-width="1.6"/>` +
+          `<rect x="${x + 4}" y="${y + h * .62}" width="${w - 8}" height="${h * .28}" rx="2" fill="none" stroke="${dk}" stroke-width="1.6"/>` : '') +
+        `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${arch ? w / 2 : 3}" fill="url(#aSide)" pointer-events="none"/>` +
+        `<circle cx="${x + w * .75}" cy="${y + h * .55}" r="2" fill="#F5C04A" stroke="${O}" stroke-width="1"/>` +
+        `<path d="M${x + w + 2} ${y + h * .3 - 6} h4 v3" ${st(1.4)} fill="none"/><rect x="${x + w + 3.5}" y="${y + h * .3 - 3}" width="5" height="7" rx="1.5" fill="#FFE08A" ${st(1.4)}/>`; };
+    const tiles = (d, f, lines) => `<path d="${d}" fill="${f}" ${st()}/>` + `<path d="${d}" fill="url(#aShingle)" pointer-events="none"/>` + (lines ? `<path d="${lines}" stroke="#2B1F35" stroke-width="1.3" opacity=".35" fill="none"/>` : '') + Art.top(d) + `<path d="${d}" fill="url(#aSide)" opacity=".8" pointer-events="none"/>` + (ny ? snowRoof(d) : '');
     const sign = (x, y, w, t, bg = '#FFF8E6', fs = 11) => `<rect x="${x - w / 2}" y="${y - 9}" width="${w}" height="18" rx="6" fill="${bg}" ${st(2.2)}/><text x="${x}" y="${y + 4}" text-anchor="middle" font-size="${fs}" font-weight="900" fill="${O}">${t}</text>`;
-    const tree = (x, y, r = 14) => `<ellipse cx="${x + 3}" cy="${y + r - 2}" rx="${r}" ry="4" fill="#2B1F35" opacity=".15"/><circle cx="${x}" cy="${y}" r="${r}" fill="#3FA885" ${st()}/><circle cx="${x - r / 3}" cy="${y - r / 3}" r="${r / 3}" fill="#7FCB8F"/>`;
+    // Art: дерево в три тона — тень снизу справа, кроны-«облачка», блик слева сверху; крона чуть качается
+    const tree = (x, y, r = 14) => `<g class="cast-t">${Art.contact(x + r * .6, y + r - 2, r * 1.3, r * .42)}</g>${Art.contact(x, y + r - 1, r * .7, r * .25)}<g class="sway" style="transform-origin:${x}px ${y + r}px;animation-delay:${((x * 7 + y) % 30) / 10}s">` +
+      `<circle cx="${x}" cy="${y}" r="${r}" fill="#3FA885" ${st()}/><path d="M${x + r * .95} ${y + r * .2} A${r} ${r} 0 0 1 ${x - r * .3} ${y + r * .95} Q${x + r * .45} ${y + r * .45} ${x + r * .95} ${y + r * .2} Z" fill="#2E8A6C"/>` +
+      `<circle cx="${x - r * .32}" cy="${y - r * .3}" r="${r * .42}" fill="#5DBB8A"/><circle cx="${x - r * .42}" cy="${y - r * .42}" r="${r * .18}" fill="#A8E0B4"/><circle cx="${x + r * .38}" cy="${y - r * .1}" r="${r * .22}" fill="#5DBB8A" opacity=".8"/>` +
+      (ny ? `<path d="M${(x - r * .97).toFixed(1)} ${(y - r * .22).toFixed(1)} A${r} ${r} 0 0 1 ${(x + r * .97).toFixed(1)} ${(y - r * .22).toFixed(1)} Q${(x + r * .55).toFixed(1)} ${(y - r * .02).toFixed(1)} ${(x + r * .25).toFixed(1)} ${(y - r * .2).toFixed(1)} Q${(x - r * .1).toFixed(1)} ${(y + r * .1).toFixed(1)} ${(x - r * .45).toFixed(1)} ${(y - r * .15).toFixed(1)} Q${(x - r * .75).toFixed(1)} ${(y + r * .02).toFixed(1)} ${(x - r * .97).toFixed(1)} ${(y - r * .22).toFixed(1)} Z" fill="${SNOW}" stroke="${O}" stroke-width="1.6"/>` : '') +
+      `<circle cx="${x}" cy="${y}" r="${r}" fill="none" ${st()}/></g>`;
+    // Art: фоновые деревья — круглые и ели, за домами и на свободной траве; дороги, вода и площади не заняты
+    const pine = (x, y, r) => `<g class="cast-t">${Art.contact(x + r * .5, y + r * 1.1, r * 1.1, r * .35)}</g><path d="M${x} ${y + r * 1.3} v-${(r * .5).toFixed(1)}" ${st(2)}/>` +
+      `<path d="M${x} ${y - r * 1.3} L${x + r * .95} ${y + r * .9} H${x - r * .95} Z" fill="#2E8A6C" ${st(2.2)}/><path d="M${x} ${y - r * 1.3} L${x - r * .95} ${y + r * .9} H${x - r * .2} Z" fill="#3FA885"/>` +
+      `<path d="M${x - r * .55} ${y - r * .05} L${x + r * .55} ${y - r * .05} M${x - r * .75} ${y + r * .45} L${x + r * .75} ${y + r * .45}" stroke="#256E57" stroke-width="1.6" stroke-linecap="round"/>` +
+      (ny ? `<path d="M${x} ${y - r * 1.3} L${(x + r * .42).toFixed(1)} ${(y - r * .35).toFixed(1)} Q${x} ${(y - r * .55).toFixed(1)} ${(x - r * .42).toFixed(1)} ${(y - r * .35).toFixed(1)} Z" fill="${SNOW}"/>` +
+        `<path d="M${(x - r * .62).toFixed(1)} ${(y + r * .02).toFixed(1)} Q${x} ${(y - r * .2).toFixed(1)} ${(x + r * .62).toFixed(1)} ${(y + r * .02).toFixed(1)} M${(x - r * .85).toFixed(1)} ${(y + r * .55).toFixed(1)} Q${x} ${(y + r * .3).toFixed(1)} ${(x + r * .85).toFixed(1)} ${(y + r * .55).toFixed(1)}" stroke="${SNOW}" stroke-width="3" stroke-linecap="round" fill="none"/>` : '') +
+      `<path d="M${x} ${y - r * 1.3} L${x + r * .95} ${y + r * .9} H${x - r * .95} Z" fill="none" ${st(2.2)}/>`;
+    const bgTrees = (() => { const R = mulberry32(0x7EE5), out = [], OPEN = { park:1, market:1 };
+      const onRoad = (x, y, r) => (y + r > 194 && y - r < 228) || (y + r > 419 && y - r < 453) || (x + r > 223 && x - r < 257 && y - r < 652) || (x + r > 463 && x - r < 497 && y - r < 690);
+      const covered = (x, y, r) => Object.entries(this.rect).some(([b, [rx, ry, rw, rh]]) => (OPEN[b] || b === 'port') ? (x + r > rx && x - r < rx + rw && y + r > ry && y - r < ry + rh)
+        : (x > rx + 14 && x < rx + rw - 14 && y > ry + 34 && y < ry + rh));
+      for (let gy = 10; gy < 640; gy += 19) for (let gx = 6; gx < 716; gx += 21){ const x = gx + (R() - .5) * 12, y = gy + (R() - .5) * 10, r = 8 + R() * 6;
+        if (R() < .3 || onRoad(x, y, r) || covered(x, y, r) || y + r > 648) continue; out.push([x, y, r, R() < .35]); }
+      out.sort((a, b) => a[1] - b[1]);
+      // фоновые деревья не качаются: анимация сотни крон перерисовывает всю карту и тормозит телефон
+      return out.map(([x, y, r, p]) => p ? pine(x, y, r) : tree(x, y, r).replace(/class="sway" style="[^"]*"/, '')).join(''); })();
     const awning = (x, y, w, c1, c2, n = 6) => { let d = ''; const sw = w / n; for (let i = 0; i < n; i++) d += `<path d="M${x + i * sw} ${y} h${sw} v12 q${-sw / 2} 7 ${-sw} 0 z" fill="${i % 2 ? c2 : c1}" ${st(2)}/>`; return d; };
     const flowers = (x, y, n) => Array.from({ length: n }, (_, i) => `<circle cx="${x + i * 9}" cy="${y + (i % 2) * 2}" r="3.2" fill="${['#E86A86', '#F5C04A', '#FFFFFF', '#8C7FE0'][i % 4]}" stroke="${O}" stroke-width="1.3"/>`).join('');
     const B = {};
@@ -3574,7 +3835,41 @@ const TOWN_MAP = {
       tiles(`M${x + 24} ${y + 44} L${x + 90} ${y + 18} L${x + 156} ${y + 44} Z`, '#6E6480') + `<rect x="${x + 76}" y="${y + 66}" width="28" height="36" rx="3" fill="#8A5A2E" ${st(2.5)}/>` +
       `<g class="tobj wvane" data-o="vane" style="transform-origin:${x + 90}px ${y + 4}px"><path d="M${x + 90} ${y + 18} V${y}" ${st(2.5)}/><path d="M${x + 80} ${y + 4} q10 -8 20 0 q-10 8 -20 0 z M${x + 100} ${y + 4} l5 -4 v8 z" fill="#8FC9E8" ${st(1.8)}/></g>` +
       sign(x + 90, y + 54, 50, 'Порт', '#FFF8E6', 10) + `<ellipse cx="${x + 170}" cy="${y + 20}" rx="7" ry="5" fill="#B96B4A" ${st(2)}/><ellipse cx="${x + 186}" cy="${y + 20}" rx="7" ry="5" fill="#B96B4A" ${st(2)}/>`; }
-    const lampSvg = ([lx, ly], i) => `<g class="tobj lamp" data-o="lamp" data-i="${i}"><circle cx="${lx}" cy="${ly - 13}" r="13" fill="#F5C04A" class="halo" style="opacity:calc(var(--t-lamp) * .45)"/><path d="M${lx} ${ly} V${ly - 14}" ${st(2.5)}/><path d="M${lx - 4} ${ly - 14} h8 l-1 -6 h-6 z" fill="#F5C04A" ${st(1.8)}/></g>`;
+    // Art: фасады с объёмом (свет слева, тень справа) — по прямоугольникам стен
+    const FACADE = { library:[12, 62, 186, 104], bakery:[6, 72, 88, 100], cafe:[6, 50, 88, 108], townhall:[8, 74, 194, 96], home:[22, 66, 166, 104], vet:[6, 44, 88, 136],
+      post:[6, 62, 88, 118], salon:[6, 58, 88, 122], casino:[6, 44, 88, 136], fish:[6, 54, 88, 126], port:[30, 40, 120, 62] };
+    // фактура стены, цоколь и угловые камни вставляются сразу после стены — под окна и двери
+    const TEX = { library:'aStone', bakery:'aBrick', cafe:'aPlaster', townhall:'aStone', home:'aSiding', vet:'aPlaster', post:'aSiding', salon:'aPlaster', casino:'aStone', fish:'aSiding' };
+    const QUOIN = { library:1, townhall:1, cafe:1, vet:1, salon:1, home:1 };
+    const dress = (b, X, Y, w, h, tex, quoin) => { const key = `<rect x="${X}" y="${Y}" width="${w}" height="${h}"`, i = B[b].indexOf(key); if (i < 0) return;
+      const j = B[b].indexOf('/>', i) + 2, fill = (B[b].slice(i, j).match(/fill="(#[0-9A-Fa-f]{6})"/) || [, '#F3E6CC'])[1];
+      let add = tex ? `<rect x="${X}" y="${Y}" width="${w}" height="${h}" fill="url(#${tex})" pointer-events="none"/>` : '';
+      add += `<rect x="${X + 1.5}" y="${Y + h - 9}" width="${w - 3}" height="7.5" fill="${Art.dark(fill, .22)}"/><path d="M${X + 1.5} ${Y + h - 9} H${X + w - 1.5}" stroke="#fff" stroke-width="1.2" opacity=".45"/>`;
+      if (quoin) for (let q = Y + 4; q < Y + h - 16; q += 13){ const c = Art.light(fill, .45); add += `<rect x="${X + 1.5}" y="${q}" width="${q % 2 ? 7 : 5}" height="7" fill="${c}"/><rect x="${X + w - 1.5 - (q % 2 ? 5 : 7)}" y="${q}" width="${q % 2 ? 5 : 7}" height="7" fill="${Art.dark(fill, .08)}"/>`; }
+      B[b] = B[b].slice(0, j) + add + B[b].slice(j); };
+    const bush = (x, y, r = 7, fl = false) => `${Art.contact(x + 2, y + r * .6, r * 1.4, r * .4)}<circle cx="${x - r * .55}" cy="${y}" r="${r * .75}" fill="#2E8A6C" ${st(2)}/><circle cx="${x + r * .5}" cy="${y + 1}" r="${r * .7}" fill="#2E8A6C" ${st(2)}/>` +
+      `<circle cx="${x}" cy="${y - r * .35}" r="${r * .85}" fill="#3FA885" ${st(2)}/><circle cx="${x - r * .3}" cy="${y - r * .6}" r="${r * .35}" fill="#7FCB8F"/>` +
+      (fl && !ny ? `<circle cx="${x + r * .3}" cy="${y - r * .2}" r="1.8" fill="#E86A86"/><circle cx="${x - r * .5}" cy="${y + r * .2}" r="1.6" fill="#FFFFFF"/><circle cx="${x + r * .7}" cy="${y + r * .4}" r="1.6" fill="#F5C04A"/>` : '') +
+      (ny ? `<path d="M${x - r * 1.1} ${y - r * .2} Q${x - r * .6} ${y - r * 1.4} ${x} ${y - r * 1.2} Q${x + r * .8} ${y - r * 1.2} ${x + r * 1.1} ${y - r * .1} Q${x + r * .3} ${y - r * .5} ${x - r * 1.1} ${y - r * .2} Z" fill="${SNOW}" stroke="${O}" stroke-width="1.5"/>` : '');
+    for (const [b, [dx, dy, w, h]] of Object.entries(FACADE)) if (B[b]){ const [x, y] = this.rect[b];
+      dress(b, x + dx, y + dy, w, h, TEX[b], QUOIN[b]);
+      B[b] += Art.side(x + dx, y + dy, w, h, 0, .9) + `<rect x="${x + dx}" y="${y + dy}" width="${w}" height="9" fill="url(#aAO)" pointer-events="none"/>`;
+      if (b !== 'port') B[b] += `<g pointer-events="none">${bush(x + dx + 3, y + dy + h - 3, w > 120 ? 9 : 7, (x + y) % 3 === 0)}${bush(x + dx + w - 3, y + dy + h - 3, w > 120 ? 9 : 7, (x + y) % 3 !== 0)}</g>`; }
+    { const [x, y] = this.rect.houses; dress('houses', x + 4, y + 70, 40, 110, 'aBrick'); dress('houses', x + 54, y + 52, 44, 128, 'aSiding');
+      B.houses += Art.side(x + 4, y + 70, 40, 110, 0, .9) + Art.side(x + 54, y + 52, 44, 128, 0, .9) + `<g pointer-events="none">${bush(x + 6, y + 178, 6, true)}${bush(x + 96, y + 178, 6)}</g>`; }
+    if (ny){ const R = this.rect, G = (b, x1, y1, x2, y2, n) => { if (B[b]) B[b] += garland(R[b][0] + x1, R[b][1] + y1, R[b][0] + x2, R[b][1] + y2, n); };
+      // гирлянды под карнизами части зданий
+      // (вывески не перекрываем: гирлянды висят по бокам от них)
+      G('library', 8, 71, 62, 71, 7); G('library', 148, 71, 202, 71, 7); G('cafe', 4, 55, 96, 55, 11);
+      G('townhall', 8, 80, 80, 80, 9); G('townhall', 130, 80, 202, 80, 9); G('home', 22, 72, 66, 72, 6); G('home', 144, 72, 188, 72, 6);
+      G('post', 6, 66, 94, 66, 10); G('houses', 2, 74, 46, 74, 6); G('houses', 52, 56, 100, 56, 6);
+      // венок на двери Питомника
+      { const [x, y] = R.home, cx = x + 105, cy = y + 127; B.home += `<g pointer-events="none"><circle cx="${cx}" cy="${cy}" r="8" fill="none" stroke="${O}" stroke-width="7"/><circle cx="${cx}" cy="${cy}" r="8" fill="none" stroke="#2E8A6C" stroke-width="4.4"/>` +
+        [0, 1, 2, 3, 4].map(i => `<circle cx="${(cx + Math.cos(i * 1.26 - 1) * 8).toFixed(1)}" cy="${(cy + Math.sin(i * 1.26 - 1) * 8).toFixed(1)}" r="1.7" fill="#E2453C"/>`).join('') +
+        `<path d="M${cx - 5} ${cy + 9} l5 -3 l5 3 l-5 2.5 z" fill="#E2453C" stroke="${O}" stroke-width="1.2"/></g>`; }
+      // площадь: фонтан замёрз, в его чаше стоит ёлка; газон парка под снегом
+      B.park = B.park.replace('fill="#A9D98F"', 'fill="#E4ECF5"').replace(/<g class="tobj fountain"[\s\S]*?<\/g><\/g>/, this.xtree(R.park[0] + 104, R.park[1], st, nyGlow)); }
+    const lampSvg = ([lx, ly], i) => `<g class="tobj lamp" data-o="lamp" data-i="${i}"><ellipse cx="${lx}" cy="${ly + 2}" rx="26" ry="10" fill="url(#aGlowWarm)" pointer-events="none" style="opacity:calc(var(--t-lamp) * .7)"/><circle cx="${lx}" cy="${ly - 16}" r="22" fill="url(#aGlowWarm)" class="halo" style="opacity:calc(var(--t-lamp) * .95)"/><path d="M${lx} ${ly} V${ly - 14}" ${st(2.5)}/><path d="M${lx - 4} ${ly - 14} h8 l-1 -6 h-6 z" fill="#F5C04A" ${st(1.8)}/></g>`;
     const boat = (bx, by, c, o) => `<g class="tobj boat" data-o="boat" style="animation-delay:${o}s"><path d="M${bx} ${by} H${bx + 60} L${bx + 52} ${by + 16} H${bx + 8} Z" fill="${c}" ${st()}/><path d="M${bx + 30} ${by - 2} V${by - 40} L${bx + 54} ${by - 6} Z" fill="#fff" ${st(2.5)}/><path d="M${bx + 30} ${by - 2} V${by - 42}" ${st(3)}/></g>`;
     let lockSvg = '';
     for (const b of Object.keys(BUILDING_SLOTS)) if (!isOpen(b) && this.rect[b]){ const [x, y, w, h] = this.rect[b], L = Town.lockOf(b);
@@ -3583,22 +3878,39 @@ const TOWN_MAP = {
         `<text x="${x + w / 2}" y="${y + h / 2 + 26}" text-anchor="middle" class="lk">${L.left ? 'заказов: ещё ' + L.left : L.coins ? L.coins + ' монет' : ''}</text></g>`; }
     return `<svg viewBox="0 0 ${this.W} ${this.H}" width="${this.W}" height="${this.H}" xmlns="http://www.w3.org/2000/svg">
 <rect width="${this.W}" height="${this.H}" style="fill:var(--t-grass)"/>
-${[[40, 200], [130, 120], [600, 640], [700, 120], [360, 640], [160, 650]].map(([gx, gy]) => `<path d="M${gx} ${gy} l3 -6 l3 6 M${gx + 10} ${gy + 4} l3 -6 l3 6" stroke="#7FCB8F" stroke-width="2" fill="none"/>`).join('')}
+${(() => { const R = mulberry32(0x6A55); let g = ''; // Art: трава не плоская — светлые и тёмные пятна, кочки
+  for (let i = 0; i < 26; i++){ const x = R() * 720, y = R() * 650, r = 30 + R() * 60; g += `<ellipse cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" rx="${r.toFixed(0)}" ry="${(r * .6).toFixed(0)}" fill="${i % 3 ? '#FFFFFF' : '#2E8A6C'}" opacity="${i % 3 ? .1 : .08}"/>`; }
+  let t = ''; for (let i = 0; i < 46; i++){ const x = R() * 716, y = R() * 650; t += `<path d="M${x.toFixed(0)} ${y.toFixed(0)} l2.5 -6 l2.5 6 m2 0 l2.5 -4.5 l2.5 4.5" stroke="#5DAE74" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/>`; }
+  // зимой вместо травинок — сугробы
+  if (ny){ for (let i = 0; i < 40; i++){ const x = R() * 716, y = R() * 650, w = 10 + R() * 16; g += `<path d="M${x.toFixed(0)} ${y.toFixed(0)} q${(w / 2).toFixed(0)} -${(w * .45).toFixed(0)} ${w.toFixed(0)} 0 z" fill="#FFFFFF" stroke="#B9C6DC" stroke-width="1.2"/>`; } return g; }
+  return g + t; })()}
+${ny ? '' : [[40, 200], [130, 120], [600, 640], [700, 120], [360, 640], [160, 650]].map(([gx, gy]) => `<path d="M${gx} ${gy} l3 -6 l3 6 M${gx + 10} ${gy + 4} l3 -6 l3 6" stroke="#7FCB8F" stroke-width="2" fill="none"/>`).join('')}
 <path d="M0 668 Q40 660 80 668 T160 668 T240 668 T320 668 T400 668 T480 668 T560 668 T640 668 T720 668 V780 H0 Z" style="fill:var(--t-water)" ${st()}/>
-${[[30, 720], [130, 750], [260, 712], [360, 760], [560, 760], [680, 740]].map(([wx, wy]) => `<path d="M${wx} ${wy} q8 -4 16 0" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round" opacity=".7"/>`).join('')}
+<path d="M0 668 Q40 660 80 668 T160 668 T240 668 T320 668 T400 668 T480 668 T560 668 T640 668 T720 668 V780 H0 Z" fill="url(#aWater)" pointer-events="none"/>
+<path d="M0 674 Q40 666 80 674 T160 674 T240 674 T320 674 T400 674 T480 674 T560 674 T640 674 T720 674" stroke="#fff" stroke-width="3" fill="none" opacity=".55" class="foam"/>
+${[[30, 720], [130, 750], [260, 712], [360, 760], [560, 760], [680, 740]].map(([wx, wy], i) => `<path class="glint" style="animation-delay:${(i * .7).toFixed(1)}s" d="M${wx} ${wy} q8 -4 16 0" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round" opacity=".7"/>`).join('')}
+${[[90, 700], [210, 740], [330, 700], [470, 745], [600, 725]].map(([wx, wy], i) => `<path class="glint" style="animation-delay:${(i * .9 + .4).toFixed(1)}s" d="M${wx} ${wy} h10" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".5"/>`).join('')}
 <path d="M0 660 H720" stroke="#E9D2A8" stroke-width="8"/>
 <rect x="-5" y="200" width="${this.W + 10}" height="22" style="fill:var(--t-road)" ${st()}/><rect x="-5" y="425" width="${this.W + 10}" height="22" style="fill:var(--t-road)" ${st()}/>
 <rect x="229" y="-5" width="22" height="660" style="fill:var(--t-road)" ${st()}/><rect x="469" y="-5" width="22" height="700" style="fill:var(--t-road)" ${st()}/>
 ${[[229, 200], [469, 200], [229, 425], [469, 425]].map(([rx, ry]) => `<rect x="${rx + 1.5}" y="${ry + 1.5}" width="19" height="19" style="fill:var(--t-road)"/>`).join('')}
+<g pointer-events="none"><rect x="-5" y="201.5" width="${this.W + 10}" height="19" fill="url(#aCobble)"/><rect x="-5" y="426.5" width="${this.W + 10}" height="19" fill="url(#aCobble)"/><rect x="230.5" y="-5" width="19" height="660" fill="url(#aCobble)"/><rect x="470.5" y="-5" width="19" height="700" fill="url(#aCobble)"/>
+<path d="M-5 225 H${this.W + 5} M-5 450 H${this.W + 5} M254 -5 V655 M494 -5 V690" stroke="#2B1F35" stroke-width="5" opacity=".1"/><path d="M-5 203 H${this.W + 5} M-5 428 H${this.W + 5} M232 -5 V655 M472 -5 V690" stroke="#FFFFFF" stroke-width="1.6" opacity=".45"/></g>
+${ny ? `<path d="M-5 199 H${this.W + 5} M-5 223 H${this.W + 5} M-5 424 H${this.W + 5} M-5 448 H${this.W + 5} M228 -5 V652 M252 -5 V652 M468 -5 V688 M492 -5 V688" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-dasharray="34 9 18 12 26 8" pointer-events="none"/>` : ''}
 <path d="M8 211 H222 M258 211 H462 M498 211 H712 M8 436 H222 M258 436 H462 M498 436 H712 M240 8 V192 M240 230 V417 M240 455 V650 M480 8 V192 M480 230 V417 M480 455 V650" stroke="#E3CFA8" stroke-width="2" stroke-dasharray="7 9"/>
 <g class="tobj lighthouse" data-o="lighthouse"><path d="M40 740 L48 690 H64 L72 740 Z" fill="#FFFFFF" ${st()}/><path d="M44 722 H68 M46 706 H66" stroke="#E86A86" stroke-width="7"/><rect x="46" y="680" width="20" height="12" fill="#F5C04A" ${st(2.5)}/><path d="M44 680 L56 668 L68 680 Z" fill="#E86A86" ${st(2.5)}/><circle class="beam" cx="56" cy="686" r="16" fill="#F5C04A" style="opacity:calc(var(--t-lamp) * .5)"/></g>
 ${boat(140, 712, '#F08A4B', 0)}${boat(640, 708, '#5B4BC4', 1.3)}
+<g pointer-events="none">${bgTrees}</g>
 ${Object.entries(B).map(([b, svg]) => `<g class="bld" data-b="${b}">${svg}</g>`).join('\n')}
 ${[[230, 40], [470, 40], [8, 444], [710, 444], [350, 646], [700, 650], [10, 650]].map(([tx, ty]) => tree(tx, ty, 11)).join('')}
 ${this.lamps.map(lampSvg).join('')}
 ${lockSvg}
 <rect width="${this.W}" height="${this.H}" style="fill:var(--t-tint);opacity:var(--t-tint-o)" pointer-events="none"/>
-${wins.map(([wx, wy]) => `<circle cx="${wx}" cy="${wy}" r="13" fill="#F5C04A" pointer-events="none" style="opacity:calc(var(--t-lamp) * .3)"/>`).join('')}
+<rect width="${this.W}" height="${this.H}" fill="url(#aVignette)" pointer-events="none" style="opacity:calc(.25 + var(--t-tint-o) * 1.6)"/>
+${wins.map(([wx, wy]) => Art.glow(wx, wy, 20, 'Warm', 1, '', 'opacity:calc(var(--t-lamp) * .75)')).join('')}
+${doorLamps.map(([dx, dy]) => Art.glow(dx, dy, 16, 'Warm', 1, '', 'opacity:calc(var(--t-lamp) * .85)') + `<circle cx="${dx}" cy="${dy}" r="2.6" fill="#FFF6D0" class="night-only" pointer-events="none"/>`).join('')}
+${nyGlow.map(([gx, gy, r, k]) => `<circle class="tw tw${k}" cx="${(+gx).toFixed(1)}" cy="${(+gy).toFixed(1)}" r="${r}" fill="url(#aGlowWarm)" pointer-events="none"/>`).join('')}
+${this.lamps.map(([lx, ly]) => Art.glow(lx, ly - 16, 30, 'Warm', 1, '', 'opacity:calc(var(--t-lamp) * .55)') + `<ellipse cx="${lx}" cy="${ly + 3}" rx="30" ry="11" fill="url(#aGlowWarm)" pointer-events="none" style="opacity:calc(var(--t-lamp) * .45)"/>`).join('')}
 <g class="cats"></g><g class="bangs"></g></svg>`; },
 };
 
@@ -3973,6 +4285,9 @@ const UI = {
     const st = S.settings, upd = () => { Sound.unlock(); Sound.apply(); Save.schedule(); };
     const on = el('input', { type: 'checkbox' }); on.checked = !st.muted;
     on.addEventListener('change', () => { st.muted = !on.checked; upd(); if (on.checked) Sound.play('chime'); });
+    // дополнение 3: «Праздничное оформление» — снег, ёлка, гирлянды и колпачки с 20 декабря по 14 января
+    const holOn = el('input', { type: 'checkbox' }); holOn.checked = st.holiday !== false;
+    holOn.addEventListener('change', () => { if (holOn.checked) delete st.holiday; else st.holiday = false; Save.schedule(); this.refresh(); Sound.play('tap'); });
     const range = (key, test) => { const r = el('input', { type: 'range', min: '0', max: '1', step: '0.05' }); r.value = String(st[key]);
       r.addEventListener('input', () => { st[key] = Math.min(1, Math.max(0, Number(r.value) || 0)); upd(); });
       r.addEventListener('change', test); return r; };
@@ -3996,6 +4311,9 @@ const UI = {
       el('div', { class: 'setrow' }, el('span', { text: 'Музыка' }), range('music', () => {})),
       el('div', { class: 'setrow' }, el('span', { text: 'Звуки' }), range('sfx', () => Sound.meow())),
       el('p', { class: 'muted', text: 'На iPhone звук не слышен, если включён беззвучный режим (переключатель сбоку). Кнопка с динамиком в шапке быстро включает и выключает звук.' }),
+      el('h3', { text: 'Праздники' }),
+      el('label', { class: 'setrow' }, el('span', { text: 'Праздничное оформление' }), holOn, el('em', { class: 'muted', text: Holiday.inSeason() ? 'сейчас Новый год!' : 'с 20 декабря' })),
+      el('p', { class: 'muted', text: 'С 20 декабря по 14 января в Мурграде снег, ёлка на площади и гирлянды. Новогодний декор, купленный в праздники, остаётся у тебя навсегда.' }),
       el('h3', { text: 'Сохранение' }),
       el('div', { class: 'row' }, el('button', { class: 'btn', text: 'Скопировать резервный код', onclick: () => { const c = Save.exportCode(); S.lastExport = Date.now(); Save.schedule(); this.copyText(c); } }),
         el('button', { class: 'btn alt', text: 'Импорт сохранения', onclick: () => { sh.close(); this.openSave(); } })),
@@ -4104,7 +4422,7 @@ const UI = {
   placeholder(id, title, text, stage){
     const s = $('#scr-' + id); s.replaceChildren(el('h2', { text: title }), el('div', { class: 'placeholder' }, el('div', { text }), el('div', { text: TEXTS.stageSoon(stage), style: 'margin-top:8px' })));
   },
-  catArt(cat, cls = 'art'){ const v = playerView(cat); return svgBox(cls, drawCat(v.pheno, v.seed, { char: v.char, rarity: v.rarity.tier, acc: cat.acc, groomed: Cats.groomed(cat), myth: cat.myth && MYTHS[cat.myth] ? cat.myth : undefined })); },
+  catArt(cat, cls = 'art'){ const v = playerView(cat); return svgBox(cls, drawCat(v.pheno, v.seed, { char: v.char, rarity: v.rarity.tier, acc: cat.acc, groomed: Cats.groomed(cat), myth: cat.myth && MYTHS[cat.myth] ? cat.myth : undefined, hol: cat.hol && Holiday.on() ? cat.hol : undefined })); },
   /** Сова-подсказка обучения для экрана where. */
   coach(where){
     const t = S.flags.tutorial, sy = TUTORIAL.say; if (t >= TUTORIAL.done) return null;
@@ -4156,7 +4474,13 @@ const UI = {
   roomBg(r, phase){
     const R = ROOMS[r], O = THEME.outline, sky = { morning:'#FFE3B8', day:'#BFE3F5', sunset:'#F7A979', night:'#2F2A55' }[phase];
     const night = phase === 'night', st = (w = 3) => `stroke="${O}" stroke-width="${w}" stroke-linejoin="round"`;
-    const win = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="${sky}" ${st(4)}/>` + (night ? `<circle cx="${x + w - 18}" cy="${y + 16}" r="7" fill="#FFF1C9"/><circle cx="${x + 18}" cy="${y + 12}" r="1.6" fill="#fff"/>` : `<circle cx="${x + w - 20}" cy="${y + 18}" r="8" fill="#FFF1C9" opacity=".9"/>`) + `<path d="M${x + w / 2} ${y} V${y + h} M${x} ${y + h / 2} H${x + w}" stroke="${O}" stroke-width="3"/>`;
+    // окно (Art): небо с горизонтом, облачко днём, луна и звёзды ночью, тень от рамы и блики на стекле
+    const horizon = { morning:'#FFF1D6', day:'#E6F5FC', sunset:'#FFD3A1', night:'#4A4580' }[phase];
+    const win = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="${sky}"/><rect x="${x}" y="${y + h * .55}" width="${w}" height="${h * .45}" rx="8" fill="${horizon}"/>` +
+      (night ? `<circle cx="${x + w - 18}" cy="${y + 16}" r="11" fill="url(#aGlowCool)"/><circle cx="${x + w - 18}" cy="${y + 16}" r="7" fill="#FFF1C9"/><circle cx="${x + w - 15}" cy="${y + 14}" r="5.6" fill="${sky}"/><circle cx="${x + 18}" cy="${y + 12}" r="1.6" fill="#fff"/><circle cx="${x + 30}" cy="${y + h * .62}" r="1.2" fill="#fff"/>`
+        : `<circle cx="${x + w - 20}" cy="${y + 18}" r="14" fill="url(#aGlowWarm)" opacity=".7"/><circle cx="${x + w - 20}" cy="${y + 18}" r="8" fill="#FFF1C9" opacity=".95"/><path d="M${x + 8} ${y + h * .78} q4 -7 10 -3 q4 -6 10 0 q5 1 4 5 z" fill="#FFFFFF" opacity=".85"/>`) +
+      `<rect x="${x}" y="${y}" width="${w}" height="7" fill="url(#aAO)"/><path d="M${x + 6} ${y + h * .45} L${x + w * .3} ${y + 5} M${x + 12} ${y + h * .5} L${x + w * .36} ${y + 9} M${x + w * .56} ${y + h - 6} L${x + w * .8} ${y + h * .55}" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity="${night ? .18 : .4}"/>` +
+      `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="none" ${st(4)}/><path d="M${x + w / 2} ${y} V${y + h} M${x} ${y + h / 2} H${x + w}" stroke="${O}" stroke-width="3"/>`;
     let wall = `<rect width="360" height="112" fill="${R.wall}"/><path d="M30 0 V104 M90 0 V104 M150 0 V104 M210 0 V104 M270 0 V104 M330 0 V104" stroke="${R.stripe}" stroke-width="12"/>`;
     if (r === 'living') wall += win(140, 16, 80, 62) + `<rect x="134" y="76" width="92" height="7" rx="3" fill="#C98A4B" ${st()}/>
 <rect x="40" y="24" width="48" height="38" rx="4" fill="#FFF8E6" ${st()}/><path d="M50 43 q10 -10 22 0 q-12 10 -22 0 z M72 43 l8 -6 v12 z" fill="#F08A4B" ${st(2)}/>
@@ -4175,8 +4499,25 @@ const UI = {
 <path d="M290 92 l12 -40 l12 40 z" fill="#5B4BC4" ${st(2.5)}/><circle cx="302" cy="50" r="4" fill="#F5C04A" ${st(2)}/>`;
     if (r === 'garden') wall = `<rect width="360" height="112" fill="${sky}"/><path d="${Array.from({ length: 7 }, (_, i) => `M${i * 60} 0 V104`).join(' ')} M0 52 H360" stroke="#FFFFFF" stroke-width="6" opacity=".9"/><path d="${Array.from({ length: 7 }, (_, i) => `M${i * 60} 0 V104`).join(' ')} M0 52 H360" stroke="${O}" stroke-width="2"/>` +
       [[30, 80], [110, 70], [260, 76], [330, 72]].map(([x, y]) => `<path d="M${x} 104 C${x - 18} ${y} ${x - 10} ${y - 30} ${x} ${y - 36} C${x + 10} ${y - 30} ${x + 18} ${y} ${x} 104" fill="#3FA885" ${st(2.5)}/><circle cx="${x + 4}" cy="${y - 14}" r="4" fill="#E86A86" ${st(1.5)}/>`).join('');
-    return wall + `<rect y="104" width="360" height="9" fill="#C98A4B" ${st()}/><rect y="113" width="360" height="157" fill="${R.floor}"/>
-<path d="M0 139 H360 M0 165 H360 M0 191 H360 M0 217 H360 M0 243 H360 M70 113 V139 M200 139 V165 M120 165 V191 M290 191 V217 M40 217 V243 M230 243 V270" stroke="${R.line}" stroke-width="2.5"/>`;
+    // ---- Art: свет и глубина комнаты ----
+    const P = Art.PHASE[phase] || Art.PHASE.day, PR = mulberry32(fnvStr(r) >>> 0);
+    // доски пола: каждая чуть своего тона, швы со светлой кромкой
+    let planks = '';
+    for (let row = 0; row < 6; row++){ const y0 = 113 + row * 26; let x0 = -PR() * 60;
+      while (x0 < 360){ const len = 70 + PR() * 90, t = PR(); if (t < .35) planks += `<rect x="${x0.toFixed(1)}" y="${y0}" width="${len.toFixed(1)}" height="26" fill="${Art.dark(R.floor, .07)}"/>`;
+        else if (t > .8) planks += `<rect x="${x0.toFixed(1)}" y="${y0}" width="${len.toFixed(1)}" height="26" fill="${Art.light(R.floor, .14)}"/>`;
+        planks += `<path d="M${(x0 + len).toFixed(1)} ${y0 + 1} V${y0 + 25}" stroke="${R.line}" stroke-width="2"/>`; x0 += len; } }
+    const seams = `<path d="M0 139 H360 M0 165 H360 M0 191 H360 M0 217 H360 M0 243 H360" stroke="${R.line}" stroke-width="2.5"/><path d="M0 141 H360 M0 167 H360 M0 193 H360 M0 219 H360 M0 245 H360" stroke="#fff" stroke-width="1.2" opacity=".35"/>`;
+    // свет из окна: луч на стене и пятно на полу (днём тёплое, ночью лунное)
+    const WIN = ROOM_WIN[r];
+    let sun = '';
+    if (WIN){ const [wx, wy, ww, wh] = WIN, b = wy + wh, sh = 46, fy = 200, k = night ? .55 : 1;
+      sun = `<path d="M${wx} ${b} H${wx + ww} L${wx + ww + sh + 40} ${fy} H${wx + sh} Z" fill="url(#aBeam)" opacity="${(P.sunO * .55 * k).toFixed(2)}"/>` +
+        `<path d="M${wx + sh * .6} ${fy - 50} H${wx + ww + sh} L${wx + ww + sh + 36} ${fy + 12} H${wx + sh + 14} Z" fill="${P.sun}" opacity="${(P.sunO * .5).toFixed(2)}"/>` +
+        (night ? '' : `<path d="M${wx + sh + 30} ${fy - 26} v28 M${wx + ww / 2 + sh + 10} ${fy - 34} v34" stroke="${R.line}" stroke-width="5" opacity=".25"/>`); }
+    return wall + `<rect width="360" height="104" fill="url(#aWall)"/>` +
+      `<rect y="104" width="360" height="9" fill="#C98A4B" ${st()}/><path d="M2 106.5 H358" stroke="#fff" stroke-width="1.6" opacity=".4"/>` +
+      `<rect y="113" width="360" height="157" fill="${R.floor}"/>${planks}${seams}<rect y="113" width="360" height="157" fill="url(#aFloor)"/><rect y="113" width="360" height="14" fill="url(#aAO)"/>${sun}`;
   },
   roomBlock(){
     const D = this.deco, C = CONFIG.room, open = Places.openRooms(); if (!ROOMS[this.room]) this.room = 'living';
@@ -4185,17 +4526,37 @@ const UI = {
     const lay = D.edit || !isOpen ? [] : Decor.layout(cats, Math.floor(Date.now() / (C.shuffleMinutes * 60000)), r);
     const XY = c => [(c % C.cols) * 60, 112 + Math.floor(c / C.cols) * 52];
     let svg = `<svg class="rm" viewBox="0 0 360 270" xmlns="http://www.w3.org/2000/svg">` + this.roomBg(r, phase);
+    // дополнение 3: «Гирлянда на окно» — если стоит в этой комнате, висит над окном (вечером и ночью светится)
+    const wallBulbs = [];
+    if (isOpen && ROOM_WIN[r] && S.decor.placed.some(p => (p.r || 'living') === r && p.i === 'nygarland')){ const [wx, wy, ww] = r === 'garden' ? [90, 6, 180] : ROOM_WIN[r], x1 = wx - 8, x2 = wx + ww + 8, y0 = Math.max(4, wy - 4);
+      const segs = Math.max(2, Math.round(ww / 45)); let gs = '';
+      for (let k = 0; k < segs; k++){ const a = x1 + (x2 - x1) * k / segs, b = x1 + (x2 - x1) * (k + 1) / segs, m = (a + b) / 2;
+        gs += `<path d="M${a.toFixed(1)} ${y0} Q${m.toFixed(1)} ${y0 + 16} ${b.toFixed(1)} ${y0}" fill="none" stroke="${THEME.outline}" stroke-width="1.5"/>`;
+        for (let j = 1; j < 5; j++){ const t = j / 5, x = (1 - t) * (1 - t) * a + 2 * (1 - t) * t * m + t * t * b, y = 2 * (1 - t) * t * (y0 + 16) + (1 - 2 * (1 - t) * t) * y0 + 2.5, c = ['#E86A86', '#F5C04A', '#3FA885', '#8FC9E8'][(j + k) % 4];
+          gs += `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="2.4" ry="3" fill="${c}" stroke="${THEME.outline}" stroke-width="1"/>`; wallBulbs.push([x, y]); } }
+      svg += gs; }
     // пенсионеры: кресло у окна в Гостиной (или на Чердаке, если он открыт)
     const retHere = (open.includes('attic') ? 'attic' : 'living') === r ? Cats.list().filter(c => c.home === 'retired') : [];
     if (retHere.length && isOpen){ svg += `<g transform="translate(${r === 'attic' ? 22 : 236} 34)"><rect x="0" y="34" width="92" height="40" rx="12" fill="#5B4BC4" stroke="${THEME.outline}" stroke-width="3"/><rect x="8" y="6" width="76" height="44" rx="14" fill="#7B6BE0" stroke="${THEME.outline}" stroke-width="3"/><rect x="-4" y="30" width="18" height="40" rx="8" fill="#5B4BC4" stroke="${THEME.outline}" stroke-width="3"/><rect x="78" y="30" width="18" height="40" rx="8" fill="#5B4BC4" stroke="${THEME.outline}" stroke-width="3"/></g>`;
       retHere.slice(0, 3).forEach((c, i) => { svg += catSprite(c, (r === 'attic' ? 52 : 266) + i * 22, 72, 40, 'sleep', i % 2 === 1); }); }
     if (isOpen) for (let row = 0; row < C.rows; row++){
       const items = S.decor.placed.filter(p => (p.r || 'living') === r && Math.floor(p.c / C.cols) === row), here = lay.filter(x => Math.floor(x.c / C.cols) === row);
-      for (const p of items){ const [X, Y] = XY(p.c); svg += `<g transform="translate(${X} ${Y})">${DECOR_ART[p.i].back}</g>`; }
+      for (const p of items){ const [X, Y] = XY(p.c), sh = DECOR_SHADOW[p.i] ?? 26; if (sh){ const [cx, rx] = Array.isArray(sh) ? sh : [30, sh]; svg += Art.contact(X + cx, Y + 46, rx, rx * .32); }
+        svg += `<g transform="translate(${X} ${Y})">${DECOR_ART[p.i].back}</g>`; }
       for (const x of here){ const [X, Y] = XY(x.c), w = 58 * x.sc * (Cats.isGrown(x.cat) ? 1 : .78);
         svg += catSprite(x.cat, X + x.x, Y + x.y, w, x.use === 'sleep' ? 'sleep' : x.use === 'play' ? 'play' : '', !!(x.cat.seed & 1)); }
       for (const p of items){ const [X, Y] = XY(p.c); if (DECOR_ART[p.i].front) svg += `<g transform="translate(${X} ${Y})" pointer-events="none">${DECOR_ART[p.i].front}</g>`; }
     }
+    // Art: время суток в комнате, тёплые лампы и мягкая виньетка по краям
+    if (isOpen){ svg += Art.tint(360, 270, phase);
+      if (phase === 'night' || phase === 'sunset') for (const p of S.decor.placed) if ((p.r || 'living') === r && p.i === 'lamp'){ const [X, Y] = XY(p.c);
+        svg += Art.glow(X + 30, Y + 4, phase === 'night' ? 80 : 50, 'Warm', phase === 'night' ? .75 : .4) + Art.glow(X + 30, Y + 50, 46, 'Warm', .35); }
+      // дополнение 3: свечи, ёлочка и гирлянда тоже светятся вечером
+      if (phase === 'night' || phase === 'sunset'){ const k = phase === 'night' ? 1 : .55;
+        for (const p of S.decor.placed) if ((p.r || 'living') === r && (p.i === 'candles' || p.i === 'nytree')){ const [X, Y] = XY(p.c);
+          svg += p.i === 'candles' ? Art.glow(X + 30, Y + 20, 44, 'Warm', .8 * k) : Art.glow(X + 30, Y + 12, 40, 'Warm', .55 * k) + Art.glow(X + 30, Y - 16, 14, 'Warm', .9 * k); }
+        svg += wallBulbs.map(([x, y], i) => Art.glow(x, y, 10, 'Warm', (i % 3 ? .7 : 1) * k, 'rtw rtw' + (i % 3))).join(''); }
+      svg += `<rect width="360" height="270" fill="url(#aVignette)" opacity=".55" pointer-events="none"/>`; }
     if (D.edit && isOpen) for (let c = 0; c < Decor.cells(); c++){ const [X, Y] = XY(c), p = Decor.at(c, r);
       svg += `<rect class="cell${p ? ' full' : ''}${D.hand && !p ? ' sel' : ''}" data-c="${c}" x="${X + 3}" y="${Y + 3}" width="54" height="46" rx="8"/>`; }
     if (!isOpen) svg += `<rect width="360" height="270" fill="#2B1F35" opacity=".45"/><text x="180" y="150" text-anchor="middle" font-size="40">🔒</text>`;
@@ -4264,10 +4625,12 @@ const UI = {
     const tabs = el('div', { class: 'chips' }), T = this.shopTab;
     [['all', 'Всё'], ['sleep', 'Спальные'], ['play', 'Игровые'], ['hide', 'Прятки'], ['beauty', 'Красота']].forEach(([id, t]) =>
       tabs.append(el('button', { class: 'chip' + (T === id ? ' on' : ''), text: t, onclick: () => { this.shopTab = id; sh.close(); this.openShop(); } })));
-    for (const [id, d] of Object.entries(DECOR)){ if (T !== 'all' && d.use !== T) continue;
+    // дополнение 3: новогодний декор продаётся только в праздники и стоит первым
+    const order = Object.entries(DECOR).filter(([, d]) => !d.ny || Holiday.shop()).sort((a, b) => (b[1].ny ? 1 : 0) - (a[1].ny ? 1 : 0));
+    for (const [id, d] of order){ if (T !== 'all' && d.use !== T) continue;
       const art = el('div'); art.innerHTML = `<svg viewBox="-4 -20 68 72" xmlns="http://www.w3.org/2000/svg">${DECOR_ART[id].back}${DECOR_ART[id].front}</svg>`;
       grid.append(el('div', { class: 'it' }, art, el('div', { class: 'nm', text: d.name }), el('div', { class: 'd', text: d.desc }),
-        el('div', { class: 'muted', style: 'font-size:12px', text: `${USE[d.use]}${d.room ? ' · для комнаты «' + ROOMS[d.room].name + '»' : ''} · есть: ${S.decor.owned[id] || 0}` }),
+        el('div', { class: 'muted', style: 'font-size:12px', text: `${d.ny ? '🎄 новогоднее · ' : ''}${USE[d.use]}${d.room ? ' · для комнаты «' + ROOMS[d.room].name + '»' : ''} · есть: ${S.decor.owned[id] || 0}` }),
         el('button', { class: 'btn small', style: 'margin-top:4px', text: `Купить · ${d.price}`, onclick: () => {
           const r = Decor.buy(id); if (r.error){ Sound.play('soft'); return this.toast(r.error); }
           Sound.play('chime'); sh.close(); this.deco.edit = true; this.deco.hand = id; if (!Rooms.isOpen(this.room)) this.room = 'living'; this.show('home');
@@ -4419,8 +4782,9 @@ const UI = {
   /** Живая карта (дополнение 1): большая, двигается пальцем (или мышью). Работники у зданий, бродяги в парке, гуляющие коты,
       «!» над зданиями с заказами, время суток и дождь. Голуби, фонтан, фонари, флюгеры, лодки и маяк откликаются на касание. */
   townMap(phase, rain){
-    const wrap = el('div', { class: 'townmap' }); wrap.dataset.time = phase;
-    const scroll = el('div', { class: 'tscroll' }); scroll.innerHTML = TOWN_MAP.svg(b => Town.isOpen(b)); wrap.append(scroll); if (rain) wrap.append(el('div', { class: 'rain' }));
+    const wrap = el('div', { class: 'townmap' + (Holiday.on() ? ' ny' : '') }); wrap.dataset.time = phase;
+    const scroll = el('div', { class: 'tscroll' }); scroll.innerHTML = TOWN_MAP.svg(b => Town.isOpen(b)); wrap.append(scroll); if (rain && !Holiday.on()) wrap.append(el('div', { class: 'rain' }));
+    if (Holiday.on()) wrap.append(el('div', { class: 'snow' })); // дополнение 3: лёгкий снегопад вместо дождя
     const svg = scroll.querySelector('svg'), night = phase === 'night', byB = {}; let html = '';
     for (const c of Town.workers()) (byB[c.job] = byB[c.job] || []).push(c);
     for (const [b, list] of Object.entries(byB)){ const sp = TOWN_MAP.spots(b); if (!sp.length) continue;
@@ -4470,6 +4834,9 @@ const UI = {
   townPoke(ob){ const o = ob.dataset.o; if (ob._busy) return; ob._busy = true; const done = ms => setTimeout(() => { ob.classList.remove('go'); ob._busy = false; }, ms);
     ob.classList.add('go');
     if (o === 'pigeon'){ Sound.play('whoosh'); this.toast(['Голуби взлетели и обиженно воркуют с крыши.', 'Голубь сделал круг и вернулся: тут крошки.', 'Курлык! Голуби считают эту площадь своей.'][(Math.random() * 3) | 0]); return done(2600); }
+    if (o === 'xtree'){ const g = Holiday.claimGift(); Sound.play(g ? 'fanfare' : 'chime');
+      this.toast(g ? g.text : ['Ёлка звенит игрушками. Подарок будет завтра!', 'Котик на верхушке? Нет, это звезда. Пока.', 'Огоньки мигают в такт мурчанию.'][(Math.random() * 3) | 0]);
+      if (g) ob.querySelector('.ngift')?.remove(); return done(1200); }
     if (o === 'fountain'){ Sound.play('splash'); this.toast('Плюх! Фонтан брызнул. Коты на всякий случай отошли подальше.'); return done(1400); }
     if (o === 'lamp'){ Sound.play('tick'); ob.classList.toggle('lit'); return done(600); }
     if (o === 'vane'){ Sound.play('whoosh'); this.toast('Флюгер закрутился. Ветер, кажется, дует отовсюду сразу.'); return done(1600); }
@@ -4816,6 +5183,12 @@ const UI = {
       tags.append(el('button', { class: 'chip', style: on ? 'background:var(--violet);color:#fff' : '', text: t, onclick: () => {
         cat.tags = on ? cat.tags.filter(x => x !== id) : [...cat.tags, id].slice(0, 20); Save.schedule(); Sound.play('tap'); re(); } })); });
     box.append(tags);
+    // дополнение 3: праздничный наряд — только украшение, по желанию; виден в праздники
+    if (Holiday.on() && !cat.myth){ const hr = el('div', { class: 'chips', style: 'margin-top:8px' });
+      [[null, 'Без наряда'], ...Object.entries(Holiday.HATS)].forEach(([id, t]) => { const on = (cat.hol || null) === id;
+        hr.append(el('button', { class: 'chip' + (on ? ' on' : ''), text: (id === 'hat' ? '🎅 ' : id === 'scarf' ? '🧣 ' : '') + t, onclick: () => {
+          if (id) cat.hol = id; else delete cat.hol; Save.schedule(); Sound.play('pop'); re(); } })); });
+      box.append(el('div', { class: 'muted', style: 'margin-top:6px', text: 'Праздничный наряд:' }), hr); }
     const R = Rel.of(cat);
     if (R.friends.length) box.append(el('div', { class: 'rel', text: `♥ Дружит: ${R.friends.slice(0, 6).map(c => c.name).join(', ')}${R.friends.length > 6 ? '…' : ''}. С друзьями чаще рождается большой помёт.` }));
     for (const r of R.rivals.slice(0, 3)) box.append(el('div', { class: 'lvrow rel' }, el('span', { text: `В ссоре с ${r.name}: вместе на заказ не пойдут.` }),
@@ -5662,7 +6035,18 @@ const Music = {
     // мягкое арпеджио «гитары»: 1-3-5-3… по восьмым, очень тихо
     const arp = [0, 1, 2, 1, 0, 1, 2, 1][pos % 8]; if (pos % 2 === 0 || T.beats === 3) this.pluck(ch[Math.min(arp, ch.length - 1)] + 12, t, e8 * 3, pos === 0 ? .045 : .03);
     if (pass === 0 || bar >= 6) for (const [p, m, d] of T.mel[bar]) if (p === pos) this.flute(m, t + .01, e8 * d * .95, T === MUSIC_THEMES.casino);
+    // дополнение 3: в праздники в мелодии города тихо звенят бубенцы — на 2-ю и 4-ю доли, без новой музыки
+    if (T === MUSIC_THEMES.town && (pos === 2 || pos === 6) && Holiday.on()) this.bells(t, ch[ch.length - 1] + 24);
   },
+  /** Тихие бубенцы: короткий высокий звон (синус + негармонический обертон) и шорох «колокольчиков». */
+  bells(t, midi){ const c = Sound.ctx, f = 440 * Math.pow(2, (midi - 69) / 12);
+    for (const [mul, amp, dt] of [[1, .018, 0], [2.76, .006, 0], [1, .01, .07]]){ const o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.value = f * mul;
+      g.gain.setValueAtTime(0.0001, t + dt); g.gain.exponentialRampToValueAtTime(amp, t + dt + .005); g.gain.exponentialRampToValueAtTime(0.0001, t + dt + .45);
+      o.connect(g).connect(Sound.music); o.start(t + dt); o.stop(t + dt + .5); }
+    if (!this.noise){ const n = c.sampleRate * .2, b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; this.noise = b; }
+    const s = c.createBufferSource(), bp = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.noise; bp.type = 'bandpass'; bp.frequency.value = 7500; bp.Q.value = 3;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(.025, t + .01); g.gain.exponentialRampToValueAtTime(0.0001, t + .16);
+    s.connect(bp).connect(g).connect(Sound.music); s.start(t); s.stop(t + .2); },
   /** Мелодия: «флейта» (синус + тихий треугольник, мягкая атака, лёгкое вибрато) или «вибрафон» в казино. */
   flute(midi, t, dur, vib){ const c = Sound.ctx, f = 440 * Math.pow(2, (midi - 69) / 12), g = c.createGain(), lp = c.createBiquadFilter();
     lp.type = 'lowpass'; lp.frequency.value = 2400; const A = vib ? .06 : .055;
@@ -5912,7 +6296,7 @@ const Debug = {
   /** Дополнение 2: симуляция казино по настоящей логике выбора призов. Возврат — монеты + декор (по цене) + угощение (CONFIG.casino.treatValue);
       «Ещё раз!» считается как ещё один прокрут (возврат = базовый / (1 − доля «Ещё раз!»)). */
   casinoSim(N = 10000, seed = 2024){ const R = mulberry32(seed), C = CONFIG.casino, tot = C.wheel.reduce((n, x) => n + x.w, 0), cnt = {};
-    const decAvg = (() => { const l = Object.keys(DECOR).filter(id => DECOR[id].price <= C.decorMaxPrice); return l.reduce((n, id) => n + DECOR[id].price, 0) / l.length; })();
+    const decAvg = (() => { const l = Object.keys(DECOR).filter(id => !DECOR[id].ny && DECOR[id].price <= C.decorMaxPrice); return l.reduce((n, id) => n + DECOR[id].price, 0) / l.length; })();
     let val = 0, again = 0; for (let i = 0; i < N; i++){ const x = Casino.wheelPick(R); cnt[x.id] = (cnt[x.id] || 0) + 1;
       if (x.kind === 'coins') val += x.n; else if (x.kind === 'decor') val += decAvg; else if (x.kind === 'treat') val += C.treatValue * (x.n || 1); else if (x.kind === 'again') again++; }
     const wheel = C.wheel.map(x => ({ id: x.id, got: (cnt[x.id] || 0) / N, want: x.w / tot }));
@@ -6536,6 +6920,31 @@ const Debug = {
       const bad = JSON.parse(JSON.stringify(S)); bad.guide.read['b:moon'] = 1; ok(validateSave(bad).length > 0, 'Б4: чужая статья в сохранении отклоняется');
       ok(Object.keys(Guide.retroSeen({ orders: { a: 1, b: 2, c: 3 }, town: { open: ['casino'] } })).sort().join() === ['bakery', 'casino', 'library', 'market', 'port', 'vet'].sort().join(), 'Б4: миграция — открытые здания считаются посещёнными');
       S = keep; Dynasty.quiet = false; }
+    // ===== ДОПОЛНЕНИЕ 3: графика (Art) и Новогодний Мурград =====
+    { const keep = S, kf = Holiday.force; S = newState(); S.flags.tutorial = TUTORIAL.done; Dynasty.quiet = true;
+      ok(Holiday.inSeason(new Date(2026, 11, 20)) && Holiday.inSeason(new Date(2027, 0, 14)) && !Holiday.inSeason(new Date(2026, 11, 19)) && !Holiday.inSeason(new Date(2027, 0, 15)), 'НГ: праздник с 20 декабря по 14 января');
+      Holiday.force = true; ok(Holiday.on(), 'НГ: праздник включён'); S.settings.holiday = false; ok(!Holiday.on(), 'НГ: переключатель «Праздничное оформление» выключает праздник'); delete S.settings.holiday;
+      const old = JSON.parse(JSON.stringify(S)); ok(!validateSave(old).length, 'НГ: старое сохранение без праздничных полей подходит без миграции');
+      const c0 = S.coins, t0 = Items.count('treat'), g1 = Holiday.claimGift(() => .1), g2 = Holiday.claimGift(() => .1);
+      ok(g1 && !g2 && S.coins - c0 >= 8 && S.coins - c0 <= 14 && Items.count('treat') === t0, 'НГ: подарок под ёлкой раз в день, немного монет');
+      S.hol = {}; const g3 = Holiday.claimGift(() => .9); ok(g3 && g3.treat && Items.count('treat') === t0 + 1, 'НГ: подарок может быть угощением');
+      const NY = Object.keys(DECOR).filter(k => DECOR[k].ny); ok(NY.length >= 6 && NY.length <= 8 && NY.every(k => DECOR_ART[k] && DECOR[k].use !== 'sleep'), `НГ: новогодний декор — ${NY.length} предметов, спальных мест не даёт`);
+      ok(NY.every(k => !Array.from({ length: 300 }, (_, i) => Casino.decorPrize(mulberry32(i))).includes(k)), 'НГ: новогодний декор не выпадает в казино');
+      S.coins = 500; ok(Decor.buy('nytree').ok && Decor.place('nytree', 0, 'living') && Decor.buy('nygarland').ok && Decor.place('nygarland', 1, 'living'), 'НГ: новогодний декор покупается и ставится');
+      Holiday.force = false; ok(S.decor.owned.nytree === 1 && !validateSave(S).length && UI.roomBlock().length, 'НГ: после праздников декор остаётся и рисуется'); Holiday.force = true;
+      const cat = Cats.add(Cats.make({ g: Genetics.wildGenotype(mulberry32(5)), seed: 5 })); cat.hol = 'hat';
+      ok(!validateCatRecord(cat) && catSprite(cat, 0, 0, 58) !== catSprite({ ...cat, hol: undefined }, 0, 0, 58), 'НГ: колпачок рисуется на коте');
+      cat.hol = 'scarf'; const sc = catSprite(cat, 0, 0, 58); Holiday.force = false; ok(sc !== catSprite(cat, 0, 0, 58), 'НГ: наряд виден только в праздники'); Holiday.force = true;
+      cat.hol = 'crown'; ok(validateCatRecord(cat), 'НГ: чужой наряд отклоняется'); cat.hol = 'scarf';
+      const v0 = JSON.stringify(Cats.pheno(cat)); cat.hol = 'hat'; ok(JSON.stringify(Cats.pheno(cat)) === v0, 'НГ: наряд не меняет гены и внешность');
+      const ids = Orders.visible().map(o => o.id); ok(Holiday.ORDERS.every(o => ids.includes(o.id)), 'НГ: два новогодних заказа видны в праздники');
+      Holiday.force = false; ok(!Orders.visible().some(o => o.id.startsWith('ny_')), 'НГ: после праздников новогодних заказов нет'); Holiday.force = true;
+      S.orders.ny_mittens = { at: Date.now() }; ok(!validateSave(S).length && !Orders.visible().some(o => o.id === 'ny_mittens'), 'НГ: выполненный новогодний заказ сохраняется и не повторяется');
+      const map = TOWN_MAP.svg(() => true); ok(map.includes('data-o="xtree"') && map.includes('aShingle') && !map.includes('data-o="fountain"'), 'НГ: на площади ёлка, на крышах снег');
+      Holiday.force = false; const map2 = TOWN_MAP.svg(() => true); ok(map2.includes('data-o="fountain"') && !map2.includes('xtree'), 'НГ: вне праздников — снова фонтан');
+      ok(document.getElementById('artDefs') && ['aShadow', 'aGlowWarm', 'aSide', 'aBrick', 'aShingle'].every(id => document.getElementById(id)), 'Art: общие градиенты и фактуры на месте');
+      S.hol = { gift: 5 }; ok(validateSave(S).length > 0, 'НГ: испорченный подарок в сохранении отклоняется');
+      S = keep; Holiday.force = kf; Dynasty.quiet = false; }
     const fails = out.filter(x => x.startsWith('FAIL')).length;
     out.unshift(`Итого: ${out.length} проверок, ошибок: ${fails}`);
     return out;

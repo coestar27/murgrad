@@ -1,0 +1,514 @@
+/* Тема: все цвета интерфейса — CSS-переменные. Время суток = смена набора переменных (этап 6). */
+:root{
+  --bg:#EEE9F6; --ink:#2E2340; --outline:#2B1F35;
+  --orange:#F08A4B; --violet:#5B4BC4; --mint:#3FA885; --pink:#E86A86; --yellow:#F5C04A;
+  --grass:#BFE3A8; --road:#F3E6CC; --water:#8FC9E8;
+  --card:#FFFFFF; --muted:#8C82A3; --soft:#DCD3EC;
+  --r-common:#8C82A3; --r-uncommon:#1F7A57; --r-rare:#4B3BB4; --r-legendary:#F5C04A;
+  --nav-h:64px;
+}
+:root[data-time="night"]{ --bg:#2F2A45; --ink:#F1ECFA; --card:#3C3558; --muted:#B3A9CC; --soft:#4A4268; }
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+  font-family:Nunito,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-weight:700}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+#app{max-width:480px;margin:0 auto;min-height:100%;position:relative;padding-bottom:calc(var(--nav-h) + env(safe-area-inset-bottom))}
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:var(--bg)}
+.logo{font-size:24px;font-weight:900;letter-spacing:.5px;user-select:none}
+.logo b{color:var(--violet)}
+.lw{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.betatag{display:inline-block;vertical-align:4px;margin-left:5px;padding:2px 5px 1px;border:2px solid var(--ink,#2B1F35);border-radius:7px;background:#E2453C;color:#fff;font-size:10px;font-weight:900;letter-spacing:.8px;line-height:1.1;transform:rotate(-6deg)}
+.dyn{border:2px solid var(--ink,#2B1F35);border-radius:9px;background:#fff;font-size:10px;font-weight:900;line-height:1;font-family:inherit;padding:2px 5px;display:flex;align-items:center;gap:5px;cursor:pointer;color:var(--ink,#2B1F35);white-space:nowrap}
+.dyn i{display:block;width:30px;height:6px;border-radius:4px;background:#EEE6F6;overflow:hidden}.dyn i b{display:block;height:100%;background:linear-gradient(90deg,#B07CFF,#FF8FC8,#F5C04A)}
+.throne{display:flex;gap:10px;overflow-x:auto;padding:6px 2px 10px}
+.throne .tc{flex:0 0 132px;border:3px solid #2B1F35;border-radius:16px;padding:6px;text-align:center;cursor:pointer;background:radial-gradient(circle at 50% 30%,#FFF6DA,#F1E4FF 70%)}
+.throne .tc .art{width:110px;height:106px;margin:0 auto}.throne .tc .nm{font-weight:900;font-size:13px}.throne .tc .ab{font-size:11px;color:var(--muted,#7A6E8A)}
+.mythcx .art.sil svg{filter:brightness(0) opacity(.35)}
+.gdl{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.gde{display:flex;align-items:center;gap:6px;border:2.5px solid #2B1F35;border-radius:12px;background:#fff;padding:8px;font-family:inherit;text-align:left;cursor:pointer;color:#2B1F35}
+.gde .ic{font-size:20px}.gde .gt{flex:1;font-weight:800;font-size:13px}.gde .gs{font-size:10px;font-weight:800;color:#7A6E8A}
+.gde.locked{background:#EEE8F3;opacity:.75}.gde.teaser{background:#FFF8E6}.gde.full:not(.rd) .gs{color:#C0367A}.gde.rd .gs{color:#1F7A57}
+.gdsil{font-size:64px;text-align:center;filter:grayscale(1) brightness(.3) opacity(.35);margin:6px 0}
+.gdul{margin:4px 0 8px;padding-left:20px}.gdul li{margin:3px 0}
+.bld.gdhl{animation:gdhl .6s ease-in-out 4}@keyframes gdhl{50%{opacity:.55}}
+.lvlrow{display:flex;justify-content:space-between;font-size:13px;padding:4px 0;border-bottom:1px dashed #E2D8EE}
+.coins{display:flex;align-items:center;gap:6px;background:var(--card);border:3px solid var(--outline);border-radius:999px;padding:3px 12px 3px 6px;font-weight:900}
+.screen{display:none;padding:4px 14px 20px}
+.screen.on{display:block}
+h2{font-size:20px;font-weight:900;margin:6px 2px 12px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.card{background:var(--card);border:3px solid var(--outline);border-radius:20px;padding:8px 8px 10px;text-align:center;box-shadow:0 4px 0 var(--outline)}
+.card:active{transform:translateY(2px);box-shadow:0 2px 0 var(--outline)}
+.art svg{width:100%;height:auto;display:block}
+.nm{font-size:16px;font-weight:900;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rar{display:inline-block;font-size:12px;padding:1px 8px;border-radius:999px;color:#fff;margin-top:3px}
+.rar.common{background:var(--r-common)} .rar.uncommon{background:var(--r-uncommon)}
+.rar.rare{background:var(--r-rare)} .rar.legendary{background:var(--r-legendary);color:var(--outline)}
+.rar.mythic{background:linear-gradient(90deg,#16707A,#6236B0);color:#fff;box-shadow:0 0 0 2px #9ADBC0}
+.placeholder{background:var(--card);border:3px dashed var(--soft);border-radius:20px;padding:28px 18px;text-align:center;color:var(--muted)}
+nav.bottom{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;justify-content:center;background:var(--card);border-top:3px solid var(--outline);padding-bottom:env(safe-area-inset-bottom)}
+nav.bottom .in{display:flex;width:100%;max-width:480px}
+nav.bottom button{flex:1;height:var(--nav-h);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;color:var(--muted)}
+nav.bottom button.on{color:var(--violet)}
+nav.bottom svg{width:28px;height:28px}
+.sheet-bg{position:fixed;inset:0;z-index:10;background:rgba(43,31,53,.45);display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:100%;max-width:480px;max-height:92vh;overflow:auto;border:3px solid var(--outline);border-bottom:0;border-radius:24px 24px 0 0;padding:14px 16px 28px}
+.sheet .big svg{width:220px;height:auto;display:block;margin:0 auto}
+.sheet .title{font-size:24px;font-weight:900;text-align:center}
+.sheet .sub{color:var(--muted);text-align:center;font-size:14px;margin:2px 0 8px}
+.sheet .caption{text-align:center;font-size:14px;font-style:italic;margin:-4px 0 8px;color:var(--violet)}
+.genes{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}
+.genes td{padding:5px 4px;border-top:2px solid var(--soft);vertical-align:middle}
+.genes td.gn{color:var(--muted);width:34%;font-size:12px}
+.slot{display:inline-flex;min-width:30px;height:26px;align-items:center;justify-content:center;padding:0 7px;margin-left:4px;border-radius:9px;border:2.5px solid var(--outline);font-size:12px;background:var(--card)}
+.slot.shown{background:var(--yellow)}
+.slot.known{opacity:.55}
+.slot.unknown{border-style:solid;color:var(--violet);font-size:15px;font-weight:900}
+.slot.hypo{border-style:dashed}
+.chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.chip{background:var(--card);border:2.5px solid var(--outline);border-radius:999px;padding:2px 10px;font-size:13px}
+.btn{display:inline-block;background:var(--violet);color:#fff;border:3px solid var(--outline);border-radius:14px;padding:9px 16px;font-weight:900;box-shadow:0 3px 0 var(--outline);margin:4px}
+.btn.alt{background:var(--card);color:var(--ink)}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--outline)}
+textarea{width:100%;min-height:90px;border:3px solid var(--outline);border-radius:12px;padding:8px;font:inherit;font-size:13px;background:var(--card);color:var(--ink)}
+#toast{width:max-content;max-width:min(86vw,340px);text-align:center;line-height:1.3;box-shadow:0 4px 14px rgba(43,31,53,.25);position:fixed;left:50%;bottom:calc(var(--nav-h) + 10px);transform:translateX(-50%) translateY(20px);opacity:0;z-index:20;background:var(--outline);color:#fff;padding:9px 16px;border-radius:14px;font-size:14px;transition:.25s;pointer-events:none;max-width:90vw;text-align:center}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+body:has(.sheet-bg) #toast{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 10px)}
+#debug pre{white-space:pre-wrap;font-size:12px;background:var(--card);border:2px solid var(--soft);border-radius:10px;padding:8px;max-height:50vh;overflow:auto}
+.hidden{display:none!important}
+.slot.click{cursor:pointer;box-shadow:0 2px 0 var(--outline)}
+.slot.hypo{color:var(--violet);background:var(--card)}
+.slot.hypo.sure{border-color:var(--violet)}
+.coach{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:3px solid var(--outline);border-radius:18px;padding:10px 12px;margin:4px 0 12px;font-size:14px;box-shadow:0 3px 0 var(--outline)}
+.coach svg{flex:0 0 44px;width:44px;height:44px}
+.order{background:var(--card);border:3px solid var(--outline);border-radius:18px;padding:10px 12px;margin-bottom:10px;box-shadow:0 3px 0 var(--outline)}
+.order .who{font-size:12px;color:var(--muted)} .order .txt{margin:3px 0 6px}
+.order.glow{border-color:var(--violet);box-shadow:0 0 0 4px var(--yellow),0 3px 0 var(--outline)}
+.badge{display:inline-block;font-size:11px;padding:1px 7px;border-radius:999px;background:var(--soft);color:var(--ink);margin-top:3px}
+.card{position:relative}
+.card .grow{position:absolute;top:6px;left:6px;background:var(--mint);color:#fff}
+.pair{display:grid;grid-template-columns:1fr 34px 1fr;align-items:center;gap:4px}
+.pair .heart{text-align:center;color:var(--pink);font-size:26px}
+.pslot{background:var(--card);border:3px dashed var(--muted);border-radius:18px;padding:6px;min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--muted)}
+.pslot.full{border-style:solid;border-color:var(--outline);color:var(--ink)}
+.pslot svg{width:110px;height:auto}
+.pa svg{width:100%;height:auto;display:block}
+.box{background:var(--card);border:3px solid var(--outline);border-radius:18px;padding:10px;margin-top:12px}
+.box h3{margin:0 0 6px;font-size:16px;font-weight:900}
+.muted{color:var(--muted);font-size:13px}
+.prev{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;font-size:12px;color:var(--muted)}
+.prev svg{width:100%;height:auto}
+.odds{width:100%;border-collapse:collapse;font-size:13px}
+.odds td{border-top:2px solid var(--soft);padding:5px 3px;vertical-align:top}
+.odds td:first-child{color:var(--muted);width:28%}
+.odd{display:inline-block;margin:1px 3px 1px 0;padding:1px 7px;border-radius:9px;background:var(--bg);white-space:nowrap}
+.odd.sure{background:var(--yellow)} .odd.hy{outline:2px dashed var(--violet)}
+.toggle{display:flex;align-items:center;gap:8px;font-size:14px;margin:6px 0}
+.toggle input{width:22px;height:22px;accent-color:var(--violet)}
+.row{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+.btn.small{padding:4px 9px;font-size:12px;border-radius:10px;box-shadow:0 2px 0 var(--outline);margin:0}
+.btn.big{font-size:18px;padding:12px 26px;background:var(--pink)}
+.btn[disabled]{opacity:.45}
+.reveal{background:var(--yellow);border:3px solid var(--outline);border-radius:16px;padding:8px 10px;margin:8px 0;font-size:14px}
+.tree{display:flex;flex-direction:column;gap:10px;align-items:center}
+.tree .lvl{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.pnode{background:var(--card);border:3px solid var(--outline);border-radius:14px;padding:4px;width:84px;text-align:center;font-size:11px}
+.pnode svg{width:70px;height:auto}
+.pnode.hl{background:var(--yellow);box-shadow:0 0 0 3px var(--pink)}
+.pnode.none{border-style:dashed;color:var(--muted);padding:14px 4px}
+.pnode .n{font-size:13px;font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pz{position:fixed;inset:0;z-index:12;background:var(--bg);overflow:auto;padding:10px 12px 24px}
+.pz .in{max-width:480px;margin:0 auto}
+.pz .hdr{display:flex;align-items:center;gap:8px}
+.pz .hdr svg{width:56px;height:auto}
+.pz .board svg{width:100%;height:auto;display:block;touch-action:manipulation}
+.stars{font-size:30px;letter-spacing:4px;color:var(--yellow);-webkit-text-stroke:1.5px var(--outline);text-align:center}
+.stars .off{color:var(--soft)}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:30}
+#fx .pt{position:absolute;left:0;top:0;will-change:transform,opacity}
+.celebrate{position:fixed;inset:0;z-index:25;display:flex;align-items:center;justify-content:center;background:rgba(43,31,53,.35)}
+.celebrate .c{background:var(--card);border:4px solid var(--outline);border-radius:26px;padding:18px 20px;max-width:340px;text-align:center;animation:pop .45s cubic-bezier(.34,1.56,.64,1)}
+.celebrate .t{font-size:26px;font-weight:900;color:var(--violet)}
+.cat .twinkle{animation:twinkle 2.8s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.cat .fxp{animation:fxfloat 3.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.cat .fxs{animation:fxshim 3.2s ease-in-out infinite}
+.cat .myrot{animation:myrot 40s linear infinite;transform-origin:100px 108px}
+.cat .myrot2{animation:myrot 26s linear infinite reverse;transform-origin:100px 108px}
+.cat .mypulse{animation:mypulse 3.4s ease-in-out infinite;transform-origin:100px 108px}
+.cat .myfl{animation:myfl 3.8s ease-in infinite;opacity:0}
+@keyframes myrot{to{transform:rotate(360deg)}}
+@keyframes mypulse{0%,100%{opacity:.75;transform:scale(.96)}50%{opacity:1;transform:scale(1.04)}}
+@keyframes myfl{0%{opacity:0;transform:translateY(0)}20%{opacity:1}100%{opacity:0;transform:translateY(-70px)}}
+.cat .snf{animation:snf 4s linear infinite;opacity:0}
+@keyframes snf{0%{opacity:0;transform:translate(0,0)}15%{opacity:1}50%{transform:translate(6px,45px)}85%{opacity:1}100%{opacity:0;transform:translate(-4px,95px)}}
+@media (prefers-reduced-motion:reduce){ .cat .myrot,.cat .myrot2,.cat .mypulse,.cat .myfl,.cat .snf{animation:none} .cat .myfl,.cat .snf{opacity:.8} }
+@keyframes fxfloat{0%,100%{transform:translateY(0) rotate(0);opacity:1}50%{transform:translateY(-6px) rotate(8deg);opacity:.65}}
+@keyframes fxshim{0%,100%{opacity:.15}50%{opacity:.6}}
+@keyframes twinkle{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.7) rotate(20deg);opacity:.75}}
+.celebrate.rare .c,.celebrate.legendary .c{border-color:var(--r-rare);position:relative;overflow:hidden}
+.celebrate.legendary .c{border-color:var(--r-legendary)}
+.celebrate .rays{position:absolute;left:50%;top:38%;width:520px;height:520px;margin:-260px 0 0 -260px;z-index:0;pointer-events:none;border-radius:50%;opacity:.5;
+  background:repeating-conic-gradient(from 0deg,#FFF4C7 0 10deg,transparent 10deg 30deg);animation:rays 14s linear infinite}
+.celebrate.legendary .rays{background:repeating-conic-gradient(from 0deg,#F5C04A66 0 10deg,transparent 10deg 30deg);opacity:.7}
+.celebrate .c > *:not(.rays){position:relative;z-index:1}
+@keyframes rays{to{transform:rotate(360deg)}}
+.celebrate .why{font-size:13px;color:var(--muted, #6d6385);margin:4px 0}
+.rarfilter{margin:4px 0 10px}
+.rarfilter .chip.on{background:var(--violet);color:#fff}
+.gb{margin-bottom:12px}
+.gb .row2{display:flex;gap:10px;align-items:center;border-top:2px dashed #d9d1ea;padding:8px 0}
+.gb .row2 .art{width:64px;height:64px;flex:0 0 64px}
+.gb .row2 .q{width:64px;height:64px;flex:0 0 64px;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:900;color:#b9aed2;border:3px dashed #cfc5e3;border-radius:16px}
+.gb .dom{font-size:12px;color:var(--violet);font-weight:800}
+.gb .d{font-size:13px}
+.bar{height:12px;border:2.5px solid var(--outline);border-radius:99px;background:var(--card);overflow:hidden;margin:6px 0 12px}
+.bar > i{display:block;height:100%;background:var(--mint)}
+@keyframes pop{0%{transform:scale(.3);opacity:0}100%{transform:scale(1);opacity:1}}
+.pop{animation:pop .5s cubic-bezier(.34,1.56,.64,1) both}
+/* этап 3: отклик и переходы */
+#fx .pt.num{font-weight:900;font-size:20px;-webkit-text-stroke:1px var(--outline);white-space:nowrap}
+.screen.on{animation:scrIn .26s cubic-bezier(.34,1.4,.64,1)}
+@keyframes scrIn{0%{opacity:0;transform:translateY(10px)}100%{opacity:1;transform:none}}
+.sheet-bg{animation:fadeIn .2s ease-out} .sheet{animation:sheetUp .32s cubic-bezier(.34,1.3,.64,1)}
+@keyframes fadeIn{0%{opacity:0}100%{opacity:1}}
+@keyframes sheetUp{0%{transform:translateY(60%)}100%{transform:none}}
+.top .right{display:flex;align-items:center;gap:8px}
+.gear{width:40px;height:40px;display:flex;align-items:center;justify-content:center;background:var(--card);border:3px solid var(--outline);border-radius:999px}
+.gear svg{width:22px;height:22px}
+.gear.setbtn svg{width:24px;height:24px}
+.top{gap:8px}.top .right{flex:0 0 auto;gap:6px}.lw{min-width:0;flex:0 1 auto}
+@media (max-width:360px){ .logo{font-size:21px} .gear{width:36px;height:36px} .coins{padding-left:6px;padding-right:8px} }
+.gear.off svg .wave{display:none}
+#devbar{position:sticky;top:0;z-index:6;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;padding:5px 10px;background:repeating-linear-gradient(45deg,#2B1F35 0 12px,#3B2E6E 12px 24px);color:#FFF1C9;font-weight:900;font-size:13px}
+#devbar .btn{padding:3px 10px;font-size:12px}
+#devbar.hidden{display:none}
+.devmark{display:inline-block;margin-left:4px;font-size:13px}
+.chip.t-uncommon{background:var(--r-uncommon);color:#fff;border-color:#2B1F35} .chip.t-rare{background:var(--r-rare);color:#fff} .chip.t-legendary{background:var(--r-legendary);color:#2B1F35}
+.chip.t-mythic{background:linear-gradient(90deg,#16707A,#6236B0);color:#fff}
+.chip.t-uncommon.on,.chip.t-rare.on,.chip.t-legendary.on,.chip.t-mythic.on{outline:3px solid #2B1F35;outline-offset:1px;box-shadow:0 0 0 5px rgba(245,192,74,.45)}
+.agebox{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:-2px 0 8px;font-size:13px}
+.agebox b{color:var(--violet)}
+.coins.bump{animation:bump .4s cubic-bezier(.34,1.56,.64,1)}
+@keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.18)}100%{transform:scale(1)}}
+.setrow{display:flex;align-items:center;gap:10px;margin:12px 4px;font-size:15px}
+.setrow span{flex:0 0 90px}
+.setrow input[type=range]{flex:1;accent-color:var(--violet);height:28px}
+.setrow input[type=checkbox]{width:24px;height:24px;accent-color:var(--violet)}
+.pnode.hl{animation:glow 1.1s ease-in-out infinite alternate}
+@keyframes glow{0%{box-shadow:0 0 0 3px var(--pink)}100%{box-shadow:0 0 0 7px var(--pink)}}
+.order.glow{animation:glowO 1.2s ease-in-out infinite alternate}
+@keyframes glowO{0%{box-shadow:0 0 0 3px var(--yellow),0 3px 0 var(--outline)}100%{box-shadow:0 0 0 7px var(--yellow),0 3px 0 var(--outline)}}
+.big .cat, .pz .hdr .cat{cursor:pointer}
+.stars span{display:inline-block}
+.celebrate .cel{width:160px;margin:4px auto 0}
+.celebrate .cel svg{width:100%;height:auto;display:block}
+input.name{font:inherit;font-size:18px;border:3px solid var(--outline);border-radius:12px;padding:6px 10px;width:70%;background:var(--card);color:var(--ink)}
+.order.weird{border-color:var(--violet,#5B4BC4)}
+.order.weird .who{color:#5B4BC4;font-weight:800}
+.tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.cdx{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.cdxe{background:var(--card);border:3px solid var(--outline);border-radius:18px;padding:8px;text-align:center;box-shadow:0 3px 0 var(--outline)}
+.cdxe .art{max-width:110px;margin:0 auto}
+.cdxe .k{font-size:11px;color:var(--muted)} .cdxe .nm{font-weight:900}
+.cdxe .hint{font-size:12px;margin-top:3px;line-height:1.3}
+.cdxe:not(.on){border-style:dashed;box-shadow:none}
+.sil svg{filter:brightness(0);opacity:.16}
+.lvrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px}
+.pz .hdr .pa{flex:0 0 auto} .pz .hdr > div:last-child{flex:1;min-width:0} .pz .hdr.two svg{width:44px}
+/* этап 6: комната-питомник, город, коллекция */
+.room{position:relative;border:3px solid var(--outline);border-radius:20px;overflow:hidden;box-shadow:0 4px 0 var(--outline);background:#F6E7D8;margin-bottom:8px}
+.room .rtw{animation:rtw 2.4s ease-in-out infinite}.room .rtw1{animation-delay:-.8s}.room .rtw2{animation-delay:-1.6s}
+@keyframes rtw{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){ .room .rtw{animation:none} }
+.room svg.rm{display:block;width:100%;height:auto;touch-action:manipulation}
+.sprite{cursor:pointer}
+.sprite .hop{transform-box:fill-box}
+.sprite .br{transform-box:fill-box;transform-origin:50% 100%;animation:breathe 3.2s ease-in-out infinite}
+@keyframes breathe{0%,100%{transform:scale(1,1)}50%{transform:scale(.985,1.025)}}
+.sprite.play .br{animation:playhop 2.6s ease-in-out infinite}
+@keyframes playhop{0%,62%,100%{transform:none}70%{transform:translateY(-9%) scale(.97,1.04)}78%{transform:translateY(0) scale(1.05,.95)}84%{transform:none}}
+.sprite.work .br{animation:workbob 1.6s ease-in-out infinite}
+/* причуды в поведении (дополнение 1) */
+.sprite.q-dog .tail{transform-box:view-box;transform-origin:132px 178px;animation:wag .35s ease-in-out infinite alternate}
+.sprite.q-wag .tail{transform-box:view-box;transform-origin:132px 178px;animation:wag .18s ease-in-out 6 alternate}
+@keyframes wag{from{transform:rotate(-12deg)}to{transform:rotate(14deg)}}
+.sprite.q-pounce .br{animation:pounce 4.5s ease-in-out infinite}
+@keyframes pounce{0%,80%,100%{transform:none}84%{transform:scale(1.06,.9)}90%{transform:translate(8%,-14%) rotate(8deg)}95%{transform:translate(12%,0) scale(1.05,.95)}}
+.sprite .think{animation:think 5s ease-in-out infinite}
+@keyframes think{0%,40%{opacity:0}50%,90%{opacity:1}100%{opacity:0}}
+@keyframes workbob{0%,100%{transform:none}50%{transform:translateY(-4%) rotate(-3deg)}}
+.townmap .owner{font:900 10px Nunito,system-ui,sans-serif;fill:#E86A86;stroke:#fff;stroke-width:3px;paint-order:stroke;pointer-events:none}
+.tsign{display:inline-block;margin:6px 0 0;padding:4px 12px;background:#F3E6CC;border:3px solid var(--outline);border-radius:10px;font-weight:800;font-size:14px;color:#2E2340}
+.zz{font:900 13px Nunito,system-ui,sans-serif;fill:#5B4BC4;stroke:#fff;stroke-width:3px;paint-order:stroke;animation:zz 3s ease-in-out infinite;transform-box:fill-box}
+@keyframes zz{0%{opacity:0;transform:translate(0,4px)}30%{opacity:1}100%{opacity:0;transform:translate(6px,-14px)}}
+.room .cell{fill:rgba(255,255,255,.18);stroke:#5B4BC4;stroke-width:2;stroke-dasharray:5 4;cursor:pointer}
+.room .cell.full{fill:rgba(91,75,196,.12)}
+.room .cell.sel{fill:rgba(245,192,74,.35)}
+/* волна 1: свободная расстановка декора */
+.room.edit{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.room.edit .dk{cursor:grab}.room.dragging .dk.mv{cursor:grabbing;opacity:.88}.room .dk.bad{opacity:.4}
+.room .dmark{fill:rgba(255,255,255,.22);stroke:#5B4BC4;stroke-width:2;stroke-dasharray:5 4;pointer-events:none}.room.dragging .dmark{opacity:0}
+.dsel{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0;padding:8px 10px;border:2px solid var(--outline);border-radius:14px;background:#fff}
+.dsel b{margin-right:2px}.dsel .muted{flex:1 1 auto}
+.tray{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.tray .chip.on{background:var(--yellow)}
+.shop{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.shop .it{background:var(--card);border:3px solid var(--outline);border-radius:16px;padding:6px 8px 8px;text-align:center}
+.shop .it svg{width:100%;height:auto;max-height:84px}
+.shop .it .d{font-size:12px;color:var(--muted);min-height:32px}
+.townmap{position:relative;border:3px solid var(--outline);border-radius:20px;overflow:hidden;box-shadow:0 4px 0 var(--outline);margin-bottom:8px;
+  --t-grass:#BFE3A8;--t-road:#F3E6CC;--t-water:#8FC9E8;--t-win:#CFE8F7;--t-tint:#FFFFFF;--t-tint-o:0;--t-lamp:0}
+/* Город слоями (производительность): основа (.tbase) — неподвижная, рисуется один раз и браузером кэшируется как отдельный слой;
+   живой слой (.tlive) — лодки, дым, блики, кроны; свет фазы (.tlight) — свой слой на каждую фазу, при смене фазы меняется
+   только его opacity (без перерисовки города); верх (.ttop) — коты и «!». Основа от фазы не зависит. */
+.townmap .tstack{position:relative;width:720px;height:780px}
+.townmap .tstack>svg{position:absolute;left:0;top:0}
+.townmap .tbase,.townmap .tlive,.townmap .ttop{will-change:transform}
+.townmap .tlive,.townmap .ttop,.townmap .tlight{pointer-events:none}
+.townmap .tlive .tobj,.townmap .ttop .locked,.townmap .tsprites .sprite{pointer-events:visiblePainted}
+.townmap .tsprites{position:absolute;left:0;top:0;width:720px;height:780px;pointer-events:none}
+.townmap .tspr{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+.townmap .tspr.walk{will-change:transform}
+.townmap .tlight{will-change:opacity;transition:opacity var(--fade,25s) ease-in-out}
+@media (prefers-reduced-motion:reduce){ .townmap .tlight{transition:none} }
+.room .phasefade{position:absolute;inset:0;pointer-events:none;animation:phasefade 25s ease-in-out forwards}
+.room .phasefade svg{display:block;width:100%;height:auto}
+@keyframes phasefade{from{opacity:1}to{opacity:0}}
+.gear.daybtn{position:relative}
+.gear.daybtn svg{width:24px;height:24px}
+.gear.daybtn .dauto{position:absolute;right:-3px;bottom:-3px;width:15px;height:15px;border:2px solid var(--outline,#2B1F35);border-radius:50%;background:#fff;font-size:8px;font-weight:900;line-height:11px;font-style:normal;color:#2B1F35;text-align:center}
+.townmap .tscroll{overflow:auto;height:min(62vh,460px);-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scrollbar-width:none;cursor:grab}
+.townmap .tscroll::-webkit-scrollbar{display:none}
+.townmap svg{display:block;max-width:none;touch-action:pan-x pan-y}
+.townmap .locked{cursor:pointer}
+.townmap .lk{font:900 11px Nunito,system-ui,sans-serif;fill:#fff;stroke:#2B1F35;stroke-width:3px;paint-order:stroke}
+.townmap .tobj{cursor:pointer;transform-box:fill-box;transform-origin:50% 100%}
+.townmap .pigeon.go{animation:pfly 2.6s ease-in-out}
+@keyframes pfly{0%{transform:none}30%{transform:translate(30px,-80px) rotate(-20deg);opacity:.2}60%{transform:translate(-20px,-60px);opacity:0}100%{transform:none;opacity:1}}
+.townmap .fountain .spray{transform-box:fill-box;transform-origin:50% 100%}
+.townmap .fountain.go .spray{animation:spray 1.4s ease-out}
+@keyframes spray{0%{transform:scale(1)}30%{transform:scale(1.7,2.2)}100%{transform:scale(1)}}
+.townmap .wvane.go{animation:vane 1.6s cubic-bezier(.2,.8,.3,1)}
+.townmap .wvane{transform-box:view-box}
+@keyframes vane{to{transform:rotate(720deg)}}
+.townmap .boat.go{animation:boathorn 1.8s ease-in-out}
+@keyframes boathorn{0%,100%{transform:none}25%{transform:translateY(-6px) rotate(-4deg)}50%{transform:translateY(2px) rotate(3deg)}75%{transform:translateY(-3px)}}
+.townmap .lamp.lit .halo{opacity:.6 !important}
+.townmap .lamp.go{animation:flick .6s steps(3)}
+@keyframes flick{50%{opacity:.4}}
+.townmap .lighthouse.go .beam{animation:beam 1.6s ease-in-out}
+@keyframes beam{50%{opacity:.9;transform:scale(2.2)}}
+.townmap .lighthouse .beam{transform-box:fill-box;transform-origin:50% 50%}
+/* Art: тени от солнца — солнце слева, тени ложатся вправо-назад (основа города неподвижна — тень дневная; ночью её гасит слой света) */
+.townmap{--t-cast:skewX(-38deg) scaleY(.3);--t-cast-o:.17;--t-tx:4px}
+.townmap .cast{transform-box:fill-box;transform-origin:0 100%;transform:var(--t-cast);opacity:var(--t-cast-o)}
+.townmap .cast-t{transform:translateX(var(--t-tx));opacity:calc(var(--t-cast-o) * 5)}
+.townmap .night-only{opacity:var(--t-lamp)}
+/* Новогодний Мурград: снег на земле, снегопад, мигающие огоньки, подарок под ёлкой */
+.townmap.ny{--t-grass:#EAF0F8;--t-road:#EFE8DC}
+/* снегопад: три слоя снежинок сдвигаются через transform (видеокарта, без перерисовки); в экономном режиме — один слой */
+.townmap .snow{position:absolute;inset:0;pointer-events:none;overflow:hidden;opacity:.9}
+.townmap .snow i{position:absolute;left:-160px;right:0;top:-310px;bottom:0;will-change:transform;animation:snowfall 14s linear infinite;
+  background-image:radial-gradient(circle,#fff 0 1.8px,transparent 2.4px);background-size:97px 97px}
+.townmap .snow i:nth-child(1){--sy:194px;--sx:0px}
+.townmap .snow i:nth-child(2){background-image:radial-gradient(circle,#fff 0 1.2px,transparent 1.8px);background-size:61px 61px;background-position:23px 31px;--sy:244px;--sx:0px}
+.townmap .snow i:nth-child(3){background-image:radial-gradient(circle,rgba(255,255,255,.8) 0 2.4px,transparent 3px);background-size:151px 151px;background-position:57px 11px;--sy:302px;--sx:151px}
+@keyframes snowfall{from{transform:translate(0,0)}to{transform:translate(var(--sx),var(--sy))}}
+body.eco .townmap .snow i:nth-child(n+2){display:none}
+.townmap .tw{opacity:calc(var(--t-lamp) * .9);animation:twinkle 2.6s ease-in-out infinite}
+.townmap .tw1{animation-delay:-.9s}.townmap .tw2{animation-delay:-1.7s}
+@keyframes twinkle{0%,100%{opacity:calc(var(--t-lamp) * .95)}50%{opacity:calc(var(--t-lamp) * .3)}}
+.townmap .ngift{animation:ngift 2.2s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes ngift{0%,80%,100%{transform:none}88%{transform:translateY(-3px) rotate(-3deg)}94%{transform:translateY(0) rotate(2deg)}}
+.townmap .xtree.go{animation:xshake .6s ease-in-out}
+.townmap .xtree{transform-box:fill-box;transform-origin:50% 100%}
+@keyframes xshake{25%{transform:rotate(-2deg)}75%{transform:rotate(2deg)}}
+@media (prefers-reduced-motion:reduce){ .townmap .snow,.townmap .tw,.townmap .ngift{animation:none} }
+/* Art: ветер в кронах, блики на воде, пена у берега */
+.townmap .sway{animation:sway 5s ease-in-out infinite}
+@keyframes sway{0%,100%{transform:rotate(0)}50%{transform:rotate(2.5deg)}}
+.townmap .glint{animation:glint 3.2s ease-in-out infinite}
+@keyframes glint{0%,100%{opacity:.15;transform:translateX(0)}50%{opacity:.85;transform:translateX(4px)}}
+.townmap .foam{animation:foam 4s ease-in-out infinite}
+@keyframes foam{0%,100%{transform:translateX(0)}50%{transform:translateX(-10px)}}
+@media (prefers-reduced-motion:reduce){ .townmap .sway,.townmap .glint,.townmap .foam{animation:none} }
+/* «Качество графики: Экономно» (и «уменьшить движение»): без бесконечных анимаций декора, без мерцания огоньков */
+body.eco .townmap .sway,body.eco .townmap .glint,body.eco .townmap .foam,body.eco .townmap .smoke,body.eco .townmap .bulb,body.eco .townmap .boat,
+body.eco .townmap .tw,body.eco .townmap .ngift,body.eco .townmap .snow i,body.eco .cat .myrot,body.eco .cat .myrot2,body.eco .cat .myfl,body.eco .cat .snf,
+body.eco .cat .fxp,body.eco .cat .fxs,body.eco .rtw{animation:none}
+body.eco .cat .myfl,body.eco .cat .snf{opacity:.8}
+/* вкладка скрыта — все анимации на паузе */
+body.hid *,body.hid *::before,body.hid *::after{animation-play-state:paused !important}
+.sheet.casino{background:linear-gradient(#3B2E6E,#2E2340);color:#FFF8E6}
+.sheet.casino .title{color:#F5C04A}
+.sheet.casino .muted, .sheet.casino summary{color:#D6CCF0}
+.casnote{text-align:center;font-weight:900;color:#2E2340;background:#F5C04A;border:3px solid var(--outline);border-radius:12px;padding:4px 8px;margin:4px auto 8px;max-width:320px}
+.wheelbox svg{display:block;width:min(300px,82vw);margin:0 auto}
+.wheel{transform-origin:150px 150px;transform-box:view-box}
+.slotbox{display:flex;gap:8px;justify-content:center;margin:10px auto;padding:10px;background:#2E2340;border:4px solid #F5C04A;border-radius:18px;max-width:260px;box-shadow:0 0 18px #F5C04A88}
+.reel{width:64px;height:64px;overflow:hidden;background:#FFF8E6;border:3px solid var(--outline);border-radius:12px}
+.reel .strip div{height:64px;line-height:64px;text-align:center;font-size:38px}
+.fishscene{position:relative;border:4px solid var(--outline);border-radius:18px;overflow:hidden;height:180px;touch-action:none;user-select:none}
+.fishscene svg{width:100%;height:100%;display:block}
+.fishscene .fishcat{position:absolute;left:4%;top:4%;width:120px}
+.fishscene .fishmsg{position:absolute;left:8px;right:8px;bottom:6px;text-align:center;font-weight:900;font-size:13px;color:#2E2340;background:#FFF8E6cc;border-radius:10px;padding:2px 6px}
+.fishscene.waiting .bob{animation:bob 1.4s ease-in-out infinite;transform-box:fill-box}
+.fishscene.biting .bob{animation:bob .25s ease-in-out infinite;transform-box:fill-box}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(5px)}}
+.fishbar{display:flex;gap:10px;justify-content:center;margin:10px auto;touch-action:none;user-select:none}
+.fishbar.hidden{display:none}
+.ftrack{position:relative;width:64px;height:230px;background:linear-gradient(#CFE7F5,#5FA8D3);border:4px solid var(--outline);border-radius:14px;overflow:hidden}
+.fzone{position:absolute;left:3px;right:3px;background:#3FA88566;border:3px solid #2B1F35;border-radius:10px}
+.fzone.on{background:#3FA885AA}
+.ficon{position:absolute;left:0;right:0;text-align:center;font-size:24px;line-height:28px}
+.fmeter{position:relative;width:16px;height:230px;border:3px solid var(--outline);border-radius:10px;background:#fff;overflow:hidden}
+.fmeter i{position:absolute;left:0;right:0;bottom:0;background:var(--yellow)}
+.m3{position:relative;width:min(344px,88vw);aspect-ratio:1;margin:8px auto;background:#3B2E6E;border:4px solid var(--outline);border-radius:16px;overflow:hidden;touch-action:none;user-select:none}
+.m3 .gem{position:absolute;left:0;top:0;width:12.5%;height:12.5%;padding:2px;transition:transform .2s ease-out, opacity .2s;cursor:pointer}
+.m3 .gem svg{width:100%;height:100%;display:block;pointer-events:none}
+.m3 .gem.sel svg{background:#FFF8E655;border-radius:10px}
+.m3 .gem.hint svg{animation:m3hint .8s ease-in-out infinite;transform-origin:center}
+.m3 .gem.sp svg{animation:m3sp 1.6s ease-in-out infinite}
+.m3 .gem.pop{opacity:0;transform-origin:center} .m3 .gem.pop svg{transform:scale(1.5);transition:transform .22s}
+.m3 .gem.no svg{animation:m3no .3s}
+@keyframes m3hint{0%,100%{transform:scale(1)}50%{transform:scale(1.15)}}
+@keyframes m3sp{0%,100%{opacity:1}50%{opacity:.75}}
+@keyframes m3no{0%,100%{transform:none}25%{transform:translateX(-12%)}75%{transform:translateX(12%)}}
+.m3float{position:absolute;inset:0;pointer-events:none;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.m3f{font-weight:900;color:#FFF1C9;font-size:18px;text-shadow:0 2px 0 #2B1F35;animation:m3f .9s ease-out forwards}
+.m3f.big{font-size:24px;color:#F5C04A}
+@keyframes m3f{0%{opacity:0;transform:translateY(10px) scale(.8)}20%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-30px)}}
+.m3hud{text-align:center;font-weight:800;font-size:14px}
+.fishpic{width:150px;margin:0 auto} .fishpic.sm{width:64px;margin:0} .fishpic svg{width:100%;display:block}
+.slotbox.s3{position:relative;max-width:220px}
+.s3 .reel{width:56px;height:162px} .s3 .reel .strip div{height:54px;line-height:54px;font-size:32px}
+.slotlines{position:absolute;left:10px;right:10px;top:10px;bottom:10px;pointer-events:none;display:flex;gap:8px}
+.slotlines svg{width:100%;height:100%}
+.casres{text-align:center;min-height:40px}
+.casres .art{max-width:140px;margin:0 auto}
+.odds{margin:6px 0;font-size:14px}
+.odds summary{cursor:pointer;font-weight:800}
+.intrwrap{border:3px solid var(--outline);border-radius:16px;overflow:hidden;margin:6px 0}
+.intrwrap svg{display:block;width:100%;height:auto}
+.iobj{cursor:pointer}
+.iobj .ia{transform-box:fill-box;transform-origin:50% 0}
+.iobj.go[data-a=drop] .ia{animation:idrop 1.2s cubic-bezier(.5,0,.6,1)}
+@keyframes idrop{0%{transform:none}40%{transform:translateY(90px) rotate(70deg)}60%{transform:translateY(80px) rotate(80deg)}100%{transform:none}}
+.iobj.go[data-a=spin] .ia{transform-origin:50% 50%;animation:ispin 1.2s ease-out}
+@keyframes ispin{to{transform:rotate(720deg)}}
+.iobj.go[data-a=swing] .ia{animation:iswing 1.2s ease-in-out}
+@keyframes iswing{20%{transform:rotate(18deg)}45%{transform:rotate(-14deg)}70%{transform:rotate(8deg)}100%{transform:none}}
+.iobj.go[data-a=puff] .ia{transform-origin:50% 100%;animation:ipuff 1.2s ease-out}
+@keyframes ipuff{30%{transform:scale(1.2,.85)}55%{transform:scale(.92,1.12)}100%{transform:none}}
+.iobj.go[data-a=shake] .ia{transform-origin:50% 100%;animation:ishake .6s ease-in-out 2}
+@keyframes ishake{25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}}
+.iobj.go[data-a=glow] .ia{animation:iglow 1.2s ease-in-out}
+@keyframes iglow{50%{filter:drop-shadow(0 0 10px #F5C04A) brightness(1.25)}}
+.iobj.go[data-a=hop] .ia, .owner.go{animation:ihop .7s ease-out}
+@keyframes ihop{40%{transform:translateY(-14px)}}
+.townmap .bulb, .intr .bulb{animation:bulb 1.2s ease-in-out infinite alternate}
+@keyframes bulb{from{opacity:1}to{opacity:.35}}
+.townmap .bld{cursor:pointer}
+.townmap .bang{transform-box:fill-box;transform-origin:50% 100%;animation:bang 1.1s ease-in-out infinite alternate}
+@keyframes bang{0%{transform:scale(1)}100%{transform:scale(1.25) translateY(-2px)}}
+.townmap .boat{animation:boat 4s ease-in-out infinite}
+@keyframes boat{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(3px) rotate(1.5deg)}}
+.townmap .smoke{transform-box:fill-box;animation:smoke 4s ease-out infinite}
+@keyframes smoke{0%{opacity:.8;transform:translate(0,0) scale(.6)}100%{opacity:0;transform:translate(6px,-18px) scale(1.4)}}
+.townmap .rain{position:absolute;inset:0;pointer-events:none;opacity:.5;overflow:hidden}
+.townmap .rain i{position:absolute;left:0;right:-46px;top:-120px;bottom:0;will-change:transform;
+  background:repeating-linear-gradient(105deg,transparent 0 10px,rgba(255,255,255,.75) 10px 11px,transparent 11px 23px);background-size:46px 120px;animation:rain .55s linear infinite}
+@keyframes rain{from{transform:translate(0,0)}to{transform:translate(-12px,120px)}}
+body.eco .townmap .rain i{animation-duration:1.1s}
+.daychip{display:inline-block;margin:0 0 8px 2px}
+.coll{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:4px 0 8px}
+.coll input[type=search],.coll select{font:inherit;font-size:14px;border:3px solid var(--outline);border-radius:12px;padding:5px 8px;background:var(--card);color:var(--ink);min-width:0}
+.coll input[type=search]{flex:1 1 140px}
+.coll .chip.on{background:var(--violet);color:#fff}
+.limit{background:var(--yellow);border:3px solid var(--outline);border-radius:14px;padding:6px 10px;font-size:13px;margin:6px 0}
+/* дополнение 1 */
+.daybar{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:-4px 0 8px}
+.chip.warn{background:var(--yellow)}
+.btn.off{opacity:.55;filter:saturate(.5)}
+details.allele summary{font-weight:900;cursor:pointer}
+.pairgenes{font-size:12px;margin-top:6px}
+.pairgenes th{font-size:12px;color:var(--violet);text-align:left;padding:2px 4px}
+.pairgenes td{padding:3px 2px}
+.pairgenes td.gn{width:24%;font-size:11px}
+.pairgenes .slot{min-width:24px;height:22px;padding:0 4px;margin:1px 2px 1px 0;font-size:10.5px;border-width:2px;border-radius:7px}
+.waitbox .card{position:relative}
+.roomnav{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:-4px 0 6px}
+.roomnav .rn{flex:1;text-align:center}
+.rdots{display:flex;gap:6px;justify-content:center;margin:-2px 0 6px}
+.rdots i{width:9px;height:9px;border-radius:50%;background:var(--soft);border:2px solid var(--outline)}
+.rdots i.on{background:var(--violet)}
+.rdots i.lock{opacity:.45}
+.coach .pa{width:54px;flex:none}
+.groom{position:relative;touch-action:none;user-select:none;margin:0 auto;max-width:300px}
+.groom .bub{position:absolute;border-radius:50%;background:rgba(255,255,255,.85);border:2px solid #8FC9E8;pointer-events:none;animation:bub 1.4s ease-out forwards}
+@keyframes bub{0%{transform:scale(.3);opacity:1}100%{transform:translateY(-40px) scale(1.3);opacity:0}}
+.groom .tuft{position:absolute;width:12px;height:8px;border-radius:50% 50% 40% 60%;pointer-events:none;animation:tuft 1.2s ease-out forwards}
+@keyframes tuft{0%{opacity:1}100%{transform:translate(var(--dx),-50px) rotate(160deg);opacity:0}}
+.groom .paw{position:absolute;width:44px;height:36px;border-radius:50%;border:3px dashed var(--violet);cursor:pointer}
+.groom .paw.done{border-style:solid;border-color:var(--mint);background:rgba(63,168,133,.15)}
+.groom .grumpy{animation:grumpy .5s ease-in-out}
+@keyframes grumpy{0%,100%{transform:none}30%{transform:rotate(-4deg) scale(.97)}60%{transform:rotate(4deg)}}
+.sheet .chips .chip.on,.box .chips .chip.on{background:var(--violet);color:#fff}
+.album{display:flex;flex-direction:column;gap:8px;margin:8px 0}
+.aent{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:3px solid var(--outline);border-radius:16px;padding:8px}
+.aent .aart{width:84px;flex:none}
+.aent .aart svg{width:100%;height:auto}
+.aent .nm{font-weight:900}
+.btn.warn{background:#E86A86;color:#fff}
+.gbar{height:10px;border-radius:6px;background:var(--soft);border:2px solid var(--outline);overflow:hidden;margin:6px 0}
+.gbar i{display:block;height:100%;background:var(--mint)}
+.card .town{position:absolute;top:6px;right:6px;background:var(--water)}
+.card .tg{position:absolute;top:4px;left:8px;color:var(--pink);font-size:18px}
+.rel{font-size:13px;margin:6px 0}
+.away .it{display:flex;gap:10px;align-items:center;background:var(--card);border:3px solid var(--outline);border-radius:16px;padding:6px 10px;margin:8px 0}
+.away .it .art{width:64px;flex:0 0 64px}
+.away .post{background:#FFF8E6;border:3px dashed var(--orange);border-radius:16px;padding:8px 10px;margin:8px 0;font-size:14px}
+/* волна 1: эффекты собранных наборов декора — только transform и opacity, стоят на паузе, когда вкладка скрыта (body.hid) */
+.room .sfx{transform-box:fill-box;transform-origin:center;will-change:transform,opacity}
+.room .sfx-up{animation:sfxUp 8s linear infinite}
+.room .sfx-fall{animation:sfxFall 9s linear infinite}
+.room .sfx-dust{animation:sfxDust 7s ease-in-out infinite alternate}
+.room .sfx-fly{animation:sfxFly 6s ease-in-out infinite alternate}
+.room .sfx-wave{animation:sfxWave 5s ease-in-out infinite alternate}
+@keyframes sfxUp{0%{transform:translate(0,30px);opacity:0}15%{opacity:1}85%{opacity:.9}100%{transform:translate(8px,-70px);opacity:0}}
+@keyframes sfxFall{0%{transform:translate(0,-10px) rotate(0);opacity:0}10%{opacity:1}90%{opacity:1}100%{transform:translate(-30px,230px) rotate(320deg);opacity:0}}
+@keyframes sfxDust{0%{transform:translate(0,0);opacity:.2}50%{opacity:.95}100%{transform:translate(14px,-18px);opacity:.3}}
+@keyframes sfxFly{0%{transform:translate(0,0);opacity:.15}40%{opacity:1}100%{transform:translate(18px,-14px);opacity:.35}}
+@keyframes sfxWave{0%{transform:translateX(0)}100%{transform:translateX(30px)}}
+@media (prefers-reduced-motion:reduce){ .room .sfx{animation:none} }
+body.eco .room .sfx{animation:none} body.eco .room .sfx:nth-child(n+5){display:none}
+.setbar{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
+.setbar .chip{cursor:default;font-size:12px}
+.setbar .chip.full{background:var(--mint,#BFE3A8);font-weight:700}
+.shop .set{font-size:12px;font-weight:700}
+.shop .it{min-width:0;overflow-wrap:break-word}
+.shop .it .nm{white-space:normal;text-overflow:clip;overflow:visible}
+/* волна 1: позы котов на декоре — только transform; .pose — статичная поза + лёгкое движение, .br — дыхание */
+.sprite .pose{transform-box:fill-box;transform-origin:50% 100%}
+.sprite.curl .pose{transform:scale(1.1,.8)}
+.sprite.curl .br{animation-duration:4.6s}
+/* производительность: в комнате дышат только спящие; у бодрствующих — своё движение позы (или они спокойно сидят) */
+.room .sprite.perch .br,.room .sprite.watch .br,.room .sprite.groom .br,.room .sprite.stretch .br,.room .sprite.hide .br,.room .sprite.sit .br{animation:none}
+.sprite.bat .pose{animation:bat 2.2s ease-in-out infinite}
+@keyframes bat{0%,55%,100%{transform:none}65%{transform:rotate(-7deg) translateX(3%)}75%{transform:rotate(5deg) scale(1.03,.97)}85%{transform:none}}
+.sprite.hide .pose{transform:scale(1.04,.96)}
+.sprite.watch .pose{animation:watch 5s ease-in-out infinite}
+@keyframes watch{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(3deg) translateY(-1%)}}
+.sprite.groom .pose{animation:groom 6s ease-in-out infinite}
+@keyframes groom{0%,35%,100%{transform:none}45%,65%{transform:rotate(-6deg) scale(1,.97)}50%,60%{transform:rotate(-3deg) scale(1,.97)}55%{transform:rotate(-7deg) scale(1,.96)}75%{transform:none}}
+.sprite.stretch .pose{animation:stretch 8s ease-in-out infinite}
+@keyframes stretch{0%,62%,100%{transform:none}72%,84%{transform:scale(1.18,.8)}92%{transform:scale(.98,1.03)}}
+.sprite.walk .br{animation:walkbob .45s ease-in-out infinite}
+@keyframes walkbob{0%,100%{transform:none}50%{transform:translateY(-4%) rotate(2deg)}}
+.room .dk.toy{transform-box:fill-box;transform-origin:50% 100%;animation:toy 2.2s ease-in-out infinite}
+@keyframes toy{0%,58%,100%{transform:none}68%{transform:rotate(9deg) translateX(3px)}78%{transform:rotate(-6deg)}88%{transform:none}}
+@media (prefers-reduced-motion:reduce){ .sprite .pose,.sprite.walk .br,.room .dk.toy{animation:none} }
+body.eco .sprite .pose,body.eco .room .dk.toy{animation:none}
+/* волна 1: фон комнаты — свой слой, который не перерисовывается, когда двигаются коты */
+.room svg.rmbg{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;will-change:transform}
+.room svg.rmfg{position:relative}
