@@ -407,7 +407,7 @@ const Debug = {
       const bk = Puzzle.init(LEVELS.bakery1, ['smother', 'warm']); bk.cats[0].x = 4; bk.cats[0].y = 2; Puzzle.apply(bk, { t:'warm' });
       ok(bk.won, 'пекарня: тёплый кот поднимает всё тесто рядом за один ход'); }
     { const keep = S; S = newState(); S.flags.tutorial = TUTORIAL.done; S.coins = 0;
-      ok(ORDERS.length >= 25 && ORDERS.length <= 60 && new Set(ORDERS.map(o => o.id)).size === ORDERS.length, `ручных заказов: ${ORDERS.length}, id уникальны`);
+      ok(ORDERS.length >= 25 && ORDERS.length <= 80 && new Set(ORDERS.map(o => o.id)).size === ORDERS.length, `ручных заказов: ${ORDERS.length}, id уникальны`);
       ok(ORDERS.every(o => o.type === 'puzzle' ? !!LEVELS[o.level] : Object.entries(o.need).every(([g, v]) => GENES[g] && Genetics.phenoIds(g).includes(v))), 'все заказы ссылаются на существующие поля и признаки');
       const v = Orders.visible(); ok(v.filter(o => o.type === 'puzzle').length === CONFIG.ordersVisible.puzzle && v.filter(o => o.type === 'breed').length === CONFIG.ordersVisible.breed, 'открыто по несколько заказов каждого типа');
       for (const o of ORDERS) S.orders[o.id] = { at: 1 }; S.puzzles = { library1:{ stars:1 }, port1:{ stars:2 } };
@@ -946,7 +946,7 @@ const Debug = {
         ok(lt.every((s, i) => s.includes(`data-phase="${PHASE_IDS[i]}"`) && s.startsWith('<svg class="tlight"')) && lt[3].includes('#F5C04A') && !lt[1].includes('aGlowWarm') && lt.every(s => !/filter|<script/.test(s)),
           'Город слоями: свой слой света на каждую фазу, днём без огней, ночью окна и фонари горят, без фильтров');
         const nb = (s => { const d = document.createElement('div'); d.innerHTML = s; return d.querySelectorAll('*').length; })(L.base);
-        ok(nb < 1600 && (L.base.match(/<use /g) || []).length > 40, `Город слоями: деревья — заготовки <use>, в основе ${nb} элементов (< 1600)`);
+        ok(nb < 1600 && (L.base.match(/<use /g) || []).length > 30, /* полировка: деревья группами по 2–3, а не стеной — их стало меньше */ `Город слоями: деревья — заготовки <use>, в основе ${nb} элементов (< 1600)`);
         ok(!/class="(sway|glint|foam|smoke|bulb|boat|ngift|tw)\b/.test(L.base), 'Город слоями: всё, что движется само, — в живом слое, не в основе'); }
       { const Lk = TOWN_MAP.build(() => false), bad = [];
         for (const m of Lk.top.matchAll(/<g class="bld locked" data-b="(\w+)">[\s\S]*?<circle cx="[^"]+" cy="([-\d.]+)"/g)){ const b = m[1], ly = +m[2];
@@ -1089,6 +1089,51 @@ const Debug = {
       const csp = (document.querySelector('meta[http-equiv="Content-Security-Policy"]') || {}).content || '';
       ok(/script-src 'self'(;|$)/.test(csp) && /object-src 'none'/.test(csp) && /base-uri 'none'/.test(csp) && !/unsafe-eval/.test(csp) && document.querySelector('meta[name="referrer"][content="no-referrer"]')
         && [...document.scripts].every(s => s.src) && !document.querySelector('[onclick],[onload],[onerror]'), 'Безопасность: CSP (только свои скрипты, без unsafe-eval), no-referrer, в HTML нет встроенного кода и обработчиков'); }
+    { // Волна 2: карта ×2 — восточная половина листами, быстрый переход к районам, дорожки
+      const E = TOWN_EAST.build(() => true), cur0 = UI.current;
+      ok(TOWN_MAP.W * TOWN_MAP.H >= 2 * 720 * 780 && E.sheets.length >= 2 && E.sheets.every(h => h.base.startsWith('<svg class="tbase"') && h.live.includes('class="tlive"')), 'Волна 2: карта вдвое больше, восток — отдельные листы');
+      ok(TOWN_MAP.nav().length >= 6 && TOWN_MAP.nav().every(d => d.at[0] > 0 && d.at[0] < TOWN_MAP.W && d.at[1] > 0 && d.at[1] < TOWN_MAP.H), 'Волна 2: быстрый переход к районам (все цели внутри карты)');
+      ok(Object.entries(TOWN_MAP.edges).every(([k, l]) => TOWN_MAP.nodes[k] && l.every(n => TOWN_MAP.nodes[n] && (TOWN_MAP.edges[n] || []).includes(k))), 'Волна 2: дорожки связаны в обе стороны, коты не застрянут');
+      ok(E.sheets.every(h => !/<filter|filter=|feGaussian|feTurbulence/.test(h.base + h.live)), 'Волна 2: восток без SVG-фильтров');
+      UI.show('town'); const m = document.querySelector('.townmap');
+      ok(m && m.querySelectorAll('.tsheet').length === 1 + E.sheets.length && !!m.querySelector('.tsheet[data-s=ne] .tbase') && m.querySelectorAll('.tnav .chip').length === TOWN_MAP.nav().length, 'Волна 2: на экране карта из листов и кнопки районов');
+      UI.show(cur0 || 'home'); }
+    { // Волна 2: районы — жители с заказами, ярмарка со сменным товаром, места рыбалки, запертая башня
+      const E = TOWN_EAST.build(() => true), all = E.sheets.map(h => h.base + h.live).join('') + E.top, ids = Object.keys(DISTRICTS);
+      ok(ids.every(d => { const n = City.residents(d).length; return n >= 2 && n <= 4; }), 'Волна 2: в каждом районе 2–4 жителя');
+      ok(RESIDENTS.slice(0, 15).map(r => r.b).join() === 'library,library,port,port,bakery,bakery,market,market,vet,salon,cafe,fish,townhall,park,post', 'Волна 2: старые жители на прежних местах (номер жителя в сохранении не сдвинулся)');
+      const dOrd = ORDERS.filter(o => o.id.startsWith('d_'));
+      ok(dOrd.length >= 8 && dOrd.every(o => Object.values(DISTRICTS).some(d => d.name === o.building) && RESIDENTS.some(r => r.name === o.from) && o.reward >= 10 && o.reward <= 20), 'Волна 2: у жителей районов есть заказы с честной наградой 10–20');
+      { const W = TOWN_MAP.build(() => true), wa = W.base + W.live, svgAll = all + wa;
+        ok((all.match(/class="tobj vane2"/g) || []).length >= 3 && (all.match(/class="splash"/g) || []).length >= 2 && (all.match(/class="refl"/g) || []).length >= 1 && /stroke-dasharray="1 8"/.test(all),
+          'Полировка: на улице флюгеры на шпилях, у скалы маяка пена и брызги, есть отражение маяка, тропинки с камешками');
+        ok(!/<filter|feGaussian|feTurbulence|feDrop/.test(svgAll) && (wa.match(/stroke="#9AA3B5"/g) || []).length >= 8 && !/rx="10" fill="#2B1F35" opacity="\.38"/.test(wa),
+          'Полировка: без SVG-фильтров, у домов водостоки, нет тяжёлых тёмных рамок у закрытых зданий'); }
+      ok(['data-o="carousel"', 'data-o="fairshop"', 'data-o="tower"', 'data-o="lighthouse"', 'data-o="pondfish"', 'data-o="capefish"', 'class="duck', 'class="flag'].every(k => all.includes(k)), 'Волна 2: на карте карусель, ярмарка, башня, маяк, места рыбалки, утки и флажки');
+      ok(ids.every(d => TOWN_EAST.bang[d]) && RESIDENTS.filter(r => DISTRICTS[r.b]).every(r => all.includes(`data-r="${RESIDENTS.indexOf(r)}"`)), 'Волна 2: каждый житель района нарисован, у районов есть место для «!»');
+      ok(TOWER.locked && all.includes('Тайна старого') && /замок|заперт/i.test(TOWER.text), 'Волна 2: старая башня видна, но заперта (откроется позже)');
+      const day = 864e5 * 20500 + 3600e3, s1 = City.fairStock(day).map(x => x.id || x.kind).join(), s2 = City.fairStock(day + 3600e3).map(x => x.id || x.kind).join(), s3 = City.fairStock(day + 864e5).map(x => x.id || x.kind).join();
+      ok(s1 === s2 && City.fairStock(day).length === 3 && City.fairStock(day).every(x => x.kind === 'treat' || (DECOR[x.id] && !DECOR[x.id].ny && x.price < DECOR[x.id].price)), 'Волна 2: ярмарка — три товара весь день, декор со скидкой, без праздничного');
+      let diff = 0; for (let d = 0; d < 10; d++) if (City.fairStock(day + d * 864e5).map(x => x.id || x.kind).join() !== s1) diff++; ok(diff >= 7, `Волна 2: товар ярмарки меняется день ото дня (разный в ${diff} из 10 дней)`);
+      const c0 = S.coins, city0 = S.city, t0 = Items.count('treat'); S.coins = 500; S.city = undefined;
+      const b1 = City.buyFair(0, day), b2 = City.buyFair(0, day); ok(b1.ok && b2.error && Items.count('treat') === t0 + 1 && S.coins === 500 - BALANCE.spend.fair.treat, 'Волна 2: товар ярмарки покупается один раз в день');
+      ok(validateSave(S).length === 0, 'Волна 2: сохранение с ярмаркой проходит проверку');
+      let got = 0, smiles = 0; const R = mulberry32(9); for (let i = 0; i < 12; i++){ const r = City.sceneReward(R, day); if (r.smile) smiles++; else got++; }
+      ok(got === BALANCE.income.life.perDay && smiles === 12 - got && S.coins - (500 - BALANCE.spend.fair.treat) <= got * BALANCE.income.life.coins[1], `Волна 2: награды за сценки — не больше ${BALANCE.income.life.perDay} в сутки, дальше просто улыбка`);
+      const bad = JSON.parse(JSON.stringify(S)); bad.city = { d: 1, fair: [7, '__proto__'], n: 1e6 }; ok(validateSave(bad).includes('районы города'), 'Волна 2: испорченное поле районов в сохранении отклоняется');
+      S.coins = c0; S.city = city0; if (Items.count('treat') > t0) Items.add('treat', t0 - Items.count('treat'));
+      const sum = sp => FISH_IDS.reduce((n, id) => n + Fishing.chance(id, sp), 0);
+      ok(Object.keys(FISH_SPOTS).every(sp => Math.abs(sum(sp) - 1) < 1e-9) && FISH_IDS.every(id => Object.keys(FISH_SPOTS).every(sp => Fishing.chance(id, sp) / Fishing.chance(id, 'port') < 1.5 && Fishing.chance(id, sp) / Fishing.chance(id, 'port') > .55)),
+        'Волна 2: места рыбалки меняют шансы мягко (не больше чем в 1,5 раза), шансы честно считаются');
+      const Rf = mulberry32(3), cnt = {}; for (let i = 0; i < 4000; i++){ const id = Fishing.pick(Rf, 1, 'cape'); cnt[id] = (cnt[id] || 0) + 1; }
+      ok(Math.abs(cnt.herring / 4000 - Fishing.chance('herring', 'cape')) < .03, 'Волна 2: у маяка селёдка клюёт так часто, как написано');
+      // живой город: маршруты горожан идут по дорогам, сценки внутри карты, нажатие на сценку даёт награду не чаще лимита
+      ok(TOWN_EAST.WALK.length >= 6 && TOWN_EAST.WALK.every(w => TOWN_EAST.FIG[w.kind] && w.route.every((k, i) => TOWN_MAP.nodes[k] && (i === 0 || TOWN_MAP.edges[w.route[i - 1]].includes(k)))), 'Волна 2: у каждого горожанина свой маршрут по дорогам');
+      ok(Object.entries(TOWN_EAST.SCENES).length >= 5 && Object.entries(TOWN_EAST.SCENES).every(([id, s]) => s.at[0] > 40 && s.at[0] < TOWN_MAP.W - 40 && s.at[1] > 60 && s.at[1] < TOWN_MAP.H - 10 && s.text && TOWN_EAST.sceneArt(id).length > 50 && !/filter|<script|on\w+=/.test(TOWN_EAST.sceneArt(id))), 'Волна 2: сценки нарисованы внутри карты, без фильтров и скриптов');
+      const cur1 = UI.current, c1 = S.coins, city1 = S.city ? JSON.parse(JSON.stringify(S.city)) : undefined, t1 = Items.count('treat'); UI.show('town');
+      const map = document.querySelector('.townmap'), node = map && UI.townScene('apples', map), r1 = node && UI.sceneTap(node);
+      ok(map && map.querySelectorAll('.rwalk').length >= 2 && node && r1 && (r1.coins >= 1 && r1.coins <= 3 || r1.treat || r1.smile), 'Волна 2: горожане гуляют, сценка появляется и по нажатию даёт маленькую награду или улыбку');
+      S.coins = c1; S.city = city1; if (Items.count('treat') > t1) Items.add('treat', t1 - Items.count('treat')); UI.show(cur1 || 'home'); }
     const fails = out.filter(x => x.startsWith('FAIL')).length;
     out.unshift(`Итого: ${out.length} проверок, ошибок: ${fails}`);
     return out;

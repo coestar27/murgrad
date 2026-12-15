@@ -138,6 +138,8 @@ function validateSave(s){
   if (isObj(s.casino) && (!isInt(s.casino.again || 0, 0, 999) || !isInt(s.casino.slotFree || 0, 0, 999) || !isInt(s.casino.guests || 0, 0, 1e7))) errs.push('казино');
   if (s.hol != null && !(isObj(s.hol) && (s.hol.gift == null || (typeof s.hol.gift === 'string' && s.hol.gift.length <= 12))
     && (s.hol.season == null || (typeof s.hol.season === 'string' && /^\d{4}$/.test(s.hol.season))) && (s.hol.n == null || isInt(s.hol.n, 0, 99)))) errs.push('праздник');
+  // волна 2: жизнь районов (необязательное поле): сутки, купленный сегодня товар ярмарки, награды за сценки
+  if (s.city != null && !(isObj(s.city) && isInt(s.city.d, 0, 1e7) && Array.isArray(s.city.fair) && s.city.fair.length <= 3 && s.city.fair.every(k => isInt(k, 0, 2)) && isInt(s.city.n, 0, 99))) errs.push('районы города');
   if (isObj(s.settings) && s.settings.holiday != null && s.settings.holiday !== false) errs.push('праздничное оформление');
   if (isObj(s.settings) && s.settings.dayMode != null && !isPhase(s.settings.dayMode)) errs.push('время суток');
   if (isObj(s.settings) && s.settings.gfx != null && s.settings.gfx !== 'nice' && s.settings.gfx !== 'eco') errs.push('качество графики');

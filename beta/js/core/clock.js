@@ -37,13 +37,14 @@ const DayClock = {
     if (UI.current === 'home' && !(UI.deco && UI.deco.edit)) this.fadeRoom(fade);
     return true; },
   /** Город: свет новой фазы — отдельный слой; старый и новый слои плавно меняют только opacity (город не перерисовывается). */
-  fadeTown(w, p, fade){ const olds = [...w.querySelectorAll('.tlight')], top = w.querySelector('.ttop'); if (!top) return;
-    const tmp = document.createElement('div'); tmp.innerHTML = TOWN_MAP.light(p); const fresh = tmp.firstElementChild; if (!fresh) return;
-    fresh.style.transitionDuration = fade + 's'; top.before(fresh);
-    if (!fade){ olds.forEach(o => o.remove()); return; }
-    fresh.style.opacity = '0'; void fresh.getBoundingClientRect();
-    requestAnimationFrame(() => { fresh.style.opacity = '1'; olds.forEach(o => { o.style.transitionDuration = fade + 's'; o.style.opacity = '0'; }); });
-    setTimeout(() => olds.forEach(o => o.remove()), fade * 1000 + 300); },
+  fadeTown(w, p, fade){ // волна 2: у каждого листа карты свой слой света
+    for (const sh of w.querySelectorAll('.tsheet')){ const olds = [...sh.querySelectorAll('.tlight')];
+      const tmp = document.createElement('div'); tmp.innerHTML = TOWN_MAP.lightFor(p, sh.dataset.s); const fresh = tmp.firstElementChild; if (!fresh) continue;
+      fresh.style.transitionDuration = fade + 's'; sh.append(fresh);
+      if (!fade){ olds.forEach(o => o.remove()); continue; }
+      fresh.style.opacity = '0'; void fresh.getBoundingClientRect();
+      requestAnimationFrame(() => { fresh.style.opacity = '1'; olds.forEach(o => { o.style.transitionDuration = fade + 's'; o.style.opacity = '0'; }); });
+      setTimeout(() => olds.forEach(o => o.remove()), fade * 1000 + 300); } },
   /** Комната дома: новая картинка фазы строится один раз, старая растворяется поверх неё. */
   fadeRoom(fade){ const room = document.querySelector('#scr-home .room'); if (!room) return;
     const olds = [...room.querySelectorAll('svg.rm')], old = olds[0], fresh = UI.roomBlock().find(n => n.classList && n.classList.contains('room')); if (!fresh) return;

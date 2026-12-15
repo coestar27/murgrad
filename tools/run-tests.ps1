@@ -22,7 +22,7 @@
   Параметры: -BetaFile <путь>  — проверить другой файл вместо beta\index.html (например, старую копию для сравнения);
              -SkipTests        — без Debug.runTests() (быстрее); -Quick — без скриншотов и FPS; -Port, -Out — порт сервера и папка результатов.
 #>
-param([string]$BetaFile = '', [int]$Port = 18800, [string]$Out = '', [switch]$SkipTests, [switch]$Quick)
+param([string]$BetaFile = '', [int]$Port = 18800, [string]$Out = '', [switch]$SkipTests, [switch]$Quick, [switch]$FpsOnly)
 $ErrorActionPreference = 'Stop'
 $Root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 if (-not $BetaFile) { $BetaFile = Join-Path $Root 'beta\index.html' }
@@ -177,6 +177,22 @@ JSON.stringify((() => { const o = $v9Raw, ids = Object.keys(o.cats), same = ids.
   if (-not $ok9) { $fail.Add('сохранение версии 9 открылось с потерями') }
   Say ("   версия {0}→{1}, коты: {2} (совпали: {3}), монеты {4}→{5}, декор: {6}→{7} (на тех же местах: {8}), кладовка: {9}, резервная копия: {10} — {11}" -f $m9.ver[0], $m9.ver[1], $m9.cats, $m9.catsSame, $m9.coins[0], $m9.coins[1], $m9.placed[0], $m9.placed[1], $m9.samePlaces, $m9.owned, $m9.backup, $(if ($ok9) { 'OK' } else { 'ОШИБКА' }))
 
+  # ---------- 3в. сохранение версии 10 до волны 2 (без районов города) → бета с волной 2 ----------
+  Say '1в) Сохранение версии 10 (до волны 2, без районов) → бета'
+  $v10Raw = Js "(() => { const o = JSON.parse(localStorage.getItem(KEYS.save)); Save.broken = true; o.coins = 555; delete o.city; return JSON.stringify(o); })()"
+  Js ("localStorage.setItem(KEYS.save, " + ($v10Raw | ConvertTo-Json -Compress) + "); 1") | Out-Null
+  Open '/beta/index.html'
+  $m10 = (Js @"
+JSON.stringify((() => { const o = $v10Raw, ids = Object.keys(o.cats), same = ids.every(id => S.cats[id] && S.cats[id].name === o.cats[id].name && JSON.stringify(S.cats[id].g) === JSON.stringify(o.cats[id].g));
+  UI.show('town'); const map = !!document.querySelector('.townmap .tsheet[data-s=ne]'); UI.show('home');
+  return { ver: [o.saveVersion, S.saveVersion], cats: ids.length, catsSame: same, coins: [o.coins, S.coins], xp: [o.dyn.xp, S.dyn.xp], placed: [o.decor.placed.length, S.decor.placed.length],
+    items: JSON.stringify(o.items) === JSON.stringify(S.items), orders: JSON.stringify(o.orders) === JSON.stringify(S.orders), map, valid: validateSave(S).length === 0 }; })())
+"@) | ConvertFrom-Json
+  $report.oldSaveV10 = $m10
+  $ok10 = $m10.catsSame -and ($m10.coins[1] -ge $m10.coins[0]) -and ($m10.xp[1] -ge $m10.xp[0]) -and ($m10.placed[1] -eq $m10.placed[0]) -and $m10.items -and $m10.map -and $m10.valid -and ($m10.ver[1] -eq 10)
+  if (-not $ok10) { $fail.Add('сохранение версии 10 (до волны 2) открылось с потерями') }
+  Say ("   версия {0}→{1}, коты: {2} (совпали: {3}), монеты {4}→{5}, опыт {6}→{7}, декор {8}→{9}, предметы: {10}, заказы: {11}, город ×2: {12} — {13}" -f $m10.ver[0], $m10.ver[1], $m10.cats, $m10.catsSame, $m10.coins[0], $m10.coins[1], $m10.xp[0], $m10.xp[1], $m10.placed[0], $m10.placed[1], $m10.items, $m10.orders, $m10.map, $(if ($ok10) { 'OK' } else { 'ОШИБКА' }))
+
   # ---------- 4. Debug.runTests() ----------
   if (-not $SkipTests) {
     Say '2) Debug.runTests() — пара минут'
@@ -191,6 +207,7 @@ JSON.stringify((() => { const o = $v9Raw, ids = Object.keys(o.cats), same = ids.
   foreach ($r in $report.balanceSim) { Say ("   {0,-16} ур.10 — {1} ч, ур.25 — {2} ч, ур.40 — {3} ч, ур.50 — {4} ч{5}" -f $r.'стиль', $r.'ур.10, ч', $r.'ур.25, ч', $r.'ур.40, ч', $r.'ур.50, ч', $(if ($r.'ур.10, дней') { " (≈ $($r.'ур.10, дней') / $($r.'ур.25, дней') / $($r.'ур.50, дней') дней)" } else { '' })) }
 
   if (-not $Quick) { # -Quick: только сохранение, тесты и двойной щелчок — без скриншотов и FPS
+  if (-not $FpsOnly) { # -FpsOnly: только замер FPS (для быстрой проверки графики)
   # ---------- 5. скриншоты и счёт элементов ----------
   $countJs = @'
 JSON.stringify((() => { const scr = document.querySelector('.screen.on'); if (!scr) return {};
@@ -250,7 +267,7 @@ JSON.stringify((() => { const scr = document.querySelector('.screen.on'); if (!s
   }
   foreach ($k in $roomSets.Values) {
     $name = "set-$k"
-    Js "S.settings.dayMode = 'day'; DayClock.cur = null; __room('living', DECOR_SETS.$k.items, 0); UI.show('home'); 1" | Out-Null
+    Js "S.settings.dayMode = 'day'; DayClock.cur = null; if (typeof __room === 'function') __room('living', DECOR_SETS.$k.items, 0); UI.show('home'); 1" | Out-Null
     Start-Sleep -Milliseconds 1200
     $st = (Js "(() => { const m = document.querySelector('#scr-home .room'); if (m) m.scrollIntoView({ block: 'center' }); const b = document.querySelector('.setbar'); return JSON.stringify({ bar: b ? b.textContent : '', fx: document.querySelectorAll('.room .sfx').length, placed: Decor.inRoom('living').length }); })()") | ConvertFrom-Json
     Start-Sleep -Milliseconds 400; Shot $name
@@ -266,6 +283,24 @@ JSON.stringify((() => { const scr = document.querySelector('.screen.on'); if (!s
   }
   Js "delete S.settings.dayMode; 1" | Out-Null
 
+  # волна 2: каждый район города днём и ночью, с праздником и без
+  Say '3в) Районы города: день и ночь, с праздником и без'
+  $nav = (Js "JSON.stringify(TOWN_MAP.nav())") | ConvertFrom-Json
+  foreach ($hol in @($false, $true)) { foreach ($ph in @('day', 'night')) {
+    Js "Holiday.force = $(if ($hol) { 'true' } else { 'null' }); S.settings.dayMode = '$ph'; DayClock.cur = null; UI.show('town'); 1" | Out-Null; Start-Sleep -Milliseconds 1300
+    Js "(() => { document.querySelectorAll('.celebrate').forEach(x => x.click()); const m = document.querySelector('.townmap'); scrollTo(0, m.getBoundingClientRect().top + scrollY - 70); return 1; })()" | Out-Null
+    foreach ($d in $nav) {
+      $name = "district-$($d.id)-$ph$(if ($hol) { '-ny' } else { '' })"
+      Js "(() => { const s = document.querySelector('.townmap .tscroll'); s.scrollLeft = $($d.at[0]) - s.clientWidth / 2; s.scrollTop = $($d.at[1]) - s.clientHeight / 2; return 1; })()" | Out-Null; Start-Sleep -Milliseconds 500
+      $cnt = (Js $countJs) | ConvertFrom-Json; $parts = [int](Js "document.querySelectorAll('.townmap .tfall i, .townmap .snow i').length")
+      $report.screens[$name] = $cnt; Shot $name
+      Say ("   {0,-26} элементов SVG: всего {1}, видно {2}, частиц {3}" -f $name, $cnt.all, $cnt.visible, $parts)
+      if ([int]$cnt.visible -gt 1500) { $fail.Add("больше 1500 видимых элементов SVG: $name") }
+      if ($parts -gt 40) { $fail.Add("больше 40 частиц: $name") }
+    } } }
+  Js "Holiday.force = null; delete S.settings.dayMode; 1" | Out-Null
+
+  } # конец пропуска скриншотов для -FpsOnly
   # ---------- 6. FPS при замедлении процессора в 4 раза ----------
   Say '4) FPS при замедлении процессора в 4 раза (цель — не ниже 30)'
   # три замера по 1,5 с, берём средний по величине (медиану) — случайные подтормаживания машины не портят итог
@@ -279,9 +314,12 @@ JSON.stringify((() => { const scr = document.querySelector('.screen.on'); if (!s
     @{ n = 'эталон: пустой экран'; js = "Holiday.force = null; UI.show('breed'); scrollTo(0, 0); 1"; ref = $true },
     @{ n = 'город, экономно'; js = "Holiday.force = null; S.settings.dayMode = 'day'; S.settings.gfx = 'eco'; if (typeof Gfx !== 'undefined') Gfx.apply(); DayClock.cur = null; UI.show('town'); document.querySelector('.townmap').scrollIntoView({ block: 'center' }); 1"; after = "delete S.settings.gfx; if (typeof Gfx !== 'undefined') Gfx.apply(); 1" },
     @{ n = 'город, день'; js = "Holiday.force = null; S.settings.dayMode = 'day'; DayClock.cur = null; UI.show('town'); document.querySelector('.townmap').scrollIntoView({ block: 'center' }); 1" },
+    @{ n = 'город, ночь'; js = "Holiday.force = null; S.settings.dayMode = 'night'; DayClock.cur = null; UI.show('town'); document.querySelector('.townmap').scrollIntoView({ block: 'center' }); 1" },
+    @{ n = 'город, ярмарка и пруд'; js = "Holiday.force = null; S.settings.dayMode = 'day'; DayClock.cur = null; UI.show('town'); document.querySelector('.townmap').scrollIntoView({ block: 'center' }); (s => { s.scrollLeft = 895 - s.clientWidth / 2; s.scrollTop = 230 - s.clientHeight / 2; })(document.querySelector('.townmap .tscroll')); 1" },
+    @{ n = 'город, маяк ночью'; js = "Holiday.force = null; S.settings.dayMode = 'night'; DayClock.cur = null; UI.show('town'); document.querySelector('.townmap').scrollIntoView({ block: 'center' }); (s => { s.scrollLeft = 1290 - s.clientWidth / 2; s.scrollTop = 600 - s.clientHeight / 2; })(document.querySelector('.townmap .tscroll')); 1" },
     @{ n = 'город, смена фазы'; js = "delete S.settings.dayMode; DayClock.cur = 'x'; S.settings.dayMode = 'night'; DayClock.apply(false); 1"; noWait = $true },
     @{ n = 'город, праздник'; js = "Holiday.force = true; S.settings.dayMode = 'night'; DayClock.cur = null; UI.show('town'); document.querySelector('.townmap').scrollIntoView({ block: 'center' }); 1" },
-    @{ n = 'дом, полная комната'; js = "Holiday.force = null; S.settings.dayMode = 'night'; DayClock.cur = null; __room('living', DECOR_SETS.sea.items.concat(['sofa','lamp','bookshelf','wardrobe','ball','bed','tower','plant','painting','wallshelf','hearth','rug']), 9); UI.show('home'); (document.querySelector('#scr-home .room') || document.body).scrollIntoView({ block: 'center' }); 1" },
+    @{ n = 'дом, полная комната'; js = "Holiday.force = null; S.settings.dayMode = 'night'; DayClock.cur = null; if (typeof __room === 'function') __room('living', DECOR_SETS.sea.items.concat(['sofa','lamp','bookshelf','wardrobe','ball','bed','tower','plant','painting','wallshelf','hearth','rug']), 9); UI.show('home'); (document.querySelector('#scr-home .room') || document.body).scrollIntoView({ block: 'center' }); 1" },
     @{ n = 'дом, праздник'; js = "Holiday.force = true; S.settings.dayMode = 'day'; DayClock.cur = null; UI.show('home'); (document.querySelector('#scr-home .room') || document.body).scrollIntoView({ block: 'center' }); 1" }
   )
   foreach ($c in $cases) {
@@ -366,6 +404,8 @@ JSON.stringify((() => { const scr = document.querySelector('.screen.on'); if (!s
   Js $goHome | Out-Null; Start-Sleep -Milliseconds 400
   # --- город ---
   Js "UI.show('town'); 1" | Out-Null; Start-Sleep -Milliseconds 1200
+  # горожане замирают, чтобы не зайти под палец во время проверки (их собственное нажатие проверяется ниже)
+  Js "document.querySelectorAll('.townmap .rwalk').forEach(r => { if (r._w) r._w.wait = 1e9; }); 1" | Out-Null
   Js "__hit.bld = 0; 1" | Out-Null; $p = Pt "__pt('.townmap .bld[data-b]:not([data-b=home])')"; if ($p) { Tap $p }
   Check 'Город: нажатие пальцем на здание открывает его' $p "__hit.bld === 1 && !!document.querySelector('.sheet-bg')"
   $p = Pt "__pt('.sheet .intrwrap .iobj')"; if ($p) { Tap $p }
@@ -377,6 +417,27 @@ JSON.stringify((() => { const scr = document.querySelector('.screen.on'); if (!s
   Check 'Город: голуби' $p '__hit.poke === 1'
   Js "__hit.poke = 0; 1" | Out-Null; $p = Pt "__pt('.townmap .tobj[data-o=boat]')"; if ($p) { Click $p }
   Check 'Город: лодка' $p '__hit.poke === 1'
+  # --- волна 2: новые районы, жители, горожане и сценки ---
+  # лист карты показывается после прокрутки (IntersectionObserver) — сначала подводим карту к цели и ждём, потом ищем точку
+  function Near([string]$sel) { Js "(() => { const n = document.querySelector('$sel'); if (n) n.scrollIntoView({ block: 'center', inline: 'center' }); return 1; })()" | Out-Null; Start-Sleep -Milliseconds 500 }
+  $clr = "document.querySelectorAll('.sheet-bg').forEach(x => x.remove()); document.querySelectorAll('.tbub').forEach(x => x.remove()); __hit.poke = 0; __hit.toast = ''; 1"
+  Js $clr | Out-Null; Near '.townmap .tobj[data-o=fairshop]'; $p = Pt "__pt('.townmap .tobj[data-o=fairshop]')"; if ($p) { Tap $p }
+  Check 'Город: ярмарка — палатка сменного товара' $p "!!document.querySelector('.sheet-bg') && /Ярмарка: сменный товар/.test(document.querySelector('.sheet').textContent) && document.querySelectorAll('.sheet .shop .it').length === 3"
+  Js $clr | Out-Null; Near '.townmap .tobj[data-o=res]'; $p = Pt "__pt('.townmap .tobj[data-o=res]')"; if ($p) { Click $p }
+  Check 'Город: житель района отвечает облачком' $p "document.querySelectorAll('.townmap .tbub').length === 1"
+  Js $clr | Out-Null; Near '.townmap .tobj[data-o=tower]'; $p = Pt "__pt('.townmap .tobj[data-o=tower]')"; if ($p) { Tap $p }
+  Check 'Город: старая башня заперта (табличка)' $p "__hit.toast === TOWER.text"
+  Js $clr | Out-Null; Near '.townmap .tobj[data-o=capefish]'; $p = Pt "__pt('.townmap .tobj[data-o=capefish]')"; if ($p) { Tap $p }
+  Check 'Город: рыбалка у маяка открывается' $p "!!document.querySelector('.sheet-bg') && /к маяку/.test(document.querySelector('.sheet').textContent)"
+  Js $clr | Out-Null; Near '.townmap .tobj[data-o=pondfish]'; $p = Pt "__pt('.townmap .tobj[data-o=pondfish]')"; if ($p) { Click $p }
+  Check 'Город: рыбалка на пруду открывается' $p "!!document.querySelector('.sheet-bg')"
+  Js ($clr + "; document.querySelectorAll('.townmap .rwalk').forEach(r => { if (r._w) r._w.wait = 1e9; }); 1") | Out-Null; Start-Sleep -Milliseconds 200
+  $p = Pt "(() => { for (const r of document.querySelectorAll('.townmap .rwalk')){ r.scrollIntoView({ block: 'center', inline: 'center' }); const b = r.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height * .6, e = document.elementFromPoint(x, y); if (e && r.contains(e)) return JSON.stringify({ x: Math.round(x), y: Math.round(y) }); } return 'null'; })()"; if ($p) { Tap $p }
+  Check 'Город: горожанин здоровается по нажатию' $p "document.querySelectorAll('.townmap .tbub').length >= 1"
+  Js ($clr + "; window.__n0 = (S.city && S.city.n) || 0; UI.townScene('apples'); 1") | Out-Null; Near '.townmap .scene'
+  $p = Pt "__pt('.townmap .scene .scstar')"; if ($p) { Tap $p }
+  Check 'Город: сценка — награда или улыбка' $p "/Хомяков/.test(__hit.toast) && (S.city.n === Math.min(__n0 + 1, BALANCE.income.life.perDay))"
+  Js $clr | Out-Null
   # --- разведение, Котопедия, мини-игра ---
   Js "document.querySelectorAll('.sheet-bg').forEach(x => x.remove()); UI.show('breed'); 1" | Out-Null; Start-Sleep -Milliseconds 500
   $p = Pt "__pt('#scr-breed .pslot')"; if ($p) { Tap $p }

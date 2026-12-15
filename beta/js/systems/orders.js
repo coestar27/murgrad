@@ -28,7 +28,7 @@ const Orders = {
   /** Как заказ выглядит в интерфейсе (ручной или сгенерированный). */
   card(o){ if (!o.id.startsWith('gen_')) return o;
     const R = RESIDENTS[o.who], T = GEN_TEXTS[o.type], t = T[Number(o.id.slice(4)) % T.length];
-    return { ...o, from: R.name, building: BUILDINGS[R.b], text: t.replace('{need}', this.needText(o.need)).replace('{level}', o.level ? LEVELS[o.level].name : '') }; },
+    return { ...o, from: R.name, building: BUILDINGS[R.b] || (DISTRICTS[R.b] || {}).name || '', text: t.replace('{need}', this.needText(o.need)).replace('{level}', o.level ? LEVELS[o.level].name : '') }; },
   /** Новая цель для генератора: случайное сочетание черты и внешности из «диких» вариантов (их всегда приносят бродячие коты). */
   generate(type){
     const R = Math.random, pick = a => a[(R() * a.length) | 0];
@@ -42,7 +42,7 @@ const Orders = {
       for (let i = 0; i < nLook; i++) need[looks[i]] = pick(wild(looks[i]));
       if (!this.own().some(c => this.matches(c, need))) break; }
     const level = type === 'puzzle' ? pick(levels) : undefined, b = level ? LEVELS[level].building : null;
-    const whoList = RESIDENTS.map((r, i) => i).filter(i => b ? RESIDENTS[i].b === b : Town.isOpen(RESIDENTS[i].b));
+    const whoList = RESIDENTS.map((r, i) => i).filter(i => b ? RESIDENTS[i].b === b : Town.isOpen(RESIDENTS[i].b) || !!DISTRICTS[RESIDENTS[i].b]); // волна 2: жители районов тоже заказывают
     const extra = Object.keys(need).length - 1;
     const n = ++S.gen.n, o = { id: 'gen_' + n, type, need, level, who: pick(whoList),
       reward: type === 'puzzle' ? CONFIG.rewardsMore.genPuzzle : CONFIG.rewardsMore.genBreed + extra * CONFIG.rewardsMore.genFeature };

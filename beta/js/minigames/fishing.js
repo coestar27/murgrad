@@ -17,6 +17,13 @@ const FISH_IDS = Object.keys(FISH);
 const FISHING = { biteMin:3.5, biteMax:7, zone:.24, start:.3, gain:.3, loss:.2, lift:2.8, fall:2.3, vmax:1.15,
   bonus:{ swim:{ zone:.08, name:'Водоплавающий' }, sneak:{ bite:.6, name:'Тихий' }, jump:{ slow:.8, name:'Ловкий' } }, // «Водоплавающий» — зона шире, «Тихий» — поклёвка быстрее, «Ловкий» — рыба медленнее
   breeds:{ seal:{ zone:.05 }, boatswain:{ zone:.03, bite:.85 }, wanderer:{ zone:.05, slow:.9 } } };
+/* Волна 2: места ловли. w — множители поклёвки по видам (на экране рыбалки честно написано, кто клюёт чаще).
+   Разница небольшая: место меняет настроение рыбалки, а не доход. */
+const FISH_SPOTS = {
+  port:{ name:'Причал в порту', w:{}, hint:'' },
+  park:{ name:'Пруд в парке', w:{ carp:1.35, gold:1.3, herring:.6 }, hint:'Здесь чаще клюют караси и золотые рыбки, селёдка — реже.' },
+  cape:{ name:'Причал у маяка', w:{ herring:1.35, moonfish:1.3, sprat:.8 }, hint:'Здесь чаще клюют селёдка и луна-рыба, килька — реже.' },
+};
 const Fishing = {
   /** Бонусы кота — только по видимым чертам, породе и мифическому облику. */
   bonus(cat){ const b = { zone: FISHING.zone, bite: 1, slow: 1, leg: 1, why: [] }; if (!cat) return b;
@@ -25,7 +32,11 @@ const Fishing = {
     if (br && FISHING.breeds[br.id]){ const x = FISHING.breeds[br.id]; b.zone += x.zone || 0; b.bite *= x.bite || 1; b.slow *= x.slow || 1; b.why.push(br.name); }
     if (cat.myth && MYTHS[cat.myth] && MYTHS[cat.myth].fish){ const x = MYTHS[cat.myth].fish; b.zone += x.zone || 0; b.leg *= x.leg || 1; b.why.push(MYTHS[cat.myth].name); }
     b.zone = Math.min(.5, b.zone); return b; },
-  pick(rng = Math.random, legMul = 1){ const w = {}; for (const id of FISH_IDS) w[id] = FISH[id].w * (FISH[id].tier === 'legendary' ? legMul : 1); return pickWeighted(w, rng); },
+  pick(rng = Math.random, legMul = 1, spot = 'port'){ const P = (FISH_SPOTS[spot] || FISH_SPOTS.port).w, w = {};
+    for (const id of FISH_IDS) w[id] = FISH[id].w * (FISH[id].tier === 'legendary' ? legMul : 1) * (P[id] || 1); return pickWeighted(w, rng); },
+  /** Шанс поклёвки вида на месте (для честной подписи). */
+  chance(id, spot = 'port', legMul = 1){ const P = (FISH_SPOTS[spot] || FISH_SPOTS.port).w, v = i => FISH[i].w * (FISH[i].tier === 'legendary' ? legMul : 1) * (P[i] || 1);
+    return v(id) / FISH_IDS.reduce((n, i) => n + v(i), 0); },
   biteDelay(rng = Math.random, cat){ if (this.fast) return .3; return (FISHING.biteMin + rng() * (FISHING.biteMax - FISHING.biteMin)) * this.bonus(cat).bite; },
   /** Новый поединок с рыбой. y — снизу вверх, доли шкалы. */
   start(fishId, cat, rng = Math.random){ const B = this.bonus(cat), F = FISH[fishId];

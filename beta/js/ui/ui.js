@@ -801,13 +801,29 @@ const UI = {
     const wrap = el('div', { class: 'townmap' + (Holiday.on() ? ' ny' : '') }); wrap.dataset.time = phase;
     // слои: основа строится и разбирается один раз (кэш), живой слой и верх — свежие, свет — по фазе
     const L = TOWN_MAP.layers(b => Town.isOpen(b)), stack = el('div', { class: 'tstack' }), tmp = document.createElement('div');
-    if (!L.baseEl){ tmp.innerHTML = L.base; L.baseEl = tmp.firstElementChild; }
-    const base = L.baseEl.isConnected ? L.baseEl.cloneNode(true) : L.baseEl;
-    base.querySelectorAll('.go').forEach(n => { n.classList.remove('go'); n._busy = false; });
-    tmp.innerHTML = L.live + TOWN_MAP.light(phase, L.light) + L.top; stack.append(base, ...tmp.children);
-    const scroll = el('div', { class: 'tscroll' }); scroll.append(stack); wrap.append(scroll);
+    // волна 2: карта ×2 из листов (запад — старый город, восток — новые районы). Лист = основа + живой слой + свет фазы.
+    // Основа каждого листа строится и разбирается один раз (кэш). Лист вне экрана скрыт и не анимируется (IntersectionObserver ниже).
+    const sheet = (id, [x, y, w, h], src, live, light) => { if (!src.baseEl){ tmp.innerHTML = src.base; src.baseEl = tmp.firstElementChild; }
+      const base = src.baseEl.isConnected ? src.baseEl.cloneNode(true) : src.baseEl; base.querySelectorAll('.go').forEach(n => { n.classList.remove('go'); n._busy = false; });
+      const d = el('div', { class: 'tsheet' }); d.dataset.s = id; d.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px`;
+      tmp.innerHTML = live + light; d.append(base, ...tmp.children); return d; };
+    stack.append(sheet('w', [0, 0, TOWN_MAP.WW, TOWN_MAP.H], L, L.live, TOWN_MAP.light(phase, L.light)));
+    if (L.east) for (const h of L.east.sheets) stack.append(sheet(h.id, h.box, h, h.live, TOWN_MAP.light(phase, h.light, h.box)));
+    tmp.innerHTML = `<svg class="ttop" viewBox="0 0 ${TOWN_MAP.W} ${TOWN_MAP.H}" width="${TOWN_MAP.W}" height="${TOWN_MAP.H}" xmlns="http://www.w3.org/2000/svg">${L.locks || ''}${L.east ? L.east.top : ''}<g class="cats"></g><g class="bangs"></g></svg>`;
+    stack.append(tmp.firstElementChild);
+    const scroll = el('div', { class: 'tscroll' }); scroll.append(stack);
+    // быстрый переход к районам: список-кнопки над картой (карта плавно едет к району)
+    const nav = el('div', { class: 'tnav' }), go = ([x, y]) => scroll.scrollTo({ left: x - scroll.clientWidth / 2, top: y - scroll.clientHeight / 2, behavior: DayClock.reduced() ? 'auto' : 'smooth' });
+    for (const d of TOWN_MAP.nav()){ const b = el('button', { class: 'chip', text: d.name, onclick: () => go(d.at) }); b.dataset.d = d.id; nav.append(b); }
+    wrap.append(nav, scroll, el('div', { class: 'tvig' }));
+    // невидимые листы не рисуются и не анимируются
+    if (typeof IntersectionObserver === 'function'){ const io = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('off', !e.isIntersecting)), { root: scroll, rootMargin: '120px' });
+      stack.querySelectorAll('.tsheet').forEach(d => io.observe(d));
+      if (this._tio) this._tio.disconnect(); this._tio = io; } // старая карта больше не наблюдается — наблюдатели не копятся
     if (rain && !Holiday.on()) wrap.append(el('div', { class: 'rain' }, el('i')));
     if (Holiday.on()) wrap.append(el('div', { class: 'snow' }, el('i'), el('i'), el('i'))); // дополнение 3: лёгкий снегопад вместо дождя
+    // волна 2: атмосфера — тени облаков с параллаксом и листопад/пыльца (частицы — только CSS transform/opacity)
+    this.townAir(wrap, scroll, rain);
     // коты и «!» — каждый в своей маленькой картинке поверх карты: идущий кот двигается через CSS transform
     // (видеокарта сдвигает готовую картинку, большая карта не перерисовывается)
     const svg = stack.querySelector('.ttop'), night = phase === 'night', byB = {}; let html = '';
@@ -819,22 +835,33 @@ const UI = {
     const strollers = Cats.list().filter(c => c.home === 'town' && !c.job), homeAdults = Cats.atHome().filter(c => c.home !== 'guest' && Cats.isGrown(c)).sort(() => Math.random() - .5);
     // гости друзей иногда гуляют по городу с подписью хозяина
     const guests = Cats.list().filter(c => c.home === 'guest' && Cats.isGrown(c) && Math.random() < CONFIG.social.guestWalkChance).sort(() => Math.random() - .5).slice(0, CONFIG.social.guestWalkers);
-    [...guests, ...strollers, ...homeAdults].slice(0, Math.max(guests.length, night ? 3 : 7)).forEach(c => { html += box(catSprite(c, 0, 0, 34, 'walker'), 0, 0, ' walk'); });
+    [...guests, ...strollers, ...homeAdults].slice(0, Math.max(guests.length, night ? 3 : 9)).forEach(c => { html += box(catSprite(c, 0, 0, 34, 'walker'), 0, 0, ' walk'); });
+    // волна 2: горожане, у каждого свой маршрут (днём все, ночью двое)
+    html += TOWN_EAST.WALK.slice(0, night ? 2 : TOWN_EAST.WALK.length).map((f, i) => box(`<g class="rwalk" data-f="${i}"><g class="flip">${TOWN_EAST.figure(f.kind, 0, 0)}</g></g>`, 0, 0, ' walk')).join('');
     const open = new Set(Orders.visible().map(o => { const b = Orders.card(o).building; return Object.keys(BUILDINGS).find(k => BUILDINGS[k] === b); }));
-    html += [...open].filter(b => b && TOWN_MAP.bang(b)).map(b => { const [x, y] = TOWN_MAP.bang(b);
+    // волна 2: «!» и над районами востока, где жители ждут заказ
+    const dOpen = new Set(Orders.visible().map(o => Orders.card(o).building).map(n => Object.keys(DISTRICTS).find(k => DISTRICTS[k].name === n)).filter(Boolean));
+    const bangAt = b => TOWN_MAP.bang(b) || (TOWN_EAST.bang[b] || null);
+    html += [...open, ...dOpen].filter(b => b && bangAt(b)).map(b => { const [x, y] = bangAt(b);
       return box(`<g class="bang" pointer-events="none"><circle cx="0" cy="8" r="10" fill="#F5C04A" stroke="#2B1F35" stroke-width="3"/><path d="M0 3 v6" stroke="#2B1F35" stroke-width="3.5" stroke-linecap="round"/><circle cx="0" cy="13.5" r="2" fill="#2B1F35"/></g>`, x, y, '', [-16, -6, 32, 34]); }).join('');
     const spr = el('div', { class: 'tsprites' }); spr.innerHTML = html; stack.append(spr);
     for (const g of guests){ const node = spr.querySelector(`.walker[data-id="${g.id}"]`); if (!node) continue;
       const t = document.createElementNS('http://www.w3.org/2000/svg', 'text'); t.setAttribute('class', 'owner'); t.setAttribute('y', '12'); t.setAttribute('text-anchor', 'middle');
       t.textContent = g.owner || 'друг'; node.append(t); }
     const keys = Object.keys(TOWN_MAP.nodes), pos = (w, x, y) => { w.box.style.transform = `translate(${(x - 40).toFixed(1)}px,${(y - 64).toFixed(1)}px)`; };
-    const W = [...spr.querySelectorAll('.walker')].map(node => { const at = keys[(Math.random() * keys.length) | 0], [x, y] = TOWN_MAP.nodes[at];
-      const w = { node, box: node.ownerSVGElement, flip: node.querySelector('.flip'), dir: 1, at, to: null, x, y, wait: Math.random() * 2500, speed: 16 + Math.random() * 10 }; pos(w, x, y); return w; });
-    let last = performance.now();
+    const W = [...spr.querySelectorAll('.walker, .rwalk')].map(node => { const folk = node.classList.contains('rwalk') ? TOWN_EAST.WALK[+node.dataset.f] : null;
+      const at = folk ? folk.route[0] : keys[(Math.random() * keys.length) | 0], [x, y] = TOWN_MAP.nodes[at];
+      const w = { node, box: node.ownerSVGElement, flip: node.querySelector('.flip'), dir: 1, at, to: null, x, y, wait: Math.random() * 2500, speed: folk ? 11 + Math.random() * 6 : 16 + Math.random() * 10, folk, route: folk && folk.route, ri: 0, rd: 1 };
+      node._w = w; pos(w, x, y); return w; });
+    let last = performance.now(), talkT = 4000, sceneT = 45000 + Math.random() * 30000;
     if (W.length) Anim.add(t => { if (!spr.isConnected) return false; const dt = Math.min(100, t - last); last = t;
       if (!wrap.getClientRects().length) return;
+      // волна 2: горожане здороваются и болтают, раз в несколько минут — сценка там, куда смотрит игрок
+      if ((talkT -= dt) <= 0){ talkT = 7000 + Math.random() * 6000; this.townChatter(W, scroll, stack); }
+      if ((sceneT -= dt) <= 0) sceneT = this.townScene(null, wrap) ? 150000 + Math.random() * 90000 : 20000;
       for (const w of W){ if (w.node._busy) continue;
         if (w.wait > 0){ w.wait -= dt; continue; }
+        if (!w.to && w.route){ const R = w.route; if (R[0] === R[R.length - 1]) w.ri = (w.ri + 1) % (R.length - 1); else { if (w.ri + w.rd < 0 || w.ri + w.rd >= R.length) w.rd = -w.rd; w.ri += w.rd; } w.to = R[w.ri]; }
         if (!w.to){ const nb = TOWN_MAP.edges[w.at]; w.to = nb[(Math.random() * nb.length) | 0]; }
         const [tx, ty] = TOWN_MAP.nodes[w.to], dx = tx - w.x, dy = ty - w.y, d = Math.hypot(dx, dy), step = w.speed * dt / 1000;
         if (Math.abs(dx) > .5 && (dx < 0 ? -1 : 1) !== w.dir){ w.dir = dx < 0 ? -1 : 1; w.flip.setAttribute('transform', `scale(${w.dir} 1)`); } // только при развороте
@@ -850,6 +877,8 @@ const UI = {
     requestAnimationFrame(() => { const pos = this.townPos; if (pos){ scroll.scrollLeft = pos[0]; scroll.scrollTop = pos[1]; } else { scroll.scrollLeft = 360 - scroll.clientWidth / 2; scroll.scrollTop = 300 - scroll.clientHeight / 2; } });
     scroll.addEventListener('scroll', () => { this.townPos = [scroll.scrollLeft, scroll.scrollTop]; }, { passive: true });
     wrap.addEventListener('click', e => { if (moved){ moved = false; return; }
+      const rw = e.target.closest('.rwalk'); if (rw && rw._w){ const w = rw._w; w.wait = 2800; Sound.play('blip'); this.townBubble(stack, City.say({ b: w.folk.d }), [w.x, w.y - 34]); return; }
+      const sc = e.target.closest('.scene'); if (sc) return this.sceneTap(sc);
       const sp = e.target.closest('.sprite'); if (sp){ const cat = Cats.get(sp.dataset.id) || S.strays.list.find(c => c.id === sp.dataset.id); if (cat) this.petSprite(sp, cat); return; }
       const ob = e.target.closest('.tobj'); if (ob) return this.townPoke(ob);
       const b = e.target.closest('.bld'); if (b) this.openBuilding(b.dataset.b); });
@@ -867,7 +896,67 @@ const UI = {
     if (o === 'vane'){ Sound.play('whoosh'); this.toast('Флюгер закрутился. Ветер, кажется, дует отовсюду сразу.'); return done(1600); }
     if (o === 'boat'){ Sound.play('horn'); this.toast('Ту-ту! Лодка покачивается на волнах. Капитан Чайкин машет крылом.'); return done(1800); }
     if (o === 'lighthouse'){ Sound.play('chime'); this.toast('Маяк мигнул. Ночью он светит всем котам, которые возвращаются домой.'); return done(1600); }
+    // волна 2: новые районы
+    if (o === 'res'){ const R = RESIDENTS[+ob.dataset.r]; if (R){ Sound.play('blip'); this.townBubble(ob, City.say(R)); } return done(700); }
+    if (o === 'fairshop'){ Sound.play('chime'); done(600); return this.openFair(); }
+    if (o === 'carousel'){ Sound.play('chime'); this.toast(['Карусель закрутилась! Лошадки скачут, коты держатся за гривы.', 'Белкина: «Круг — за улыбку!» Улыбка принята.', 'Музыка играет, флажки трепещут. Голова кружится — значит, весело.'][(Math.random() * 3) | 0]); return done(600); }
+    if (o === 'tower'){ Sound.play('tick'); this.toast(TOWER.text); return done(600); }
+    if (o === 'stones'){ Sound.play('soft'); this.toast('Старые камни покрыты мхом. Если прислушаться, кажется, что они мурчат.'); return done(600); }
+    if (o === 'scope'){ Sound.play('blip'); this.toast(['В подзорную трубу виден весь Мурград: крыши, флюгеры и фонтан на площади.', 'Отсюда видно маяк и лодки. А ещё кота, который спит на крыше пекарни.'][(Math.random() * 2) | 0]); return done(600); }
+    if (o === 'pondfish'){ done(400); return this.openFishing('park'); }
+    if (o === 'capefish'){ done(400); return this.openFishing('cape'); }
+    if (o === 'laundry'){ Sound.play('whoosh'); this.toast('Бельё полощется на ветру. Тётушка Гусева пересчитывает носки — опять одного не хватает.'); return done(1200); }
+    if (o === 'vane2'){ Sound.play('whoosh'); this.toast('Флюгер повернулся. Изобретатель Бобров говорит, что он показывает на пирожки.'); return done(800); }
+    if (o === 'gull'){ Sound.play('whoosh'); this.toast(['Чайка возмущённо крикнула и отвернулась.', 'Чайка разглядывает твой бутерброд. Бутерброда нет — она не верит.'][(Math.random() * 2) | 0]); return done(700); }
+    if (o === 'boatrent'){ Sound.play('horn'); this.toast('Лодочный сарай. Лодки чистые, вёсла сухие — коты предпочитают смотреть на воду с берега.'); return done(600); }
     done(800); },
+  /** Атмосфера карты (волна 2). Тени облаков плывут и сдвигаются медленнее карты (параллакс), листья осенью, пыльца и лепестки весной и летом.
+      Частиц не больше 14 (в «Экономно» 6, при «уменьшить движение» — нет). Слой сверху карты, нажатия пропускает. */
+  townAir(wrap, scroll, rain){ const eco = document.body.classList.contains('eco'), still = DayClock.reduced(), m = new Date().getMonth();
+    const sky = el('div', { class: 'tsky' }), inner = el('div', { class: 'tsky-in' });
+    inner.innerHTML = [[60, 80, 1, 0], [520, 300, .8, -14], [980, 120, 1.2, -30], [1300, 520, .9, -44], [300, 640, .7, -58]].map(([x, y, k, d]) =>
+      `<svg class="cl" style="left:${x}px;top:${y}px;animation-delay:${d}s" width="${Math.round(220 * k)}" height="${Math.round(110 * k)}" viewBox="0 0 220 110" xmlns="http://www.w3.org/2000/svg"><g fill="#2B1F35"><ellipse cx="70" cy="62" rx="62" ry="34"/><ellipse cx="128" cy="48" rx="56" ry="38"/><ellipse cx="170" cy="70" rx="44" ry="26"/></g></svg>`).join('');
+    sky.append(inner); wrap.append(sky);
+    if (!still){ let q = 0; scroll.addEventListener('scroll', () => { if (q) return; q = requestAnimationFrame(() => { q = 0; inner.style.transform = `translate3d(${(-scroll.scrollLeft * .35).toFixed(0)}px,${(-scroll.scrollTop * .35).toFixed(0)}px,0)`; }); }, { passive: true }); }
+    const kind = Holiday.on() || m === 11 || m <= 1 ? '' : m >= 8 && m <= 10 ? 'leaf' : rain ? '' : 'pollen', n = still || !kind ? 0 : eco ? 6 : 14;
+    if (n){ const fall = el('div', { class: 'tfall ' + kind }); for (let i = 0; i < n; i++){ const p = el('i'); p.style.cssText = `left:${(i * 97 % 100).toFixed(0)}%;animation-delay:-${(i * 1.7 % 12).toFixed(1)}s;animation-duration:${(10 + i * 1.3 % 5).toFixed(1)}s`; p.className = 'p' + (i % 3); fall.append(p); } wrap.append(fall); } },
+  /** Облачко с фразой над жителем или котом на карте (текст — через textContent). */
+  townBubble(node, text, at = null, ms = 2600){ const stack = node.classList.contains('tstack') ? node : node.closest('.tstack'); if (!stack) return;
+    let x, y; if (at) [x, y] = at; else { const bb = node.getBBox ? node.getBBox() : null; if (!bb) return; x = bb.x + bb.width / 2; y = bb.y - 4; }
+    const old = [...stack.querySelectorAll('.tbub')]; old.forEach(b => { if (!at && b._at === node) b.remove(); }); if (old.length >= 3) old[0].remove(); // не больше трёх облачков
+    const b = el('div', { class: 'tbub', text }); b._at = at ? null : node; b.style.left = x.toFixed(0) + 'px'; b.style.top = y.toFixed(0) + 'px'; stack.append(b);
+    // облачко не выходит за край видимой части карты
+    const sc = stack.parentElement, half = b.offsetWidth / 2 + 6; if (sc && half > 6){ const lo = sc.scrollLeft + half, hi = sc.scrollLeft + sc.clientWidth - half; if (hi > lo) b.style.left = Math.min(hi, Math.max(lo, x)).toFixed(0) + 'px'; }
+    setTimeout(() => b.remove(), ms); return b; },
+  /** Горожане в поле зрения здороваются: двое рядом — короткий разговор, рядом кот — «кис-кис», иначе фраза своего района. */
+  townChatter(W, scroll, stack){ const L = scroll.scrollLeft, T = scroll.scrollTop, seen = w => w.x > L + 30 && w.x < L + scroll.clientWidth - 30 && w.y > T + 50 && w.y < T + scroll.clientHeight - 10;
+    const folk = W.filter(w => w.folk && seen(w) && w.wait <= 0); if (!folk.length) return null;
+    for (const a of folk) for (const b of W) if (b !== a && seen(b) && Math.hypot(a.x - b.x, a.y - b.y) < 70){
+      if (b.folk){ const [p, q] = CITY_TALK.chat[(Math.random() * CITY_TALK.chat.length) | 0]; a.wait = b.wait = 5600; this.townBubble(stack, p, [a.x, a.y - 34]); setTimeout(() => this.townBubble(stack, q, [b.x, b.y - 34]), 2000); return 'chat'; }
+      a.wait = 2800; this.townBubble(stack, CITY_TALK.cat[(Math.random() * CITY_TALK.cat.length) | 0], [a.x, a.y - 34]); return 'cat'; }
+    const a = folk[(Math.random() * folk.length) | 0]; a.wait = 2800; this.townBubble(stack, City.say({ b: a.folk.d }), [a.x, a.y - 34]); return 'hi'; },
+  /** Сценка (волна 2): появляется там, куда смотрит игрок, живёт 30 секунд. id — для тестов (без него выбирается видимая). */
+  townScene(id, wrap = document.querySelector('.townmap')){ const spr = wrap && wrap.querySelector('.tsprites'), scroll = wrap && wrap.querySelector('.tscroll'); if (!spr || spr.querySelector('.scene')) return null;
+    if (!id){ const L = scroll.scrollLeft, T = scroll.scrollTop, vis = Object.keys(TOWN_EAST.SCENES).filter(k => { const [x, y] = TOWN_EAST.SCENES[k].at;
+        return x > L + 50 && x < L + scroll.clientWidth - 50 && y > T + 70 && y < T + scroll.clientHeight - 20; }); if (!vis.length) return null; id = vis[(Math.random() * vis.length) | 0]; }
+    const S0 = TOWN_EAST.SCENES[id]; if (!S0) return null; const [x, y] = S0.at, tmp = document.createElement('div');
+    tmp.innerHTML = `<svg class="tspr scene" data-s="${id}" viewBox="-60 -64 120 84" width="120" height="84" xmlns="http://www.w3.org/2000/svg" style="transform:translate(${x - 60}px,${y - 64}px)">${TOWN_EAST.sceneArt(id)}` +
+      `<g class="scstar"><circle cx="44" cy="-52" r="8" fill="#F5C04A" stroke="${THEME.outline}" stroke-width="2"/><path d="M44 -57 l1.5 3.5 l3.5 .5 l-2.5 2.5 l.6 3.5 l-3.1 -1.7 l-3.1 1.7 l.6 -3.5 l-2.5 -2.5 l3.5 -.5 z" fill="#FFFFFF"/></g></svg>`;
+    const node = tmp.firstElementChild; spr.append(node); node._t = setTimeout(() => node.remove(), 30000); return node; },
+  /** Нажатие на сценку: маленькая награда (не больше 5 в сутки) или просто улыбка. */
+  sceneTap(node){ if (node._busy) return null; node._busy = true; clearTimeout(node._t); const S0 = TOWN_EAST.SCENES[node.dataset.s] || { text: '' }, r = City.sceneReward();
+    const tail = r.coins ? ` +${r.coins} ${r.coins === 1 ? 'монета' : 'монеты'}.` : r.treat ? ' Тебе досталось угощение!' : ' 😊';
+    Sound.play(r.smile ? 'soft' : 'coin'); this.toast(S0.text + tail); node.classList.add('bye'); setTimeout(() => node.remove(), 500); return r; },
+  /** Ярмарка: сменный товар на сегодня (угощение и два предмета декора со скидкой). Меняется раз в сутки. */
+  openFair(){ let sh; const box = el('div', { class: 'shop' });
+    const draw = () => { box.replaceChildren(); for (const it of City.fairStock()){ const name = it.kind === 'treat' ? ITEMS.treat.name : DECOR[it.id].name;
+        const art = el('div'); if (it.kind === 'decor') art.innerHTML = `<svg viewBox="-4 -20 68 72" xmlns="http://www.w3.org/2000/svg">${DECOR_ART[it.id].back}${DECOR_ART[it.id].front}</svg>`; else { art.textContent = ITEMS.treat.icon; art.style.cssText = 'font-size:44px;text-align:center'; }
+        box.append(el('div', { class: 'it' }, art, el('div', { class: 'nm', text: name }),
+          el('div', { class: 'd', text: it.kind === 'treat' ? ITEMS.treat.desc : `Обычная цена ${DECOR[it.id].price} — на ярмарке дешевле.` }),
+          el('button', { class: 'btn small' + (it.sold ? ' alt' : ''), text: it.sold ? 'Куплено сегодня' : `Купить · ${it.price}`, disabled: it.sold, onclick: () => { const r = City.buyFair(it.k);
+            if (r.error){ Sound.play('soft'); return this.toast(r.error); } Sound.play('coin'); this.toast(`Куплено: ${name}.${it.kind === 'decor' ? ' Лежит в кладовке.' : ''}`); draw(); } }))); } };
+    draw(); sh = this.sheet(el('div', { class: 'title', text: 'Ярмарка: сменный товар' }), el('div', { class: 'sub', text: 'Торговец Хомяков привозит новое каждый день. Каждую вещь можно купить один раз за день — без спешки, завтра будет другое.' }), box,
+      el('div', { class: 'row' }, el('button', { class: 'btn alt', text: 'Закрыть', onclick: () => sh.close() }))); return sh; },
   /** Казино «Мурлюкс»: колесо фортуны и котячий слот 3×3. Только игровые монеты. Шансы честно показаны. */
   casinoTab: 'wheel', wheelRot: 0,
   openCasino(){ const C = CONFIG.casino; let sh;
@@ -952,15 +1041,19 @@ const UI = {
   openFishing(place = 'port', catId){ const cat = catId && Cats.get(catId);
     if (!cat){ const list = Cats.list().filter(c => (c.home === 'house' || c.home === 'town') && Cats.isGrown(c));
       if (!list.length) return this.toast('Рыбачить можно взрослым котом.');
-      return this.pickCat('Кто пойдёт рыбачить?', list.sort((a, b) => Fishing.bonus(b).why.length - Fishing.bonus(a).why.length), id => this.openFishing(place, id)); }
+      return this.pickCat(place === 'cape' ? 'Кто пойдёт рыбачить к маяку?' : place === 'park' ? 'Кто пойдёт рыбачить на пруд?' : 'Кто пойдёт рыбачить?', list.sort((a, b) => Fishing.bonus(b).why.length - Fishing.bonus(a).why.length), id => this.openFishing(place, id)); }
     this.closeSheets(); let sh, st = null, hold = false, last = 0, timer = 0, alive = true; const B = Fishing.bonus(cat);
     const pond = place === 'park', scene = el('div', { class: 'fishscene' + (pond ? ' pond' : '') }), art = this.catArt(cat), msg = el('div', { class: 'fishmsg', text: '' });
     scene.innerHTML = `<svg viewBox="0 0 360 200" preserveAspectRatio="xMidYMid slice"><rect width="360" height="200" fill="${pond ? '#BFE3A8' : '#CFE7F5'}"/>` +
-      (pond ? `<ellipse cx="200" cy="150" rx="190" ry="70" fill="#8FC9E8" stroke="#2B1F35" stroke-width="4"/><path d="M40 120 q10 -30 20 0 M320 110 q8 -26 16 0" stroke="#5E9A45" stroke-width="5" fill="none" stroke-linecap="round"/>`
+      (pond ? `<ellipse cx="200" cy="150" rx="190" ry="70" fill="#8FC9E8" stroke="#2B1F35" stroke-width="4"/><path d="M40 120 q10 -30 20 0 M320 110 q8 -26 16 0" stroke="#5E9A45" stroke-width="5" fill="none" stroke-linecap="round"/>` +
+          // волна 2: кувшинки на пруду
+          `<g stroke="#2B1F35" stroke-width="2.5"><path d="M300 168 a12 7 0 1 1 1 -1 l-11 -2 z" fill="#5DAE74"/><path d="M70 172 a10 6 0 1 1 1 -1 l-9 -2 z" fill="#5DAE74"/></g><circle cx="304" cy="163" r="4" fill="#F2A3B5" stroke="#2B1F35" stroke-width="2"/>`
+        : place === 'cape' ? `<rect y="110" width="360" height="90" fill="#7DB9E0"/><path d="M300 110 V40 l6 -12 h12 l6 12 V110 z" fill="#FFFFFF" stroke="#2B1F35" stroke-width="4"/><path d="M300 66 H324 M300 90 H324" stroke="#E86A86" stroke-width="9"/><rect x="304" y="18" width="16" height="12" fill="#F5C04A" stroke="#2B1F35" stroke-width="3"/>` +
+          `<rect x="0" y="96" width="170" height="16" fill="#B07A48" stroke="#2B1F35" stroke-width="4"/><path d="M20 112 V176 M80 112 V176 M140 112 V176" stroke="#7A5232" stroke-width="8"/>`
         : `<rect y="110" width="360" height="90" fill="#8FC9E8"/><rect x="0" y="96" width="150" height="16" fill="#C98F5A" stroke="#2B1F35" stroke-width="4"/><path d="M20 112 V170 M70 112 V170 M120 112 V170" stroke="#8C5E3A" stroke-width="8"/>`) +
       `<path class="wave" d="M160 140 q15 -8 30 0 t30 0 t30 0 t30 0" fill="none" stroke="#fff" stroke-width="3" opacity=".7"/><path d="M118 70 Q220 10 262 128" fill="none" stroke="#2B1F35" stroke-width="2"/><path d="M118 70 L60 104" stroke="#8C5E3A" stroke-width="5" stroke-linecap="round"/>` +
       `<g class="bob"><circle cx="262" cy="132" r="7" fill="#E86A86" stroke="#2B1F35" stroke-width="3"/><path d="M255 132 h14" stroke="#fff" stroke-width="3"/></g></svg>`;
-    art.classList.add('fishcat'); scene.append(art, msg);
+    art.classList.add('fishcat'); scene.append(art, msg); const spotHint = (FISH_SPOTS[place] || {}).hint || '';
     const bar = el('div', { class: 'fishbar hidden' }), zone = el('div', { class: 'fzone' }), fishI = el('div', { class: 'ficon', text: '🐟' }), meter = el('div', { class: 'fmeter' }, el('i'));
     bar.append(el('div', { class: 'ftrack' }, zone, fishI), meter);
     const res = el('div', { class: 'casres' }), bag = el('div', { class: 'muted', style: 'text-align:center' });
@@ -968,7 +1061,7 @@ const UI = {
     const btn = el('button', { class: 'btn', text: 'Закинуть удочку', onclick: () => cast() });
     const cast = () => { res.replaceChildren(); btn.disabled = true; msg.textContent = 'Ждём поклёвку…'; scene.classList.add('waiting'); Sound.play('whoosh');
       clearTimeout(timer); timer = setTimeout(bite, Fishing.biteDelay(Math.random, cat) * 1000); };
-    const bite = () => { if (!alive) return; const id = Fishing.pick(Math.random, B.leg); st = Fishing.start(id, cat); scene.classList.remove('waiting'); scene.classList.add('biting');
+    const bite = () => { if (!alive) return; const id = Fishing.pick(Math.random, B.leg, place); st = Fishing.start(id, cat); scene.classList.remove('waiting'); scene.classList.add('biting');
       msg.textContent = 'Клюёт! Держи палец на шкале, чтобы зона кота была на рыбе.'; Sound.play('pop'); bar.classList.remove('hidden'); last = performance.now();
       Anim.add(t => { if (!alive || !st) return false; const dt = (t - last) / 1000; last = t; const r = Fishing.step(st, dt, hold);
         zone.style.height = (st.zh * 100) + '%'; zone.style.bottom = (st.z * 100) + '%'; fishI.style.bottom = `calc(${st.f * 100}% - 14px)`; zone.classList.toggle('on', st.in);
@@ -985,8 +1078,8 @@ const UI = {
     bar.addEventListener('pointerdown', down); scene.addEventListener('pointerdown', down); addEventListener('pointerup', up); addEventListener('pointercancel', up);
     const key = e => { if (e.code === 'Space'){ if (e.type === 'keydown') down(e); else up(); } }; addEventListener('keydown', key); addEventListener('keyup', key);
     updBag();
-    sh = this.sheet(el('div', { class: 'title', text: pond ? 'Рыбалка у пруда' : 'Рыбалка на причале' }),
-      el('div', { class: 'sub', text: `${cat.name} с удочкой. ${B.why.length ? 'Помогает: ' + B.why.join(', ') + '.' : 'Особых рыбацких талантов нет — но терпения хоть отбавляй.'}` }),
+    sh = this.sheet(el('div', { class: 'title', text: pond ? 'Рыбалка у пруда' : place === 'cape' ? 'Рыбалка у маяка' : 'Рыбалка на причале' }),
+      el('div', { class: 'sub', text: `${cat.name} с удочкой. ${B.why.length ? 'Помогает: ' + B.why.join(', ') + '.' : 'Особых рыбацких талантов нет — но терпения хоть отбавляй.'}${spotHint ? ' ' + spotHint : ''}` }),
       scene, bar, el('div', { class: 'row' }, btn), res, bag,
       el('details', { class: 'odds' }, el('summary', { text: 'Как ловить и кто клюёт' }),
         el('div', { text: 'После поклёвки нажми и держи — зона кота поднимается, отпусти — опускается. Держи рыбу в зоне, пока не заполнится шкала улова.' }),

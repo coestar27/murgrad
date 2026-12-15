@@ -109,4 +109,30 @@ const Town = {
     if (Places.free() < 1) return { error:'Дома нет свободного спального места. Купи лежанку или открой новую комнату.' };
     Town.collect(); cat.home = 'house'; cat.job = null; cat.room = Places.pickRoom(); Save.schedule(); return { ok:true }; },
 };
-
+/* ---- Волна 2: жизнь новых районов ----
+   S.city (необязательное поле, без миграции): { d — номер реальных суток, fair — купленные сегодня места ярмарки, n — награды за сценки сегодня }.
+   Товар ярмарки и лимит сценок меняются по реальному времени (как все таймеры экономики), игровые сутки их не трогают. */
+const City = {
+  today(now = Date.now()){ return Math.floor(now / 864e5); },
+  st(now = Date.now()){ const d = this.today(now); if (!isObj(S.city) || S.city.d !== d) S.city = { d, fair: [], n: 0 }; return S.city; },
+  /** Товар ярмарки на сегодня: угощение и два предмета декора (не праздничных, не дороже decorMax) со скидкой. Одинаков весь день. */
+  fairStock(now = Date.now()){ const F = BALANCE.spend.fair, R = mulberry32((this.today(now) * 7919) >>> 0), st = this.st(now);
+    const pool = Object.keys(DECOR).filter(id => !DECOR[id].ny && DECOR[id].price > 0 && DECOR[id].price <= F.decorMax), out = [{ k: 0, kind: 'treat', price: F.treat }];
+    for (let k = 1; out.length < 3 && pool.length; k++){ const id = pool.splice((R() * pool.length) | 0, 1)[0]; out.push({ k, kind: 'decor', id, price: Math.max(1, Math.round(DECOR[id].price * (1 - F.discount))) }); }
+    return out.map(x => ({ ...x, sold: st.fair.includes(x.k) })); },
+  buyFair(k, now = Date.now()){ const it = this.fairStock(now).find(x => x.k === k); if (!it) return { error:'Такого товара нет.' };
+    if (it.sold) return { error:'Сегодня это уже купили. Завтра привезут новое!' };
+    if (it.kind === 'decor' && (S.decor.owned[it.id] || 0) >= CONFIG.room.maxEach) return { error:'Хватит и этих!' };
+    if (S.coins < it.price) return { error:`Нужно ${it.price} монет.` };
+    Economy.addCoins(-it.price); if (it.kind === 'treat') Items.add('treat', 1); else S.decor.owned[it.id] = (S.decor.owned[it.id] || 0) + 1;
+    this.st(now).fair.push(k); Save.schedule(); return { ok: true, it }; },
+  /** Награда за сценку: 1–3 монеты (иногда угощение), не больше perDay раз в сутки. Потом — просто улыбка. */
+  sceneReward(rng = Math.random, now = Date.now()){ const L = BALANCE.income.life, st = this.st(now);
+    if (st.n >= L.perDay) return { smile: true };
+    st.n++; Save.schedule();
+    if (rng() < L.treatChance){ Items.add('treat', 1); return { treat: 1 }; }
+    const c = L.coins[0] + Math.floor(rng() * (L.coins[1] - L.coins[0] + 1)); Economy.addCoins(c); return { coins: c }; },
+  /** Жители района (для облачков и сценок). */
+  residents(d){ return RESIDENTS.filter(r => r.b === d); },
+  say(r, R = Math.random){ const list = R() < .5 ? CITY_TALK.hi : (CITY_TALK[r.b] || CITY_TALK.hi); return list[(R() * list.length) | 0]; },
+};

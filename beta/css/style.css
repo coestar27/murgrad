@@ -261,12 +261,23 @@ input.name{font:inherit;font-size:18px;border:3px solid var(--outline);border-ra
 /* Город слоями (производительность): основа (.tbase) — неподвижная, рисуется один раз и браузером кэшируется как отдельный слой;
    живой слой (.tlive) — лодки, дым, блики, кроны; свет фазы (.tlight) — свой слой на каждую фазу, при смене фазы меняется
    только его opacity (без перерисовки города); верх (.ttop) — коты и «!». Основа от фазы не зависит. */
-.townmap .tstack{position:relative;width:720px;height:780px}
-.townmap .tstack>svg{position:absolute;left:0;top:0}
+.townmap .tstack{position:relative;width:1440px;height:780px}
+.townmap .tstack>svg,.townmap .tsheet>svg{position:absolute;left:0;top:0}
+/* волна 2: карта ×2 из листов. Лист вне экрана не рисуется (visibility) и не анимируется */
+.townmap .tsheet{position:absolute;overflow:hidden;contain:layout paint}
+.townmap .tsheet.off{visibility:hidden}
+.townmap .tsheet.off *{animation-play-state:paused !important}
+/* виньетка — один слой поверх окна карты (без шва между листами), сила — по фазе суток */
+.townmap .tvig{position:absolute;left:0;right:0;bottom:0;top:var(--tnav-h,38px);pointer-events:none;background:radial-gradient(ellipse 75% 70% at 50% 50%,transparent 55%,rgba(43,31,53,.42));opacity:0;transition:opacity var(--fade,25s) ease-in-out}
+.townmap[data-time=morning] .tvig{opacity:.12}.townmap[data-time=sunset] .tvig{opacity:.3}.townmap[data-time=night] .tvig{opacity:.75}
+.townmap .tnav{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:6px 8px;background:var(--card);border-bottom:3px solid var(--outline);height:38px;box-sizing:border-box;align-items:center}
+.townmap .tnav::-webkit-scrollbar{display:none}
+.townmap .tnav .chip{flex:none;font-weight:800;font-size:12.5px;cursor:pointer;color:var(--ink,#2B1F35)}
+.townmap .tnav .chip:active{transform:translateY(1px)}
 .townmap .tbase,.townmap .tlive,.townmap .ttop{will-change:transform}
 .townmap .tlive,.townmap .ttop,.townmap .tlight{pointer-events:none}
 .townmap .tlive .tobj,.townmap .ttop .locked,.townmap .tsprites .sprite{pointer-events:visiblePainted}
-.townmap .tsprites{position:absolute;left:0;top:0;width:720px;height:780px;pointer-events:none}
+.townmap .tsprites{position:absolute;left:0;top:0;width:1440px;height:780px;pointer-events:none}
 .townmap .tspr{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
 .townmap .tspr.walk{will-change:transform}
 .townmap .tlight{will-change:opacity;transition:opacity var(--fade,25s) ease-in-out}
@@ -512,3 +523,86 @@ body.eco .sprite .pose,body.eco .room .dk.toy{animation:none}
 /* волна 1: фон комнаты — свой слой, который не перерисовывается, когда двигаются коты */
 .room svg.rmbg{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;will-change:transform}
 .room svg.rmfg{position:relative}
+/* ===== Волна 2: новые районы — ветер, вода, ярмарка, маяк. Только transform и opacity. ===== */
+.townmap .flag{animation:flagw 2.6s ease-in-out infinite}
+@keyframes flagw{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(8deg)}}
+.townmap .balloon{animation:balloon 4s ease-in-out infinite}
+@keyframes balloon{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(5deg)}}
+.townmap .horse{animation:horse 1.8s ease-in-out infinite}
+@keyframes horse{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+.townmap .graze{animation:graze 5s ease-in-out infinite}
+@keyframes graze{0%,70%,100%{transform:translateY(0)}80%{transform:translateY(2px)}}
+.townmap .duck{animation:duck 22s ease-in-out infinite}
+.townmap .duck.d2{animation-duration:17s}
+@keyframes duck{0%{transform:translateX(-40px) scaleX(1)}48%{transform:translateX(40px) scaleX(1)}50%{transform:translateX(40px) scaleX(-1)}98%{transform:translateX(-40px) scaleX(-1)}100%{transform:translateX(-40px) scaleX(1)}}
+.townmap .ripple{animation:ripple 3.9s ease-out infinite;opacity:0}
+@keyframes ripple{0%{transform:scale(.3);opacity:.8}100%{transform:scale(1.7);opacity:0}}
+.townmap .cloth{animation:cloth 2.4s ease-in-out infinite}
+@keyframes cloth{0%,100%{transform:skewX(-7deg)}50%{transform:skewX(9deg)}}
+.townmap .vane2{transform-box:view-box;animation:vane2 11s ease-in-out infinite}
+@keyframes vane2{0%,100%{transform:scaleX(1)}30%{transform:scaleX(.25)}50%{transform:scaleX(-1)}80%{transform:scaleX(.25)}}
+.townmap .fly{animation:fly 18s linear infinite;opacity:0}
+@keyframes fly{0%{transform:translate(-70px,12px);opacity:0}10%{opacity:1}50%{transform:translate(40px,-14px)}90%{opacity:1}100%{transform:translate(150px,6px);opacity:0}}
+.townmap .gull.look{animation:look 7s steps(1) infinite}
+@keyframes look{0%,60%{transform:scaleX(1)}61%,100%{transform:scaleX(-1)}}
+.townmap .beam2{animation:beam2 8s linear infinite}
+@keyframes beam2{0%{transform:scaleX(1)}50%{transform:scaleX(-1)}100%{transform:scaleX(1)}}
+.townmap .carousel.go,.townmap .tower.go,.townmap .stones.go,.townmap .scope.go,.townmap .fairshop.go,.townmap .boatrent.go,.townmap .capefish.go,.townmap .pondfish.go{animation:xshake .6s ease-in-out}
+.townmap .res.go,.townmap .gull.go{animation:bang .35s ease-in-out 2 alternate}
+.townmap .res{transform-box:fill-box;transform-origin:50% 100%}
+@media (prefers-reduced-motion:reduce){ .townmap .flag,.townmap .balloon,.townmap .horse,.townmap .graze,.townmap .duck,.townmap .ripple,.townmap .cloth,.townmap .vane2,.townmap .fly,.townmap .gull.look,.townmap .beam2{animation:none} }
+body.eco .townmap .balloon,body.eco .townmap .graze,body.eco .townmap .ripple,body.eco .townmap .cloth,body.eco .townmap .fly,body.eco .townmap .gull.look,body.eco .townmap .flag:nth-child(2n){animation:none}
+/* облачко с фразой жителя на карте */
+.townmap .tbub{position:absolute;transform:translate(-50%,-100%);background:#FFFFFF;border:2.5px solid var(--outline);border-radius:12px;padding:3px 9px;font:800 12px Nunito,system-ui,sans-serif;color:#2B1F35;white-space:nowrap;pointer-events:none;z-index:3;animation:tbub .25s ease-out}
+.townmap .tbub::after{content:'';position:absolute;left:50%;bottom:-7px;width:10px;height:10px;background:#fff;border-right:2.5px solid var(--outline);border-bottom:2.5px solid var(--outline);transform:translateX(-50%) rotate(45deg)}
+@keyframes tbub{from{opacity:0;transform:translate(-50%,-80%)}to{opacity:1;transform:translate(-50%,-100%)}}
+@media (prefers-reduced-motion:reduce){ .townmap .tbub{animation:none} }
+/* волна 2: тени облаков (параллакс) и листопад/пыльца — только transform и opacity */
+.townmap .tsky{position:absolute;left:0;right:0;bottom:0;top:var(--tnav-h,38px);overflow:hidden;pointer-events:none;opacity:.07;transition:opacity 1.5s}
+.townmap[data-time=night] .tsky{opacity:0}.townmap[data-time=sunset] .tsky,.townmap[data-time=morning] .tsky{opacity:.05}
+.townmap .tsky-in{position:absolute;left:0;top:0;width:1600px;height:900px;will-change:transform}
+.townmap .tsky .cl{position:absolute;animation:cloud 70s linear infinite}
+@keyframes cloud{from{transform:translateX(-160px)}to{transform:translateX(260px)}}
+.townmap .tfall{position:absolute;left:0;right:0;bottom:0;top:var(--tnav-h,38px);overflow:hidden;pointer-events:none}
+.townmap .tfall i{position:absolute;top:-14px;width:9px;height:6px;border-radius:9px 1px;background:#E88A3C;border:1.5px solid rgba(43,31,53,.55);animation:leaf 12s linear infinite;opacity:0}
+.townmap .tfall i.p1{background:#E2453C;width:8px}.townmap .tfall i.p2{background:#F5C04A;width:7px;height:5px}
+@keyframes leaf{0%{transform:translate(0,0) rotate(0);opacity:0}8%{opacity:.95}25%{transform:translate(24px,90px) rotate(120deg)}50%{transform:translate(-8px,190px) rotate(230deg)}75%{transform:translate(30px,290px) rotate(320deg)}92%{opacity:.9}100%{transform:translate(6px,390px) rotate(420deg);opacity:0}}
+.townmap .tfall.pollen i{width:5px;height:5px;border-radius:50%;border:0;background:#FFF6C8;animation-name:pollen}
+.townmap .tfall.pollen i.p1{background:#F7C6D2;width:6px;height:4px;border-radius:6px 1px}.townmap .tfall.pollen i.p2{background:#FFFFFF}
+@keyframes pollen{0%{transform:translate(0,40px);opacity:0}15%{opacity:.9}50%{transform:translate(60px,150px)}85%{opacity:.8}100%{transform:translate(120px,250px);opacity:0}}
+.townmap[data-time=night] .tfall{opacity:.45}
+@media (prefers-reduced-motion:reduce){ .townmap .tsky .cl,.townmap .tfall i{animation:none} .townmap .tfall{display:none} }
+body.eco .townmap .tsky .cl{animation:none}
+/* волна 2: сценки на карте — только transform и opacity */
+.townmap .scene{cursor:pointer;transition:opacity .45s}.townmap .scene.bye{opacity:0}
+.townmap .scene .scstar{transform-box:fill-box;transform-origin:50% 50%;animation:scstar 1.4s ease-in-out infinite}
+@keyframes scstar{0%,100%{transform:scale(1);opacity:.85}50%{transform:scale(1.2);opacity:1}}
+.townmap .sc-hop{animation:schop 3.2s ease-in-out infinite}
+@keyframes schop{0%,100%{transform:translate(0,0)}20%{transform:translate(8px,-7px)}40%{transform:translate(16px,0)}60%{transform:translate(8px,-5px)}80%{transform:translate(2px,0)}}
+.townmap .sc-chase{animation:scchase 3.2s ease-in-out infinite}
+@keyframes scchase{0%,100%{transform:translateX(-6px)}45%{transform:translateX(14px)}}
+.townmap .sc-roll{transform-box:fill-box;transform-origin:50% 50%;animation:scroll2 2.1s linear infinite}
+@keyframes scroll2{0%{transform:translateX(0) rotate(0);opacity:0}10%{opacity:1}85%{opacity:1}100%{transform:translateX(54px) rotate(360deg);opacity:0}}
+.townmap .sc-sail{animation:scsail 7s ease-in-out infinite alternate}
+@keyframes scsail{from{transform:translate(-34px,0) rotate(-3deg)}to{transform:translate(34px,-4px) rotate(3deg)}}
+.townmap .sc-rise{animation:scrise 4s ease-in-out infinite}
+@keyframes scrise{0%{transform:translate(0,6px);opacity:1}80%{opacity:1}100%{transform:translate(18px,-34px);opacity:0}}
+.townmap .sc-fly2{animation:scfly 4.5s ease-in-out infinite}
+@keyframes scfly{0%{transform:translate(-40px,10px)}50%{transform:translate(0,-6px)}100%{transform:translate(40px,8px)}}
+.townmap .sc-kite{transform-box:fill-box;transform-origin:50% 100%;animation:sckite 2.6s ease-in-out infinite}
+@keyframes sckite{0%,100%{transform:rotate(-10deg)}50%{transform:rotate(12deg) translateY(-3px)}}
+@media (prefers-reduced-motion:reduce){ .townmap .scene *{animation:none !important} }
+/* горожане и сценки отвечают на нажатие (сам слой спрайтов касания пропускает) */
+.townmap .tsprites .rwalk,.townmap .tsprites .scene g{pointer-events:visiblePainted}
+.townmap .tsprites .scene{cursor:pointer}
+/* гирлянда флажков качается целиком (дешевле, чем каждый флажок) */
+.townmap .bunt{animation:bunt 4.6s ease-in-out infinite}
+@keyframes bunt{0%,100%{transform:skewX(-2deg)}50%{transform:skewX(2.5deg) translateY(1px)}}
+@media (prefers-reduced-motion:reduce){ .townmap .bunt{animation:none} }
+body.eco .townmap .bunt{animation:none}
+
+/* полировка города: брызги о скалы и отражения — статичные (анимация роняла FPS у маяка до 12) */
+.townmap .splash{opacity:.75}
+
+@media (prefers-reduced-motion:reduce){ .townmap .splash,.townmap .refl{animation:none} }
+body.eco .townmap .splash,body.eco .townmap .refl{animation:none}
