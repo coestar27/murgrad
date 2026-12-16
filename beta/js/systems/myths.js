@@ -49,6 +49,25 @@ const MYTHS = {
     ability:'Зимой с ним в доме уютнее: в праздничный сезон +5% монет за заказы. Ступает тихо, как снег, и умеет накрыть свечу пушистым сугробом.',
     desc:'Белоснежный, в инее, с ледяными кисточками на ушах; вокруг него всегда кружит лёгкая метель.',
     story:'Каждую зиму над Мурградом проходит первая метель. Старики говорят, это Снежный Вихрь ищет дом, где под ёлкой не забывают о подарках. В этот раз он постучал в твою дверь.' },
+  /* Этап 3 (ночь 16.12): три мифических кота волны 3. Не за уровень: how — откуда приходит (длинно), short — коротко. Способности мягкие. */
+  aurora: { name:'Северное Сияние', level:0, how:'финал истории «Тайна старого Мурграда»', short:'финал истории', look:{ color:'silver', fur:'long', ears:'pointy', eyes:'green', tail:'long', pattern:'solid' }, seed:53507, char:'dreamer',
+    coat:{ base:[168, 40, 62], shade:[262, 40, 44], light:[150, 70, 84] }, grants:['see'], sound:'moon', trip:{ card:.2 },
+    ability:'Освещает дорогу: в экспедициях открытки находятся чаще. Видит потайные ходы.', desc:'Шерсть переливается зелёными и сиреневыми лентами, как небо над северным морем.',
+    story:'Когда ключ повернулся в замке старой башни, над Мурградом вспыхнуло северное сияние. По его лентам, как по лестнице, спустился кот — хранитель тайны города.' },
+  storm: { name:'Грозовой Дух', level:0, how:'находка в горах: собери грозовые искры в горных экспедициях', short:'горные экспедиции', look:{ color:'silver', fur:'short', ears:'tufted', eyes:'amber', tail:'long', pattern:'solid' }, seed:54008, char:'proud',
+    coat:{ base:[226, 18, 46], shade:[236, 22, 30], light:[210, 40, 72] }, grants:['jump2', 'meow'], sound:'star', trip:{ loot:.15, loc:'mountains' },
+    ability:'Не боится гроз: в горных экспедициях команда приносит больше находок. Прыгает с облака на облако.', desc:'Грозово-серый, с искрами в шерсти; когда он мурчит, вдали тихо ворчит гром.',
+    story:'Пять грозовых искр сложились в одну — и над горами сверкнула добрая молния. Из облака вышел Грозовой Дух: он давно искал команду, которая не боится гроз.' },
+  forest: { name:'Хранитель Леса', level:0, how:'10 побед на выставках', short:'10 побед на выставках', look:{ color:'cinnamon', fur:'long', ears:'tufted', eyes:'green', tail:'long', pattern:'solid' }, seed:54509, char:'calm',
+    coat:{ base:[96, 30, 46], shade:[110, 34, 32], light:[70, 48, 66] }, grants:['search', 'sneak'], sound:'sakura', trip:{ loot:.15, loc:'forest' },
+    ability:'Лес слушается его: в лесных экспедициях больше находок. Ступает тихо, находит тайные тропки.', desc:'Мох вместо меха, веточки-рожки и листья на хвосте. Пахнет дождём и грибами.',
+    story:'Слава о твоих котах дошла до самого Шепчущего леса. На десятую победу из-за деревьев вышел Хранитель Леса — посмотреть, кто тут такие красивые. И остался.' },
+  /* Этап 6 (ночь 16.12): последний мифический кот — за 50-й уровень династии. Способность мягкая: сад растёт чуть быстрее. */
+  clock: { name:'Часовщик', level:50, look:{ color:'chocolate', fur:'short', ears:'pointy', eyes:'amber', tail:'long', pattern:'solid' }, seed:55010, char:'proud',
+    coat:{ base:[34, 46, 46], shade:[26, 44, 32], light:[42, 70, 70] }, grants:['see', 'search'], sound:'star', garden:.1,
+    ability:'Знает, как устроено время: в саду всё растёт на 10% быстрее. Видит потайные ходы и находит потерянные вещи.',
+    desc:'Шоколадно-латунный, с циферблатом за спиной и шестерёнками в шерсти; когда он мурчит, слышно тихое «тик-так».',
+    story:'Когда династия дошла до пятидесятого колена, часы на ратуше остановились ровно на минуту. А потом из-за циферблата вышел Часовщик — посмотреть, кто так бережно хранит время Мурграда.' },
 };
 const MYTH_IDS = Object.keys(MYTHS);
 /** Мифические коты за уровни династии (Снежный Вихрь приходит иначе — за подарки под ёлкой). */
@@ -56,6 +75,7 @@ const DYN_MYTH_IDS = MYTH_IDS.filter(id => MYTHS[id].level > 0);
 /** Откуда приходит мифический кот — одной строкой для подписи («уровень 5» / «зимой, 5 подарков под ёлкой»). */
 function mythWhen(id, long){ const M = MYTHS[id]; if (!M) return '';
   if (M.level > 0) return long ? `награда за уровень династии ${M.level}` : `уровень ${M.level}`;
+  if (M.how) return long ? M.how : M.short; // этап 3: сюжет, горы, выставки
   return long ? `зимний гость: ${M.gifts} подарков под ёлкой за праздничный сезон` : `зимой, ${M.gifts} подарков под ёлкой`; }
 
 /* Дополнение 2 (Б4): «Путеводитель по Мурграду». Все тексты — здесь; новое здание или механика = новая строка в таблице.
@@ -128,7 +148,8 @@ const GUIDE_IDS = [...Object.keys(GUIDE_BUILDINGS).map(b => 'b:' + b), ...Object
 /* Доработка: «величие» мифических котов — богаче легендарных: двойное размытое свечение, медленно вращающиеся лучи,
    орбита из искр, поднимающиеся частицы и мерцающие звёзды спереди. Цвета — свои у каждого кота (MYTH_GLOW). */
 const MYTH_GLOW = { star:['#B39BFF', '#3B5BD6', '#FFE08A'], moon:['#FFFFFF', '#8FD3FF', '#D8F8FF'], phoenix:['#FFD36B', '#F0643B', '#FFB347'],
-  sea:['#C8F7FF', '#2FA3C9', '#EFFFFF'], sakura:['#FFE8F0', '#F28FB0', '#FFFFFF'], snow:['#F4FBFF', '#7FB8E6', '#FFFFFF'] };
+  sea:['#C8F7FF', '#2FA3C9', '#EFFFFF'], sakura:['#FFE8F0', '#F28FB0', '#FFFFFF'], snow:['#F4FBFF', '#7FB8E6', '#FFFFFF'],
+  aurora:['#C9FFE8', '#6B4BC4', '#B8FFD9'], storm:['#E8F0FF', '#4A5A8A', '#FFE27A'], forest:['#E8F7C8', '#4F8A3A', '#FFF3B0'], clock:['#FFF3D0', '#B07A2A', '#FFE08A'] };
 function mythGrand(id, part, H){ const G = MYTH_GLOW[id]; if (!G) return ''; const { star4, P } = H, f = v => (+v).toFixed(1), R = mulberry32((MYTHS[id].seed * 7) >>> 0), o = [];
   // сияние без SVG-фильтров: мягкий спад задаёт сам радиальный градиент (много ступеней прозрачности — как размытие, но дёшево)
   if (part === 'back'){ o.push(`<defs><radialGradient id="${P}mr" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="${G[0]}" stop-opacity=".78"/><stop offset=".3" stop-color="${G[0]}" stop-opacity=".6"/>` +
@@ -206,6 +227,37 @@ function mythLayer(id, part, H, ex, ey){ const M = MYTHS[id]; if (!M) return '';
     if (part === 'body') for (let i = 0; i < 6; i++) o.push(fl(70 + (i % 3) * 30 + R() * 8, 132 + ((i / 3) | 0) * 28 + R() * 8, .9, i % 2 ? '#FFFFFF' : '#F7B6C8'));
     if (part === 'head') o.push(fl(74, 66, .7, '#FFFFFF'), fl(126, 70, .6, '#F7B6C8'));
     if (part === 'front') o.push(fl(70, 52, 1.5, '#F7B6C8'), fl(84, 44, 1.1, '#FFFFFF'), `<path d="M60 60 Q66 50 76 52" fill="none" stroke="#7FCB8F" stroke-width="3" stroke-linecap="round"/>`);
+  }
+  if (id === 'aurora'){ // этап 3: ленты сияния за спиной, переливы на шерсти, звезда-корона
+    if (part === 'back') o.push(...[['#7FF5C0', 0], ['#B48CFF', 16], ['#6FE0FF', 32]].map(([c, d], k) => `<path d="M${10 + d} ${150 - d} C40 ${60 - d} 80 ${120 - d} 104 ${40 - d / 2} S170 ${70 - d} ${190 - d / 2} ${20 + d}" fill="none" stroke="${c}" stroke-width="${12 - k * 2}" stroke-linecap="round" opacity="${.5 - k * .08}"/>`),
+      ...Array.from({ length: 9 }, (_, k) => { const a = k * .7 + R() * .3, r = 82 + R() * 16, y = 100 + Math.sin(a) * r * .9; return y > 168 ? '' : tw(k, star4(100 + Math.cos(a) * r, y, 2.4 + R() * 3, '#FFFFFF', 1, '#6B4BC4')); }));
+    if (part === 'body' || part === 'head'){ const hd = part === 'head', y0 = hd ? 58 : 132; o.push(`<path d="M64 ${y0} Q84 ${y0 - 10} 100 ${y0} T136 ${y0}" fill="none" stroke="#7FF5C0" stroke-width="${hd ? 3 : 4}" stroke-linecap="round" opacity=".75"/><path d="M68 ${y0 + 12} Q86 ${y0 + 4} 100 ${y0 + 12} T132 ${y0 + 12}" fill="none" stroke="#C9A8FF" stroke-width="${hd ? 2.4 : 3.4}" stroke-linecap="round" opacity=".7"/>`); }
+    if (part === 'front') o.push(tw(1, star4(100, 36, 9, '#C9FFE8', 2, O)), tw(3, star4(80, 44, 4, '#FFFFFF', 1.2)), tw(5, star4(120, 44, 4, '#FFFFFF', 1.2)));
+  }
+  if (id === 'storm'){ // этап 3: облачко и добрые молнии
+    if (part === 'back') o.push(`<path d="M40 70 q-18 0 -18 -16 q0 -16 18 -16 q4 -18 26 -16 q12 -14 30 -4 q20 -6 26 12 q18 2 16 20 q-2 14 -18 14 Z" ${st('#C9D3E8', 3)}/><path d="M44 52 q8 -10 22 -8" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7"/>`,
+      ...[[160, 60], [30, 120], [170, 130]].map(([x, y], k) => tw(k, `<path d="M${x} ${y} l-8 14 h7 l-5 14 l14 -18 h-7 l5 -10 z" ${st('#FFE27A', 2.2)}/>`)));
+    if (part === 'body') o.push(`<path d="M76 136 l6 8 -5 2 7 10 M120 132 l-5 9 5 1 -6 10" fill="none" stroke="#FFE27A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>`);
+    if (part === 'head') o.push(`<path d="M96 60 l-4 8 h6 l-4 8" fill="none" stroke="#FFE27A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`);
+    if (part === 'front') o.push(...[0, 1, 2, 3, 4].map(k => tw(k, `<circle cx="${f(56 + R() * 88)}" cy="${f(70 + R() * 90)}" r="${f(1.4 + R() * 1.4)}" fill="#FFF3B0"/>`)));
+  }
+  if (id === 'clock'){ // этап 6: циферблат за спиной, шестерёнки, карманные часы
+    const gear = (x, y, r, c, n = 8) => `<g transform="translate(${f(x)} ${f(y)})"><path d="${Array.from({ length: n }, (_, k) => { const a = k / n * 6.283, b = a + 3.1416 / n; return `M${f(Math.cos(a - .18) * r)} ${f(Math.sin(a - .18) * r)} L${f(Math.cos(a - .12) * r * 1.3)} ${f(Math.sin(a - .12) * r * 1.3)} L${f(Math.cos(a + .12) * r * 1.3)} ${f(Math.sin(a + .12) * r * 1.3)} L${f(Math.cos(a + .18) * r)} ${f(Math.sin(a + .18) * r)}`; }).join(' ')}" ${st(c, 1.6)}/><circle r="${f(r)}" ${st(c, 1.8)}/><circle r="${f(r * .35)}" fill="${O}"/></g>`;
+    if (part === 'back') o.push(`<circle cx="100" cy="100" r="84" ${st('#FFF6E0', 4)}/><circle cx="100" cy="100" r="76" fill="none" stroke="#D9B36A" stroke-width="3"/>`,
+      ...Array.from({ length: 12 }, (_, k) => { const a = k * .5236; return `<path d="M${f(100 + Math.cos(a) * 68)} ${f(100 + Math.sin(a) * 68)} L${f(100 + Math.cos(a) * (k % 3 ? 62 : 56))} ${f(100 + Math.sin(a) * (k % 3 ? 62 : 56))}" stroke="${O}" stroke-width="${k % 3 ? 2.4 : 4}" stroke-linecap="round"/>`; }),
+      `<path d="M100 100 L100 40 M100 100 L146 118" stroke="#B07A2A" stroke-width="5" stroke-linecap="round"/>`, gear(30, 52, 12, '#D9B36A'), gear(172, 150, 14, '#C9963F', 10), gear(168, 44, 8, '#E8C77A', 6),
+      ...[0, 1, 2].map(k => tw(k, star4(40 + k * 60, 26 + (k % 2) * 140, 3.5, '#FFE08A', 1, '#B07A2A'))));
+    if (part === 'body') o.push(gear(78, 150, 7, '#D9B36A', 7), gear(124, 160, 6, '#E8C77A', 6), `<path d="M88 132 Q100 144 112 132" fill="none" stroke="#E8C77A" stroke-width="2.6" stroke-dasharray="2 3" stroke-linecap="round"/>`);
+    if (part === 'head') o.push(gear(118, 66, 5, '#E8C77A', 6));
+    if (part === 'front') o.push(`<path d="M86 118 Q100 128 112 118" fill="none" stroke="#D9B36A" stroke-width="2.4" stroke-dasharray="3 2"/><circle cx="112" cy="124" r="9" ${st('#F5C04A', 2.4)}/><circle cx="112" cy="124" r="5.6" fill="#FFF6E0"/><path d="M112 124 V120 M112 124 H115" stroke="${O}" stroke-width="1.4" stroke-linecap="round"/>`,
+      `<path d="M84 48 L88 34 L94 42 L100 30 L106 42 L112 34 L116 48 Z" ${st('#E8C77A', 2.6)}/>`, gear(100, 42, 4, '#FFF3D0', 6));
+  }
+  if (id === 'forest'){ // этап 3: веточки-рожки, мох и листья
+    const leaf = (x, y, a, c) => `<path transform="translate(${f(x)} ${f(y)}) rotate(${a})" d="M0 0 Q6 -8 0 -16 Q-6 -8 0 0 Z M0 -2 V-13" ${st(c, 1.6)}/>`;
+    if (part === 'back') o.push(`<circle cx="100" cy="108" r="96" fill="#BFE3A8" opacity=".3"/>`, ...Array.from({ length: 10 }, (_, k) => { const a = k * .63 + R() * .3, r = 78 + R() * 20, y = 104 + Math.sin(a) * r * .9; return y > 170 ? '' : tw(k, leaf(100 + Math.cos(a) * r, y, (R() * 360) | 0, k % 2 ? '#7FB86A' : '#E8A04A')); }));
+    if (part === 'body') o.push(`<path d="M70 140 q6 -6 12 0 q6 -6 12 0 M108 150 q6 -6 12 0 q6 -6 12 0" fill="none" stroke="#5E8E4A" stroke-width="3" stroke-linecap="round" opacity=".7"/>`, leaf(84, 164, -20, '#9ACD7A'), leaf(118, 170, 25, '#E8A04A'));
+    if (part === 'head') o.push(`<path d="M80 72 q6 -4 10 0 M112 70 q6 -4 10 0" fill="none" stroke="#5E8E4A" stroke-width="2.4" stroke-linecap="round" opacity=".7"/>`);
+    if (part === 'front') o.push(`<path d="M80 50 L72 24 M76 36 L66 30 M74 30 L80 20 M120 50 L128 24 M124 36 L134 30 M126 30 L120 20" fill="none" stroke="${O}" stroke-width="6" stroke-linecap="round"/><path d="M80 50 L72 24 M76 36 L66 30 M74 30 L80 20 M120 50 L128 24 M124 36 L134 30 M126 30 L120 20" fill="none" stroke="#A9825A" stroke-width="3" stroke-linecap="round"/>`, leaf(70, 26, -40, '#9ACD7A'), leaf(132, 28, 40, '#9ACD7A'));
   }
   if (id === 'snow'){
     // снежинка: три перекрещённые палочки с веточками; обводка — общий контур, внутри — белый

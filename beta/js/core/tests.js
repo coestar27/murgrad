@@ -180,7 +180,7 @@ const Debug = {
       return el('div', { class: 'card' }, svgBox('art', this.mythSvg(id, 'gm' + id)), el('div', { class: 'nm', text: M.name }),
         el('div', { style: 'font-size:12px;color:var(--muted)', text: `${mythWhen(id).replace(/^./, s => s.toUpperCase())}. ${M.ability}` }), el('div', { class: 'rar mythic', text: 'Мифический' })); });
     const tmp = el('div'); this.galleryFx(tmp);
-    box.replaceChildren(el('h3', { style: 'grid-column:1/-1', text: `${MYTH_IDS.length} мифических (за уровни 5, 10, 15, 20, 25 и зимний — за подарки под ёлкой)` }), ...myth, ...tmp.childNodes); },
+    box.replaceChildren(el('h3', { style: 'grid-column:1/-1', text: `${MYTH_IDS.length} мифических (за уровни 5, 10, 15, 20, 25, 50, зимний — за подарки под ёлкой, и три волны 3)` }), ...myth, ...tmp.childNodes); },
   galleryFx(box){ const L = this.fxCats(), all = [...L.legendary, ...L.rare], sigs = all.map(c => this.fxSig(c));
     const card = c => { const v = playerView(c), fx = rareFx(v.pheno, c.seed, v.rarity.tier);
       return this.card(c, `${v.rarity.name}: ${rareFxNames(fx).join(', ') || '—'}`); };
@@ -188,37 +188,58 @@ const Debug = {
       el('p', { style: 'grid-column:1/-1', class: 'muted', text: new Set(sigs).size === sigs.length ? 'Все наборы эффектов разные ✓' : 'Есть совпадения наборов!' })); },
   /** Дополнение 2 (Б1): симуляция рыбалки «аккуратным игроком» (держит, когда центр зоны с учётом скорости ниже рыбы).
       Возвращает долю поклёвок каждого вида, шанс вытащить рыбу и монеты в минуту (поклёвка + вываживание + 2 с на заброс). */
-  fishSim(N = 3000, seed = 31, cat = null){ const R = mulberry32(seed), B = Fishing.bonus(cat), bites = {}, got = {}, tries = {}; let time = 0, coins = 0, leg = 0;
-    for (let i = 0; i < N; i++){ const id = Fishing.pick(R, B.leg); bites[id] = (bites[id] || 0) + 1; if (FISH[id].tier === 'legendary') leg++;
+  fishSim(N = 3000, seed = 31, cat = null, spot = 'port', ctx = 'all'){ /* этап 2: ctx 'all' — клюют все 30 рыб (для средних чисел), иначе { night, season } */ const R = mulberry32(seed), B = Fishing.bonus(cat), bites = {}, got = {}, tries = {}; let time = 0, coins = 0, leg = 0;
+    for (let i = 0; i < N; i++){ const id = Fishing.pick(R, B.leg, spot, ctx); bites[id] = (bites[id] || 0) + 1; if (FISH[id].tier === 'legendary') leg++;
       time += Fishing.biteDelay(R, cat) + 2; const s = Fishing.start(id, cat, R); let r = null;
       let hold = false, nx = 0; // «человеческая» реакция: решение раз в ~0,2 с, иногда с ошибкой
       while (!r && s.t < 120){ if (s.t >= nx){ hold = (s.z + s.zh / 2 + s.v * .28 < s.f) !== (R() < .12); nx = s.t + .16 + R() * .1; } r = Fishing.step(s, 1 / 30, hold); }
       time += s.t; tries[id] = (tries[id] || 0) + 1; if (r === 'caught'){ got[id] = (got[id] || 0) + 1; coins += FISH[id].price; } }
     const catchRate = Object.fromEntries(FISH_IDS.map(id => [id, +((got[id] || 0) / (tries[id] || 1)).toFixed(2)]));
     return { N, legendaryBite: leg / N, bites, catchRate, coinsPerMin: coins / (time / 60), stuck: 0 }; },
-  /** Дополнение 2: симуляция казино по настоящей логике выбора призов. Возврат — монеты + декор (по цене) + угощение (CONFIG.casino.treatValue);
+  /** Этап 2: «Мурджек» по настоящей логике — игрок играет простую базовую стратегию. Возврат = выплаты / ставки. */
+  jackSim(N = 20000, seed = 7){ const R = mulberry32(seed), keep = S, uc = UI.updateCoins, ss = Save.schedule; S = newState(); S.coins = 1e9; UI.updateCoins = () => {}; Save.schedule = () => {}; let bet = 0, pay = 0; try {
+    for (let i = 0; i < N; i++){ const st = Casino.jackStart(10, R); bet += 10; if (st.end){ pay += st.end.pay; continue; }
+      let end = null; while (!end){ const r = S.casino.jack, t = Jack.total(r.p), soft = Jack.soft(r.p), d = Jack.val(r.d[0]);
+        if (r.p.length === 2 && !soft && (t === 11 || (t === 10 && d < 10) || (t === 9 && d >= 3 && d <= 6))){ bet += 10; end = Casino.jackDouble(R).end; break; }
+        const hit = soft ? t <= 17 || (t === 18 && d >= 9) : t <= 11 || (t === 12 && (d < 4 || d > 6)) || (t >= 13 && t <= 16 && d >= 7);
+        end = hit ? Casino.jackHit(R).end : Casino.jackStand(R).end; }
+      pay += end.pay; } } finally { S = keep; UI.updateCoins = uc; Save.schedule = ss; }
+    return { N, rtp: pay / bet }; },
+  /** Этап 2: «Кот на шкафу» — игрок всегда забирает на целевом множителе. Возврат = выплаты / ставки, у любой цели ≈ rtp. */
+  crashSim(N = 20000, seed = 9, target = 2){ const R = mulberry32(seed), keep = S, uc = UI.updateCoins, ss = Save.schedule; S = newState(); S.coins = 1e9; UI.updateCoins = () => {}; Save.schedule = () => {}; let pay = 0, hist = []; try {
+    for (let i = 0; i < N; i++){ Casino.crashStart(10, R); const at = S.casino.crash.at; hist.push(at); pay += at > target ? Casino.crashCash(target).pay : (Casino.crashFall(), 0); } } finally { S = keep; UI.updateCoins = uc; Save.schedule = ss; }
+    return { N, rtp: pay / (N * 10), max: hist.reduce((a, b) => Math.max(a, b), 0), instant: hist.filter(x => x < 1.01).length / N }; },  /** Дополнение 2: симуляция казино по настоящей логике выбора призов. Возврат — монеты + декор (по цене) + угощение (CONFIG.casino.treatValue);
       «Ещё раз!» считается как ещё один прокрут (возврат = базовый / (1 − доля «Ещё раз!»)). */
   /** Волна 0: симуляция опыта династии для трёх стилей игры (ожидаемые значения, без случайности).
       Темп — действия за час игры; разовые источники (звёзды головоломок, открытия, рыбы, уровни «три в ряд», статьи) кончаются.
       Возвращает часы игры до уровней 5/10/25/40/50, а для «10 минут в день» — ещё и дни. Debug.balanceSim() → таблица в консоль. */
   STYLES: {
-    active:    { name:'Активный',       orders:7,   kittens:9,  fish:5, match:2,  guide:4, sessionMin:60 },
-    collector: { name:'Коллекционер',   orders:3.5, kittens:20, fish:2, match:.5, guide:3, sessionMin:45 },
-    daily:     { name:'10 минут в день', orders:6,   kittens:10, fish:3, match:1,  guide:3, sessionMin:10 },
+    // этап 6: + выставки и экспедиции (за реальный день: их держат лимит и таймеры), рекорды мини-игр — за час игры
+    // Ядро 11: + мечты, раскрытые дела детектива и свои породы (за час игры); vet — проверок у ветеринара за час (для монет)
+    active:    { name:'Активный',       orders:7,   kittens:9,  fish:5, match:2,  guide:4, sessionMin:60, showsDay:3, tripsDay:5, games:2, dreams:.25, det:1,   breeds:.05, vet:1.5 },
+    collector: { name:'Коллекционер',   orders:3.5, kittens:20, fish:2, match:.5, guide:3, sessionMin:45, showsDay:2, tripsDay:3, games:.5, dreams:.4,  det:1.5, breeds:.15, vet:3 },
+    daily:     { name:'10 минут в день', orders:6,   kittens:10, fish:3, match:1,  guide:3, sessionMin:10, showsDay:1, tripsDay:2, games:.5, dreams:.2,  det:.8,  breeds:.05, vet:1 },
   },
   balanceSim(style, hours){ if (!style){ const t = {}; for (const k in this.STYLES) t[k] = this.balanceSim(k); console.table(t); return t; }
     const P = this.STYLES[style], X = CONFIG.dynasty.xp, T = CONFIG.dynasty.levels, step = 1 / 60; // шаг — минута игры
     const pool = { stars: Object.keys(LEVELS).length * 3, disc: Object.keys(BREEDS).length + GENE_IDS.reduce((n, g) => n + Object.values(GENES[g].alleles).filter(a => a.mutant).length, 0),
-      genes: GENE_IDS.reduce((n, g) => n + Object.keys(GENES[g].alleles).length, 0), fish: Object.keys(FISH).length, match: MATCH.levels.length, guide: GUIDE_IDS.length };
+      genes: GENE_IDS.reduce((n, g) => n + Object.keys(GENES[g].alleles).length, 0), fish: Object.keys(FISH).length, match: MATCH.levels.length, guide: GUIDE_IDS.length, story: typeof STORY !== 'undefined' ? STORY.length + 1 : 0, rec: 40, mybreed: BALANCE.core && BALANCE.core.breed ? BALANCE.core.breed.limit : 0 };
     const left = { ...pool }, take = (k, want) => { const v = Math.min(left[k], want); left[k] -= v; return v; };
     let xp = 0, h = 0; const at = {}, want = [5, 10, 25, 40, T.length], xpAt = [];
     while (h < 400 && (hours ? xpAt.length < hours.length : xp < T[T.length - 1])){ h += step;
-      const ord = P.orders * step, kit = P.kittens * step;
+      // этап 6: время на выставки (~1,5 мин), экспедиции (~1 мин) и мини-игры (~3 мин) уходит из времени на остальное
+      const busy = P.showsDay != null && (X.show || X.trip || X.game) ? Math.min(.6, (P.showsDay / (P.sessionMin / 60) * 1.5 + P.tripsDay / (P.sessionMin / 60) + P.games * 3) / 60) : 0, fr = 1 - busy;
+      const ord = P.orders * step * fr, kit = P.kittens * step * fr;
       xp += ord * X.order + take('stars', ord * 2.4) * X.star + kit * X.birth;
       // открытия: чем меньше неоткрытого, тем реже котёнок приносит новое (коллекционер ищет нарочно — чаще)
       const pd = (style === 'collector' ? .1 : .05) * left.disc / pool.disc, pg = .25 * left.genes / pool.genes;
       xp += take('disc', kit * pd) * X.discovery + take('genes', kit * pg) * X.gene;
-      xp += take('fish', P.fish * step * .35 * left.fish / pool.fish) * X.fish + take('match', P.match * step * .6) * X.matchLevel + take('guide', P.guide * step) * X.guide;
+      xp += take('fish', P.fish * step * fr * .35 * left.fish / pool.fish) * X.fish + take('match', P.match * step * fr * .6) * X.matchLevel + take('guide', P.guide * step) * X.guide;
+      // этап 6: выставки и экспедиции — в реальный день (perH = в день / часов игры в день); сюжет — по главе за экспедицию; рекорды мини-игр редеют
+      if (P.showsDay != null){ const dayH = P.sessionMin / 60, tr = P.tripsDay / dayH * step;
+        xp += P.showsDay / dayH * step * (X.show || 0) + tr * (X.trip || 0) + take('story', tr * .35) * (X.story || 0) + take('rec', P.games * step * .5 * left.rec / pool.rec) * (X.game || 0); }
+      // Ядро 11: мечта (опыт), дела детектива (в среднем: 3 из 4 — котятами, часть — почти очевидные), свои породы (как открытие)
+      if (P.dreams != null) xp += P.dreams * step * fr * (X.dream || 0) + P.det * step * fr * (.75 * ((X.detective || 0) * .8) + .25 * (X.detectiveVet || 0)) + take('mybreed', P.breeds * step * fr) * (X.discovery || 0) * (BALANCE.core.breed.xp || 1);
       for (const L of want) if (!at[L] && xp >= T[L - 1]) at[L] = +h.toFixed(1);
       while (hours && xpAt.length < hours.length && h >= hours[xpAt.length] - 1e-9) xpAt.push(xp); }
     if (hours) return xpAt;
@@ -226,7 +247,20 @@ const Debug = {
     out['опыт/ч в начале'] = Math.round(P.orders * (X.order + 2.4 * X.star) + P.kittens * X.birth);
     if (P.sessionMin <= 10) for (const L of [10, 25, 50]) out['ур.' + L + ', дней'] = at[L] ? Math.ceil(at[L] * 60 / P.sessionMin) : '—';
     return out; },
-  casinoSim(N = 10000, seed = 2024){ const R = mulberry32(seed), C = CONFIG.casino, tot = C.wheel.reduce((n, x) => n + x.w, 0), cnt = {};
+  /** Ядро 11: оценка монет для трёх стилей (ожидаемые значения за час игры). Доход: заказы, выставки, экспедиции, рыбалка, мечты, награды за уровни,
+      коты-работники (копят по реальному времени, до 12 ч). Траты: постоянные (ветеринар, тихий уголок, угощения на ярмарке) и разовые
+      (комнаты, здания, лаборатория, декор дома и города). Возвращает, через сколько часов игры куплено всё разовое и сколько монет остаётся к 30 ч. */
+  coinSim(style){ if (!style){ const t = {}; for (const k in this.STYLES) t[k] = this.coinSim(k); console.table(t); return t; }
+    const P = this.STYLES[style], I = BALANCE.income, dayH = P.sessionMin / 60, L = BALANCE.core.lab, trip = Object.values(TRIP_LOCS).reduce((n, t) => n + t.coins, 0) / Object.keys(TRIP_LOCS).length;
+    const prize = BALANCE.w3.shows.prize.reduce((a, b) => a + b, 0) / BALANCE.w3.shows.prize.length, dreamC = BALANCE.core.dream.coins + BALANCE.core.dream.perTrait * 3;
+    const workers = 4, town = Math.min(24, I.town.maxHours) * I.town.coinsPerHour * workers / dayH; // за реальный день копится до 12 ч, в среднем 4 работника
+    const inc = { заказы: P.orders * 22, выставки: P.showsDay / dayH * prize, экспедиции: P.tripsDay / dayH * trip * .85, рыбалка: P.fish * 5, мечты: P.dreams * dreamC, уровни: 600 / 30, город: town };
+    const income = Object.values(inc).reduce((a, b) => a + b, 0), ex = P.vet / 3, adv = (L.advert.common + L.advert.uncommon + L.advert.rare) / 3, spendH = P.vet * CONFIG.vetPrice + ex * 10 * CONFIG.vetPrice * L.exam + P.kittens * .3 * L.corner + BALANCE.spend.fair.treat + P.dreams * 2 * adv + P.dreams * 3 * L.strays;
+    // по желанию и с пользой: проверки и полный осмотр (≈ треть от числа проверок), 2 объявления и 3 вызова бродяг на мечту
+    const once = Object.values(BALANCE.spend.rooms).reduce((a, b) => a + b, 0) + Object.values(BALANCE.spend.buildings).reduce((a, b) => a + b, 0) + L.map + Object.values(L.books).reduce((a, b) => a + b, 0)
+      + Object.values(L.upgrades).reduce((a, b) => a + b, 0) + (typeof DECOR !== 'undefined' ? Object.values(DECOR).reduce((n, d) => n + (d.price || 0), 0) : 0) + (typeof TDECOR !== 'undefined' ? Object.values(TDECOR).reduce((n, d) => n + (d.price || 0), 0) : 0);
+    const net = income - spendH, all = net > 0 ? +(once / net).toFixed(1) : '>400';
+    return { стиль: P.name, 'доход/ч': Math.round(income), 'из них город': Math.round(inc.город), 'траты/ч': Math.round(spendH), 'разовые траты': once, 'всё куплено к, ч': all, 'всё куплено к, дней': typeof all === 'number' ? Math.ceil(all / dayH) : '—', 'остаток к 30 ч': Math.round(Math.max(0, net * 30 - once)), 'объявлений на остаток': Math.floor(Math.max(0, net * 30 - once) / adv) }; },  casinoSim(N = 10000, seed = 2024){ const R = mulberry32(seed), C = CONFIG.casino, tot = C.wheel.reduce((n, x) => n + x.w, 0), cnt = {};
     const decAvg = (() => { const l = Object.keys(DECOR).filter(id => !DECOR[id].ny && DECOR[id].price <= C.decorMaxPrice); return l.reduce((n, id) => n + DECOR[id].price, 0) / l.length; })();
     let val = 0, again = 0; for (let i = 0; i < N; i++){ const x = Casino.wheelPick(R); cnt[x.id] = (cnt[x.id] || 0) + 1;
       if (x.kind === 'coins') val += x.n; else if (x.kind === 'decor') val += decAvg; else if (x.kind === 'treat') val += C.treatValue * (x.n || 1); else if (x.kind === 'again') again++; }
@@ -627,7 +661,7 @@ const Debug = {
     { const keep = S; S = newState(); S.flags.tutorial = TUTORIAL.done; const R = mulberry32(2024), N = 10000, C = CONFIG.casino;
       const cs = Debug.casinoSim(N, 2024); Debug.casinoStats = cs;
       ok(cs.wheel.every(x => Math.abs(x.got - x.want) <= 4 * Math.sqrt(x.want * (1 - x.want) / N) + 1e-9), `колесо, ${N} прокрутов: доли совпадают с таблицей (${cs.wheel.map(x => x.id + ' ' + (x.got * 100).toFixed(1) + '/' + (x.want * 100).toFixed(0)).join(', ')})`);
-      ok(Math.abs(cs.wheelLegendary - .03) < .007 && cs.wheelReturn >= .7 && cs.wheelReturn <= .9, `колесо: легенда ${(cs.wheelLegendary * 100).toFixed(2)}%, возврат ${(cs.wheelReturn * 100).toFixed(0)}% цены`);
+      ok(Math.abs(cs.wheelLegendary - .015) < .005 && cs.wheelReturn >= .7 && cs.wheelReturn <= .9, `колесо: легенда ${(cs.wheelLegendary * 100).toFixed(2)}%, возврат ${(cs.wheelReturn * 100).toFixed(0)}% цены`);
       ok(C.wheel.filter(x => x.kind === 'cat').length === 1 && C.wheel.find(x => x.kind === 'cat').tier === 'legendary' && C.wheel.length >= 7 && C.wheel.length <= 9, 'на колесе из котов — только легендарный, 6–8 других секторов');
       ok(Math.abs(cs.slotAny - Casino.slotOdds().any) < .02 && cs.slotAny >= .4 && cs.slotAny <= .6, `слот 3×3, ${N} прокрутов: выигрыш хоть на одной линии ${(cs.slotAny * 100).toFixed(1)}% (точно ${(Casino.slotOdds().any * 100).toFixed(1)}%)`);
       ok(Math.abs(cs.slotJackpot - .03) < .007 && Math.abs(Casino.slotOdds().crown - .03) < .004, `слот: джекпот (три короны) ${(cs.slotJackpot * 100).toFixed(2)}% (точно ${(Casino.slotOdds().crown * 100).toFixed(2)}%), возврат монетами ${(cs.slotReturn * 100).toFixed(0)}%`);
@@ -693,12 +727,12 @@ const Debug = {
     // ===== ДОПОЛНЕНИЕ 2 · Д2б: рыбалка =====
     { const keep = S; S = newState(); S.flags.tutorial = TUTORIAL.done;
       const tiers = t => FISH_IDS.filter(id => FISH[id].tier === t).length;
-      ok(FISH_IDS.length === 10 && tiers('common') === 4 && tiers('uncommon') === 3 && tiers('rare') === 2 && tiers('legendary') === 1, 'Б1: 10 рыб — 4 обычных, 3 необычных, 2 редких, 1 легендарная');
-      ok(Math.abs(FISH_IDS.reduce((n, id) => n + FISH[id].w, 0) - 100) < 1e-9 && FISH.kingfish.w === 3, 'Б1: веса поклёвки в сумме 100, легендарная — 3%');
+      ok(FISH_IDS.length === 30 && tiers('common') === 10 && tiers('uncommon') === 9 && tiers('rare') === 8 && tiers('legendary') === 3, 'Этап 2: 30 рыб — 10 обычных, 9 необычных, 8 редких, 3 легендарные');
+      ok(Math.abs(FISH_IDS.reduce((n, id) => n + FISH[id].w, 0) - 100) < 1e-9 && Math.abs(FISH_IDS.filter(id => FISH[id].tier === 'legendary').reduce((n, id) => n + FISH[id].w, 0) - 3) < 1e-9, 'Этап 2: веса поклёвки в сумме 100, у трёх легендарных вместе — 3%');
       const fs = Debug.fishSim(3000, 31); Debug.fishStats = fs;
-      ok(Math.abs(fs.legendaryBite - .03) < .01, `Б1: поклёвка легендарной рыбы ${(fs.legendaryBite * 100).toFixed(1)}% (3000 забросов)`);
+      ok(Math.abs(fs.legendaryBite - .03) < .012, `Б1: поклёвка легендарной рыбы ${(fs.legendaryBite * 100).toFixed(1)}% (3000 забросов)`);
       ok(fs.coinsPerMin >= 8 && fs.coinsPerMin <= 22, `Б1: рыбалка — приработок: ${fs.coinsPerMin.toFixed(1)} монет в минуту`);
-      ok(FISH_IDS.every(id => fs.catchRate[id] > 0) && FISH_IDS.every(id => id === 'kingfish' || fs.catchRate[id] > fs.catchRate.kingfish), 'Б1: каждую рыбу можно поймать, легендарную — труднее всего');
+      ok(FISH_IDS.every(id => fs.catchRate[id] > 0) && FISH_IDS.every(id => FISH[id].tier === 'legendary' || fs.catchRate[id] > fs.catchRate.kingfish), 'Б1: каждую рыбу можно поймать, легендарную — труднее всего');
       { const ks = Debug.fishSim(8000, 77), kr = (ks.catchRate.kingfish); ok(kr >= .25 && kr <= .35, `Б1: легендарная рыба после поклёвки ловится в ${(kr * 100).toFixed(0)}% (нужно 25–35%), заработок ${ks.coinsPerMin.toFixed(1)} мон./мин`); }
       const mk = spec => Cats.add(Cats.make({ g: Debug.geno(spec, mulberry32(3)) }));
       const plain = mk({}), swimmer = mk({ swim: 'swim', quiet: 'quiet', agile: 'agile' }), Bp = Fishing.bonus(plain), Bs = Fishing.bonus(swimmer);
@@ -709,7 +743,7 @@ const Debug = {
       const m0 = S.coins, sl = Fishing.sell('gold', 1); ok(sl.coins === FISH.gold.price && S.coins === m0 + FISH.gold.price && S.fish.bag.gold === 1, 'Б1: продажа рыбы за монеты');
       ok(Fishing.feed(plain, 'gold').ok && Cats.groomed(plain) && !S.fish.bag.gold, 'Б1: угостить кота рыбкой — блеск «Ухоженный»');
       ok(Fishing.collected() === 1 && !validateSave(S).length, 'Б1: коллекция рыб и сохранение в порядке: ' + validateSave(S).join(','));
-      UI.codexTab = 'fish'; UI.renderCodex(); ok(document.querySelectorAll('#scr-codex .fish').length === 10 && !/null|undefined/.test(document.querySelector('#scr-codex').textContent), 'Б1: раздел «Рыбы» в Котопедии'); UI.codexTab = 'breeds';
+      UI.codexTab = 'fish'; UI.renderCodex(); ok(document.querySelectorAll('#scr-codex .fish').length === FISH_IDS.length && !/null|undefined/.test(document.querySelector('#scr-codex').textContent), 'Б1: раздел «Рыбы» в Котопедии'); UI.codexTab = 'breeds';
       S.town.open = ['fish']; const shp = UI.openFishing('port', plain.id); ok(shp && document.querySelector('.fishscene') && document.querySelector('.fishbar'), 'Б1: экран рыбалки открывается'); UI.closeSheets();
       const fv = playerView(swimmer), pv = JSON.stringify(Fishing.bonus(swimmer)); ok(!pv.includes('"g"') && Bs.why.every(w => typeof w === 'string'), 'Б1: бонусы рыбалки — только по видимым чертам');
       S = keep; }
@@ -797,7 +831,8 @@ const Debug = {
       const mate = Cats.add(Cats.make({ g: Genetics.wildGenotype(mulberry32(9)) })); S.flags.tutorial = TUTORIAL.done; const br = Breeding.breed(st.id, mate.id);
       ok(br && br.kittens && br.kittens.every(k => k.mythOf === 'star' && !k.myth && playerView(k).rarity.tier !== 'mythic'), 'Б3: котята — «потомок Звёздного Странника», но облик и способность не наследуются');
       ok(!JSON.stringify(CONFIG.casino).includes('myth') && Object.keys(Casino).every(k => !String(Casino[k]).includes('makeMyth')), 'Б3: мифические коты не выпадают в казино');
-      S.dyn.xp = T[24]; Dynasty.check(); ok(DYN_MYTH_IDS.length === 5 && DYN_MYTH_IDS.every(id => S.dyn.got[id] && Cats.get(S.dyn.got[id]).myth === id) && !S.dyn.got.snow, 'Б3: все пять мифических котов — за уровни 5, 10, 15, 20, 25 (Снежный Вихрь — не за уровень)');
+      S.dyn.xp = T[24]; Dynasty.check(); ok(DYN_MYTH_IDS.length === 6 && DYN_MYTH_IDS.filter(id => MYTHS[id].level <= 25).every(id => S.dyn.got[id] && Cats.get(S.dyn.got[id]).myth === id) && !S.dyn.got.clock && !S.dyn.got.snow, 'Б3: пять мифических котов — за уровни 5, 10, 15, 20, 25; Часовщик ещё не пришёл (Снежный Вихрь — не за уровень)');
+        S.dyn.xp = T[48]; Dynasty.check(); const noClock = !S.dyn.got.clock; S.dyn.xp = T[49]; Dynasty.check(); ok(noClock && S.dyn.got.clock && Cats.get(S.dyn.got.clock).myth === 'clock' && MYTH_IDS.length === 10, 'Этап 6: Часовщик приходит ровно на 50-м уровне; всего 10 мифических котов'); S.dyn.xp = T[24];
       const sk = Cats.get(S.dyn.got.sakura), a = Cats.add(Cats.make({ g: Genetics.wildGenotype(mulberry32(11)) })); ok(Rel.kind(sk, a) === 'friends' && Groom.bonus([a]) >= MYTHS.sakura.care, 'Б3: Сакура дружит со всеми, уход действует сильнее');
       ok(Fishing.bonus(Cats.get(S.dyn.got.sea), 'port') && true, 'Б3: Морской кот на рыбалке');
       ok(!validateSave(S).length, 'Б3: сохранение с мифическими котами проходит проверку: ' + validateSave(S).join(','));
@@ -855,7 +890,7 @@ const Debug = {
       UI.openGuide('s:dynasty'); const txt = document.querySelector('.sheet-bg:last-child').textContent;
       ok(MYTH_IDS.every(id => !txt.includes(MYTHS[id].name) && !txt.includes(MYTHS[id].ability)) && txt.includes('уровень 5'), 'Б4: мифические в путеводителе — силуэт и уровень'); UI.closeSheets();
       S.town.open = ['casino']; S.flags.tutorial = TUTORIAL.done; const s2 = UI.openGuide('s:casino'); const t2 = document.querySelector('.sheet-bg:last-child').textContent; UI.closeSheets();
-      ok(t2.includes('Легенда — 3.0%') && t2.includes('3.0%'), 'Б4: в статье о казино — честные шансы из таблиц');
+      ok(t2.includes('Легенда — 1.5%') && t2.includes('1.5%'), 'Б4: в статье о казино — честные шансы из таблиц');
       UI.openGuide('b:library'); const t3 = document.querySelector('.sheet-bg:last-child').textContent; UI.closeSheets(); ok(t3.includes('Показать на карте') && t3.includes('Рабочих мест для котов: 3'), 'Б4: из статьи — переход к зданию на карте');
       ok(!validateSave(S).length, 'Б4: сохранение с путеводителем проходит проверку: ' + validateSave(S).join(','));
       const bad = JSON.parse(JSON.stringify(S)); bad.guide.read['b:moon'] = 1; ok(validateSave(bad).length > 0, 'Б4: чужая статья в сохранении отклоняется');
@@ -940,13 +975,13 @@ const Debug = {
       ok(!/phase|dayMode|cycle/.test(String(Cats.isGrown) + String(Holiday.inSeason) + String(Holiday.claimGift) + String(Town.collect)), 'Сутки: рост котят, подарки и праздничные даты не смотрят на игровые сутки');
       const day0 = Town.gameDay(at(0)), r0 = Town.raining(at(.01)); ok([.2, .5, .8, .99].every(x => Town.raining(at(x)) === r0) && Town.gameDay(at(.99)) === day0 && Town.gameDay(at(1.01)) === day0 + 1, 'Сутки: дождь — на весь игровой день');
       let rain = 0; for (let d = 0; d < 2000; d++) if (Town.raining(d * L + 1)) rain++; ok(Math.abs(rain / 2000 - CONFIG.town.rainChance) < .05, `Сутки: дождь примерно в ${Math.round(CONFIG.town.rainChance * 100)}% игровых дней (${Math.round(rain / 20)}%)`);
-      { const L = TOWN_MAP.build(() => true), lt = PHASE_IDS.map(p => TOWN_MAP.light(p, L.light));
+      { const hf0 = Holiday.force; Holiday.force = false; /* этап 5: снег теперь всю зиму — без снега считаем отдельно, со снегом ниже */ const L = TOWN_MAP.build(() => true), Lw = (Holiday.force = true, TOWN_MAP.build(() => true)); Holiday.force = hf0; const lt = PHASE_IDS.map(p => TOWN_MAP.light(p, L.light));
         ok(!/--t-tint|--t-lamp\)|data-time/.test(L.base) && L.base.includes('class="tbase"') && L.live.includes('class="tlive"') && L.top.includes('class="cats"'),
           'Город слоями: основа не зависит от фазы суток (строится один раз)');
         ok(lt.every((s, i) => s.includes(`data-phase="${PHASE_IDS[i]}"`) && s.startsWith('<svg class="tlight"')) && lt[3].includes('#F5C04A') && !lt[1].includes('aGlowWarm') && lt.every(s => !/filter|<script/.test(s)),
           'Город слоями: свой слой света на каждую фазу, днём без огней, ночью окна и фонари горят, без фильтров');
         const nb = (s => { const d = document.createElement('div'); d.innerHTML = s; return d.querySelectorAll('*').length; })(L.base);
-        ok(nb < 1600 && (L.base.match(/<use /g) || []).length > 30, /* полировка: деревья группами по 2–3, а не стеной — их стало меньше */ `Город слоями: деревья — заготовки <use>, в основе ${nb} элементов (< 1600)`);
+        ok(nb < 1600 && (L.base.match(/<use /g) || []).length > 30, /* полировка: деревья группами по 2–3, а не стеной — их стало меньше */ `Город слоями: деревья — заготовки <use>, в основе ${nb} элементов (< 1600)`); { const nw = (s => { const d = document.createElement('div'); d.innerHTML = s; return d.querySelectorAll('*').length; })(Lw.base); ok(nw < 1800, `Город слоями: зимой (снег, гирлянды) в основе ${nw} элементов (< 1800, на экране видна только часть)`); }
         ok(!/class="(sway|glint|foam|smoke|bulb|boat|ngift|tw)\b/.test(L.base), 'Город слоями: всё, что движется само, — в живом слое, не в основе'); }
       { const Lk = TOWN_MAP.build(() => false), bad = [];
         for (const m of Lk.top.matchAll(/<g class="bld locked" data-b="(\w+)">[\s\S]*?<circle cx="[^"]+" cy="([-\d.]+)"/g)){ const b = m[1], ly = +m[2];
@@ -1050,7 +1085,7 @@ const Debug = {
       Dynasty.add('order'); S.dyn.xp = T[29]; Dynasty.check(); const c1 = S.coins, t1 = Items.count('treat');
       ok(S.dyn.rw === 30 && S.coins - c0 === RW[26].coins + RW[30].coins && S.decor.owned.cushions === 1 && t1 === RW[27].treat + RW[30].treat, 'Волна 1: уровни 26–30 — каждая награда выдана');
       Dynasty.check(); Dynasty.rewards(30); ok(S.coins === c1 && Items.count('treat') === t1, 'Волна 1: повторной выдачи нет');
-      S.dyn.xp = T[49]; Dynasty.check(); ok(S.dyn.rw === 50 && DYN_MYTH_IDS.every(id => !S.dyn.got[id] || MYTHS[id].level <= 25), 'Волна 1: до 50 уровня всё выдано, новых мифических котов нет');
+      S.dyn.xp = T[49]; Dynasty.check(); ok(S.dyn.rw === 50 && DYN_MYTH_IDS.every(id => !S.dyn.got[id] || MYTHS[id].level <= 25 || id === 'clock'), 'Волна 1: до 50 уровня всё выдано; из новых мифических — только Часовщик (этап 6)');
       const b = JSON.parse(JSON.stringify(S)); b.dyn.rw = 'x'; ok(validateSave(b).length && !validateSave(S).length, 'Волна 1: неверная отметка наград не проходит проверку сохранения');
       Dynasty.quiet = false; S = keep; }
     { // Волна 0: единая таблица баланса — все цены и награды берутся из BALANCE, ничего не потеряно
@@ -1123,10 +1158,326 @@ const Debug = {
       const bad = JSON.parse(JSON.stringify(S)); bad.city = { d: 1, fair: [7, '__proto__'], n: 1e6 }; ok(validateSave(bad).includes('районы города'), 'Волна 2: испорченное поле районов в сохранении отклоняется');
       S.coins = c0; S.city = city0; if (Items.count('treat') > t0) Items.add('treat', t0 - Items.count('treat'));
       const sum = sp => FISH_IDS.reduce((n, id) => n + Fishing.chance(id, sp), 0);
-      ok(Object.keys(FISH_SPOTS).every(sp => Math.abs(sum(sp) - 1) < 1e-9) && FISH_IDS.every(id => Object.keys(FISH_SPOTS).every(sp => Fishing.chance(id, sp) / Fishing.chance(id, 'port') < 1.5 && Fishing.chance(id, sp) / Fishing.chance(id, 'port') > .55)),
+      ok(Object.keys(FISH_SPOTS).every(sp => Math.abs(sum(sp) - 1) < 1e-9) && FISH_IDS.filter(id => !FISH[id].at).every(id => Object.keys(FISH_SPOTS).every(sp => Fishing.chance(id, sp, 1, 'all') / Fishing.chance(id, 'port', 1, 'all') < 1.5 && Fishing.chance(id, sp, 1, 'all') / Fishing.chance(id, 'port', 1, 'all') > .55)),
         'Волна 2: места рыбалки меняют шансы мягко (не больше чем в 1,5 раза), шансы честно считаются');
-      const Rf = mulberry32(3), cnt = {}; for (let i = 0; i < 4000; i++){ const id = Fishing.pick(Rf, 1, 'cape'); cnt[id] = (cnt[id] || 0) + 1; }
-      ok(Math.abs(cnt.herring / 4000 - Fishing.chance('herring', 'cape')) < .03, 'Волна 2: у маяка селёдка клюёт так часто, как написано');
+      const Rf = mulberry32(3), cnt = {}; for (let i = 0; i < 4000; i++){ const id = Fishing.pick(Rf, 1, 'cape', 'all'); cnt[id] = (cnt[id] || 0) + 1; }
+      { // Ядро 1: что откроется на уровнях
+        const xp = S.dyn.xp; try { S.dyn.xp = 0; const nx = Unlocks.next(1, 50), all = nx.flatMap(x => x.items);
+          ok(nx.length >= 10 && nx.every((x, i) => x.lv > 1 && (!i || x.lv > nx[i - 1].lv)) && Unlocks.short(1).length > 0, `Ядро 1: впереди ${nx.length} уровней с наградами, ближайший — «${Unlocks.short(1)}»`);
+          const names = MYTH_IDS.map(id => MYTHS[id].name.toLowerCase()); ok(all.filter(i => i.myth).length === DYN_MYTH_IDS.length && all.every(i => !names.some(n => i.text.toLowerCase().includes(n))), 'Ядро 1 (утечка): мифические коты в «что впереди» — только силуэтом, без имени');
+          S.dyn.xp = CONFIG.dynasty.levels[49]; ok(Unlocks.short(50) === '' && Unlocks.next(50).length === 0, 'Ядро 1: на 50-м уровне строка «дальше» пуста');
+        } finally { S.dyn.xp = xp; } }
+      { // Ядро 2: лента «Что сейчас готово»
+        const keep = S; S = newState(); try { S.flags.tutorial = TUTORIAL.done; const now = Date.now(); ok(Feed.items(now).filter(i => i.key !== 'order').length === 0, 'Ядро 2: в новой игре лента пустая (кроме заказов)');
+          const k = Cats.add(Cats.make({ g: Debug.geno({ color: 'black', quiet: ['none', 'quiet'] }), name: 'Носик', seed: 77 })); k.parents = ['a', 'b']; k.grownAt = now - 5000; S.feed.g = now - 60000;
+          Garden.st().beds[0] = { p: Object.keys(PLANTS)[0], at: 0, w: 0 }; S.w3 = S.w3 || {}; W3.st().trips.active.push({ id: 't1', loc: Object.keys(TRIP_LOCS)[0], cats: [], start: 0, end: now - 1, ev: 0, pick: -1 });
+          const keys = Feed.items(now).map(i => i.key); ok(['grown', 'garden', 'trip'].every(x => keys.includes(x)) && Feed.tabs(now).breed === 1 && Feed.tabs(now).town >= 2, 'Ядро 2: подросший котёнок, грядка и экспедиция попадают в ленту, точки — на нужных вкладках');
+          const g = Feed.items(now).find(i => i.key === 'grown'); ok(!/тих|quiet|носит|ген/i.test(g.title + g.text), 'Ядро 2 (утечка): карточка котёнка не говорит о скрытых генах (у Носика скрыт «тихий»)');
+          Feed.ack('g', now); ok(!Feed.items(now).some(i => i.key === 'grown'), 'Ядро 2: после нажатия карточка котёнка уходит, без штрафов и таймеров');
+          W3.st().trips.active = []; const ord = Orders.visible(); if (ord.length){ Feed.ack('o', ord.map(o => o.id)); } ok(!Feed.items(now).some(i => i.key === 'order') && Feed.valid(S.feed) && validateSave(S).length === 0, 'Ядро 2: показанные заказы не повторяются, поле S.feed проходит проверку сохранения');
+          ok(!Feed.valid({ g: 'x' }) && !Feed.valid({ o: Array(30).fill('a') }) && !Feed.valid({ __proto__x: 1, zz: 1 }) && Feed.valid(undefined), 'Ядро 2: повреждённое поле ленты отклоняется');
+          S.flags.tutorial = 0; ok(Feed.items(now).length === 0, 'Ядро 2: во время обучения лента молчит');
+        } finally { S = keep; } }
+      { // Ядро 3: рождение как открытие
+        const keep = S; S = newState(); try {
+          const k = Cats.make({ g: Debug.geno({ color: 'black', quiet: ['none', 'quiet'], fluffy: ['none', 'none'] }), name: 'Пуговка', seed: 5 }), ch = Reveal.chips(k), ph = Cats.pheno(k);
+          ok(ch.length >= 9 && ch.every(c => Genetics.phenoInfo(c.gid, ph[c.gid]).name === c.name), `Ядро 3: признаки котёнка берутся из видимого облика (${ch.length} шт.)`);
+          ok(!ch.some(c => c.gid === 'quiet'), 'Ядро 3 (утечка): скрытый «тихий» у носителя не раскрывается при рождении');
+          const mutA = Object.entries(GENES).flatMap(([gid, G]) => Object.entries(G.alleles).filter(([, A]) => A.mutant).map(([a]) => [gid, a]))[0];
+          if (mutA){ const km = Cats.make({ g: Debug.geno({ [mutA[0]]: [mutA[1], mutA[1]] }), name: 'Мутик', seed: 6 }), cm = Reveal.chips(km), last = cm[cm.length - 1];
+            ok(cm.some(c => c.mut) ? last.mut && last.rare : true, 'Ядро 3: мутация раскрывается последней и торжественно'); }
+          ok(ch.every((c, i) => !i || ch[i - 1].step <= c.step) && Reveal.delay({ step: 0 }) < Reveal.delay({ step: 2 }), 'Ядро 3: обычные признаки — первыми и быстро, редкие — позже и медленнее');
+          ok(!Reveal.fast() && (S.settings.fastBirth = true, Reveal.fast()) && validateSave(S).length === 0 && (S.settings.fastBirth = 'yes', validateSave(S).length > 0), 'Ядро 3: настройка «Быстрое рождение» сохраняется и проверяется');
+          delete S.settings.fastBirth; const a = Cats.add(Cats.make({ g: Debug.geno({}), name: 'А', seed: 1 })), b = Cats.add(Cats.make({ g: Debug.geno({}), name: 'Б', seed: 2 })); a.grownAt = b.grownAt = 0;
+          ok(typeof UI.birthReveal === 'function' && UI.birthReveal({ kittens: [] }) instanceof Promise, 'Ядро 3: окно знакомства не влияет на скрещивание (это только показ после рождения)');
+        } finally { S = keep; } }
+      { // Ядро 4: экран «Разведение»
+        const keep = S; S = newState(); try { S.flags.tutorial = TUTORIAL.done; const now = Date.now();
+          const k = Cats.add(Cats.make({ g: Debug.geno({ color: 'black', quiet: ['none', 'quiet'] }), name: 'Крошка', seed: 9, parents: ['x', 'y'] })); k.born = now - 600e3; k.grownAt = now + 1200e3;
+          const g = UI.growBlock(), o = UI.breedOrdersBlock(), l = UI.litterBlock();
+          ok(g && /Крошка/.test(g.textContent) && /ещё 20 мин/.test(g.textContent), 'Ядро 4: растущий котёнок виден с честным таймером');
+          ok(l && /Крошка/.test(l.textContent) && (o === null || /Нужен кот/.test(o.textContent)), 'Ядро 4: недавние котята и заказы на разведение видны на экране');
+          ok(!/тих/i.test(g.textContent + l.textContent), 'Ядро 4 (утечка): блоки экрана не говорят о скрытом «тихом» у котёнка');
+          k.grownAt = 0; ok(UI.growBlock() === null, 'Ядро 4: подросший котёнок уходит из «Растут»');
+        } finally { S = keep; } }
+      { // Ядро 5: выбор награды и звания
+        const keep = S, uc = UI.updateCoins, q = Dynasty.quiet; S = newState(); UI.updateCoins = () => {}; Dynasty.quiet = true; try { const T = CONFIG.dynasty.levels;
+          S.dyn.xp = T[22]; ok(JSON.stringify(LevelChoice.pending()) === '[5,10,15,20]', 'Ядро 5: на 23-м уровне задним числом ждут 4 выбора (5, 10, 15, 20)');
+          const o = LevelChoice.options(10); ok(o.length === 3 && new Set(o.map(x => x.id)).size === 3 && LevelChoice.options(5).some(x => x.id === 'decor'), 'Ядро 5: выбор из трёх разных наград');
+          const c0 = S.coins, r = LevelChoice.pick(10, 'coins'); ok(r.ok && S.coins === c0 + 40 && LevelChoice.pick(10, 'coins').error && !LevelChoice.pending().includes(10), 'Ядро 5: награда выдаётся один раз, повторно — нельзя');
+          LevelChoice.pick(5, 'vet'); ok(Items.count('vet') === 1 && validateSave(S).length === 0, 'Ядро 5: талон к ветеринару лежит в кладовке, сохранение проходит проверку');
+          const cat = Cats.add(Cats.make({ g: Debug.geno({ quiet: ['none', 'quiet'] }), name: 'Вет', seed: 3 })), coins = S.coins, vr = Know.vet(cat, 'quiet');
+          ok(vr.voucher && S.coins === coins && Items.count('vet') === 0 && Know.fullyKnown(cat, 'quiet'), 'Ядро 5: талон тратится вместо монет');
+          ok(Rank.of(1) === 'Любитель котиков' && Rank.of(23) === 'Знаток генов' && Rank.of(50) === 'Легенда Мурграда' && Unlocks.at(10).some(i => /звание/.test(i.text)), 'Ядро 5: звания растут с уровнем и видны в «что впереди»');
+          S.dyn.pk = [3]; ok(validateSave(S).length > 0, 'Ядро 5: повреждённый список выборов отклоняется'); S.dyn.pk = [5, 10];
+          { const pb = Save.pushBackup; Save.pushBackup = () => {}; try { S.dyn.xp = T[49]; S.dyn.pk = [5, 10, 15]; const pr = Prestige.start(); ok(pr && !pr.error && S.dyn.pk.length === 0 && Dynasty.level() === 1, 'Ядро 5: после «Новой династии» выбор наград снова доступен'); } finally { Save.pushBackup = pb; } }
+          const sum = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50].reduce((n, L) => n + Math.max(...LevelChoice.options(L).map(x => x.coins || 0)), 0); ok(sum <= 1200, `Ядро 5: даже если всегда брать монеты — не больше ${sum} за 50 уровней (≈ 2 ч обычного дохода)`);
+        } finally { S = keep; UI.updateCoins = uc; Dynasty.quiet = q; } }
+      { // Ядро 6: «Мечта заводчика»
+        const keep = S, uc = UI.updateCoins, q = Dynasty.quiet; UI.updateCoins = () => {}; Dynasty.quiet = true;
+        const world = (aColor, extra = {}) => { S = newState(); S.flags.tutorial = TUTORIAL.done; const mk = (id, name, g, seed) => { const c = Cats.make({ g: Debug.geno(g), name, seed }); c.id = id; c.grownAt = 0; Cats.add(c); Codex.observe(c); return c; };
+          mk('A', 'Уголь', { color: aColor, quiet: extra.q || ['none', 'none'] }, 11); mk('B', 'Дымка', { color: ['blue', 'blue'] }, 12); mk('C', 'Снежок', { color: ['white', 'black'] }, 13); return S; };
+        try {
+          world(['gray', 'blue']); ok(Dream.set({ color: 'blue', ears: 'nonexistent' }).ok && JSON.stringify(Dream.target()) === '{"color":"blue"}' && Dream.set({ color: 'smoke' }).error, 'Ядро 6: загадать можно только встреченные признаки (лишнее отбрасывается)');
+          const snap = () => { const P = Dream.pairs(); return JSON.stringify({ P: P.map(x => [x.A.id, x.B.id, x.p.toFixed(6), x.lo.toFixed(6), x.hi.toFixed(6)]), adv: P[0] ? Dream.advice(P[0]).map(a => a.text) : [], plan: Dream.plan(), pr: Dream.progress().have }); };
+          const w1 = snap(); world(['gray', 'gray']); Dream.set({ color: 'blue' }); const w2 = snap();
+          ok(w1 === w2, 'Ядро 6 (утечка): при одинаковом облике и сведениях шанс, лучшая пара, советы и план одинаковы — скрытый аллель не виден');
+          world(['gray', 'blue'], { q: ['none', 'quiet'] }); Dream.set({ color: 'blue' }); const w3 = snap(); ok(w3 === w1, 'Ядро 6 (утечка): скрытый «тихий» тоже не меняет ответ');
+          Cats.get('A').know.color = { a: ['gray', 'blue'] }; const ex = Dream.pairs().find(x => [x.A.id, x.B.id].sort().join() === 'A,B');
+          ok(ex && Math.abs(ex.p - .5) < 1e-9 && ex.lo === ex.hi, `Ядро 6: когда генотип известен (ветеринар), шанс точный: ${ex && ex.p}`);
+          ok(Dream.advice(Dream.pairs()[0]).every(a => !/голуб/i.test(a.text) || /может носить/.test(a.text)), 'Ядро 6: совет говорит «может носить» и как проверить — без ответа');
+          ok(Dream.litters(.5) <= 2 && Dream.litters(.05) > 5 && Dream.litters(0) === Infinity, 'Ядро 6: «в среднем помётов» считается честно');
+          ok(Dream.progress().have === 1 && Dream.progress().done, 'Ядро 6: если кот мечты уже есть — мечта исполнена');
+          const xp = S.dyn.xp, c0 = S.coins, r = Dream.claim(); ok(r.ok && S.coins === c0 + 40 && S.dyn.xp === xp + BALANCE.xp.per.dream && !Dream.target() && S.dream.n === 1 && validateSave(S).length === 0, 'Ядро 6: награда за мечту (монеты + опыт), мечту можно ставить заново, сохранение проходит проверку');
+          ok(!Dream.valid({ t: { color: 'x' } }) && !Dream.valid({ t: { constructor: 'a' } }) && !Dream.valid({ zz: 1 }) && Dream.valid(undefined), 'Ядро 6: повреждённая мечта в сохранении отклоняется');
+          world(['gray', 'gray']); Dream.set({ color: 'blue', pattern: Object.keys(GENES.pattern.alleles).find(p => S.codex.genes['pattern:' + p]) }); const t0 = performance.now(); for (let i = 0; i < 20; i++){ const c = Cats.make({ g: Debug.geno({}), name: 'К' + i, seed: 100 + i }); c.grownAt = 0; Cats.add(c); } Dream.pairs(); const ms = performance.now() - t0;
+          ok(ms < 1500, `Ядро 6: подбор пары среди 23 котов — ${Math.round(ms)} мс`);
+        } finally { S = keep; UI.updateCoins = uc; Dynasty.quiet = q; } }
+      { // Ядро 7: детектив генов
+        const keep = S, uc = UI.updateCoins, q = Dynasty.quiet, toast = UI.toast; UI.updateCoins = () => {}; Dynasty.quiet = true; UI.toast = () => {};
+        const world = hidden => { S = newState(); S.flags.tutorial = TUTORIAL.done; S.coins = 500; const mk = (id, g, seed) => { const c = Cats.make({ g: Debug.geno(g), name: id, seed }); c.id = id; c.grownAt = 0; Cats.add(c); Codex.observe(c); return c; };
+          return { A: mk('A', { quiet: ['none', hidden] }, 21), B: mk('B', { quiet: ['quiet', 'quiet'] }, 22), C: mk('C', { quiet: ['none', 'none'] }, 23), D: mk('D', { quiet: ['none', 'none'] }, 24), E: mk('E', { quiet: ['none', 'none'] }, 25) }; };
+        try {
+          let w = world('quiet'); Notebook.set(w.A, 'quiet', 'quiet', true, ''); const h1 = JSON.stringify(Cats.hypo(w.A, 'quiet')), xp1 = S.dyn.xp;
+          w = world('none'); Notebook.set(w.A, 'quiet', 'quiet', true, ''); const h2 = JSON.stringify(Cats.hypo(w.A, 'quiet'));
+          ok(h1 === h2 && S.dyn.xp === xp1 && /"c":1/.test(h1), 'Ядро 7 (утечка): запись догадки ничего не сообщает — одинаковый ответ при любом скрытом аллеле, опыта нет');
+          w = world('quiet'); Notebook.set(w.A, 'quiet', 'quiet', true, ''); let x0 = S.dyn.xp; Know.addFact(w.A, 'quiet', 'quiet');
+          const gotK = S.dyn.xp - x0; ok(gotK === Detective.reward({ p: Cats.hypo(w.A, 'quiet') ? 1 : 0.5 }, 'kitten') || gotK > BALANCE.xp.per.detectiveVet, `Ядро 7: подтверждено котятами — +${gotK} опыта`);
+          w = world('quiet'); Notebook.set(w.A, 'quiet', 'quiet', true, ''); x0 = S.dyn.xp; Know.vet(w.A, 'quiet'); const gotV = S.dyn.xp - x0;
+          ok(gotV === BALANCE.xp.per.detectiveVet && gotK > gotV && Detective.st().n === 1, `Ядро 7: подтверждено ветеринаром — +${gotV}, котятами больше (${gotK})`);
+          w = world('quiet'); x0 = S.dyn.xp; Know.vet(w.A, 'quiet'); ok(S.dyn.xp === x0, 'Ядро 7: сама платная проверка опыта не даёт — разгаданный носитель выгоднее');
+          w = world('none'); Notebook.set(w.A, 'quiet', 'quiet', true, ''); Know.vet(w.A, 'quiet'); ok(!Cats.hypo(w.A, 'quiet') && Detective.st().no.includes('A:quiet') && !Detective.canCase(w.A, 'quiet'), 'Ядро 7: опровергнутая догадка второй раз делом не станет (перебор не работает)');
+          w = world('quiet'); ['C', 'D', 'E'].forEach(id => Notebook.set(w[id], 'quiet', 'quiet', false, '')); ok(Detective.open() === 3 && !Detective.canCase(w.A, 'quiet'), 'Ядро 7: одновременно не больше трёх дел');
+          Notebook.set(w.A, 'quiet', 'quiet', false, ''); ok(!Cats.hypo(w.A, 'quiet').c && validateSave(S).length === 0, 'Ядро 7: лишняя догадка — просто заметка; сохранение проходит проверку');
+          S.notebook.A.quiet.c = 2; ok(validateSave(S).length > 0, 'Ядро 7: повреждённая отметка «дело» отклоняется'); delete S.notebook.A.quiet.c;
+          ok(!Detective.valid({ no: [1] }) && !Detective.valid({ x: 1 }) && Detective.valid(undefined), 'Ядро 7: повреждённый раздел детектива отклоняется');
+        } finally { S = keep; UI.updateCoins = uc; Dynasty.quiet = q; UI.toast = toast; } }
+      { // Ядро 8: свои породы
+        const keep = S, uc = UI.updateCoins, q = Dynasty.quiet; UI.updateCoins = () => {}; Dynasty.quiet = true;
+        const world = hid => { S = newState(); S.flags.tutorial = TUTORIAL.done; const look = { color: ['blue', 'blue'], eyes: ['green', 'green'], ears: ['fold', 'fold'], quiet: ['none', hid] };
+          const mk = (id, g, par, seed) => { const c = Cats.make({ g: Debug.geno(g), name: id, seed, parents: par }); c.id = id; c.grownAt = 0; Cats.add(c); Codex.observe(c); return c; };
+          const G = mk('G', look, null, 1), O = mk('O', {}, null, 2), P = mk('P', look, ['G', 'O'], 3), Q = mk('Q', {}, null, 4), K = mk('K', look, ['P', 'Q'], 5); return { G, P, K }; };
+        try {
+          let w = world('quiet'); const t1 = JSON.stringify(MyBreeds.lineTraits(w.K)); w = world('none'); const t2 = JSON.stringify(MyBreeds.lineTraits(w.K));
+          ok(t1 === t2 && !/quiet/.test(t1) && MyBreeds.canRegister(w.K) && !MyBreeds.canRegister(w.P), 'Ядро 8 (утечка): порода считается только по облику трёх поколений — скрытый ген не влияет');
+          const look3 = ['color', 'eyes', 'ears'].filter(g => JSON.parse(t1)[g]);
+          ok(MyBreeds.register(w.K, '  ', look3).error && MyBreeds.register(w.K, 'Голубая', ['color']).error, 'Ядро 8: нужно название и не меньше 3 признаков');
+          const r = MyBreeds.register(w.K, '<b>Небесная</b> складка', look3); ok(r.ok && r.breed.n === sanitizeText('<b>Небесная</b> складка', 24) && r.breed.n.length <= 24 && MyBreeds.ofCat(w.K) === r.breed && MyBreeds.ofCat(w.G) === r.breed && validateSave(S).length === 0, 'Ядро 8: порода зарегистрирована, имя очищено, видна у всех котов с этими признаками');
+          ok(MyBreeds.register(w.K, 'Другая', look3).error && MyBreeds.register(w.K, r.breed.n, look3).error, 'Ядро 8: повторный набор или название — нельзя');
+          const dc = CatCode.decode(CatCode.encode(w.K)), dj = JSON.stringify(dc.breed); ok(dc.breed && dc.breed.n === r.breed.n && !/quiet|none/.test(dj), 'Ядро 8: в коде для друзей — только название и видимые признаки');
+          const fake = CatCode.decode(CatCode.encode(w.K)); const guest = Cats.make({ g: Debug.geno({}), name: 'Гость', seed: 9 }); ok(!MyBreeds.fromCode(fake.breed, guest) && !MyBreeds.fromCode({ n: 'x', t: { __proto__: 1 } }) && !MyBreeds.fromCode({ n: 'x', t: { zz: 'a' } }), 'Ядро 8: чужая порода принимается, только если кот правда так выглядит; плохие ключи отклоняются');
+          S.flags.tutorial = TUTORIAL.done; const sb = W3.score(w.K, 'breed'), s0 = W3.score(Cats.get('O'), 'breed'); ok(sb > 30 && s0 === 0 && W3.enter('O', 'breed').error, `Ядро 8: выставка «Лучший представитель породы» — порода ${sb} очков, без породы — не допускается`);
+          S.mybreeds = [{ id: 'x', n: 'А', t: { color: 'nope' }, at: 1 }]; ok(validateSave(S).length > 0, 'Ядро 8: повреждённая порода в сохранении отклоняется');
+        } finally { S = keep; UI.updateCoins = uc; Dynasty.quiet = q; } }
+      { // Ядро 9: постепенное открытие города
+        const keep = S, q = Dynasty.quiet; Dynasty.quiet = true;
+        try {
+          S = newState(); ok(CityGate.on() && !CityGate.open('trips') && !CityGate.open('casino') && CityGate.open('nothing'), 'Ядро 9: у нового игрока часть города закрыта до нужного уровня');
+          const old = JSON.parse(JSON.stringify(S)); delete old.cg; S = old; ok(!CityGate.on() && CityGate.locked().length === 0, 'Ядро 9: у играющих (старое сохранение без поля) ничего не закрывается');
+          S = newState(); S.flags.tutorial = TUTORIAL.done; S.dyn.xp = CONFIG.dynasty.levels[2]; const f = CityGate.announce(); ok(f.includes('garden') && f.includes('shows') && !f.includes('trips') && CityGate.announce().length === 0, 'Ядро 9: «Новое место открыто!» объявляется один раз');
+          ok(Feed.items(Date.now()).some(x => x.key === 'city') && (CityGate.seen('garden'), CityGate.seen('photo'), CityGate.seen('shows'), CityGate.seen('decor'), !Feed.items(Date.now()).some(x => x.key === 'city')), 'Ядро 9: карточка в ленте «Что готово» пропадает, когда место посещено');
+          ok(validateSave(S).length === 0 && !CityGate.valid({ s: ['zz'] }) && !CityGate.valid({ x: [] }), 'Ядро 9: сохранение проходит проверку, повреждённое поле отклоняется');
+          const out = UI.w3Town(); const txt = out.map(n => n && n.textContent || '').join(' '); ok(/Откроется на 5-м уровне/.test(txt) && /Выставка котов/.test(txt), 'Ядро 9: закрытые строки в «Приключениях» показывают замок и уровень');
+          S.dyn.xp = CONFIG.dynasty.levels[49]; S.dyn.got = Object.fromEntries(DYN_MYTH_IDS.map(id => [id, 1])); const pb = Save.pushBackup; Save.pushBackup = () => {}; try { const pr = Prestige.start(); ok(pr && !pr.error && !CityGate.on() && CityGate.locked().length === 0, 'Ядро 9: после «Новой династии» город не закрывается снова'); } finally { Save.pushBackup = pb; }
+        } finally { S = keep; Dynasty.quiet = q; } }
+      { // Ядро 10: траты на генетику
+        const keep = S, uc = UI.updateCoins, q = Dynasty.quiet, toast = UI.toast; UI.updateCoins = () => {}; Dynasty.quiet = true; UI.toast = () => {};
+        const world = hid => { S = newState(); S.flags.tutorial = TUTORIAL.done; S.coins = 2000; const mk = (id, g, par, seed) => { const c = Cats.make({ g: Debug.geno(g), name: id, seed, parents: par }); c.id = id; c.grownAt = 0; Cats.add(c); return c; };
+          mk('G1', { quiet: ['none', hid] }, null, 1); mk('G2', {}, null, 2); mk('M', { quiet: ['none', hid] }, ['G1', 'G2'], 3); mk('F', {}, null, 4); return mk('K', { quiet: ['none', hid] }, ['M', 'F'], 5); };
+        try {
+          let K = world('quiet'); const m1 = JSON.stringify(Lab.map(K, 'quiet')), c1 = JSON.stringify(Lab.carrierChances(K)); K = world('none'); const m2 = JSON.stringify(Lab.map(K, 'quiet')), c2 = JSON.stringify(Lab.carrierChances(K));
+          ok(m1 === m2 && c1 === c2 && /"\?"|null/.test(m1), 'Ядро 10 (утечка): карта рода и шансы носительства одинаковы при любом скрытом гене — только знания игрока');
+          const n = Lab.unknown(K).length, pr = Lab.examPrice(K), c0 = S.coins; ok(n > 0 && pr === Math.ceil(n * CONFIG.vetPrice * .7) && Lab.exam(K).ok && S.coins === c0 - pr && Lab.unknown(K).length === 0, `Ядро 10: полный осмотр — ${n} генов за ${pr} вместо ${n * CONFIG.vetPrice}`);
+          ok(Lab.buyMap().ok && Lab.has('map') && Lab.buyMap().error, 'Ядро 10: карта рода покупается один раз');
+          const kid = Cats.add(Cats.make({ g: Debug.geno({}), name: 'Малыш', seed: 9, parents: ['M', 'F'] })); kid.grownAt = Date.now() + 40 * 60e3; const cp = Lab.cornerPrice(), r = Lab.corner();
+          ok(r.ok && cp === BALANCE.core.lab.corner && Math.abs(kid.grownAt - Date.now() - 20 * 60e3) < 5000, 'Ядро 10: тихий уголок — котёнку вдвое меньше ждать');
+          ok(Lab.buyBook('carriers').ok && Lab.has('b', 'carriers') && Lab.buyBook('carriers').error && Lab.buyBook('zz').error, 'Ядро 10: книги покупаются один раз');
+          ok(Lab.buyUpgrade('cabinet').ok && Lab.vetPrice() === Math.round(CONFIG.vetPrice * .8), 'Ядро 10: кабинет ветеринара — проверка дешевле');
+          K = world('quiet'); Lab.buyUpgrade('cabinet'); const c3 = S.coins; Know.vet(Cats.get('F'), 'color'); ok(S.coins === c3 - Lab.vetPrice() && CONFIG.vetPrice === BALANCE.spend.vet, 'Ядро 10: со скидкой ветеринар берёт меньше, обычная цена не портится');
+          K = world('quiet'); Lab.buyUpgrade('nursery'); const br = Breeding.breed('M', 'F'), mx = Math.max(...br.kittens.map(k => k.grownAt - Date.now())); ok(br.kittens && mx <= CONFIG.growMinutes.max * 60e3 * .8 + 2000, 'Ядро 10: тёплая детская — котята растут быстрее');
+          ok(validateSave(S).length === 0 && !Lab.valid({ b: ['zz'] }) && !Lab.valid({ map: 2 }) && !Lab.valid({ x: 1 }), 'Ядро 10: сохранение проходит проверку, повреждённая лаборатория отклоняется');
+          K = world('quiet'); const pv = () => JSON.stringify(Genetics.previewPair(playerView(Cats.get('M')), playerView(Cats.get('F')))), p0 = pv(); Lab.buyUpgrade('nursery'); Lab.buyUpgrade('cabinet'); Lab.buyBook('abc'); Lab.buyMap(); ok(pv() === p0, 'Ядро 10: траты не меняют шансы котят (прогноз пары тот же)');
+        } finally { S = keep; UI.updateCoins = uc; Dynasty.quiet = q; UI.toast = toast; } }
+      { // Ядро 11: экономика и повторяемые траты
+        const cs = Object.keys(Debug.STYLES).map(k => Debug.coinSim(k));
+        ok(cs.every(r => typeof r['всё куплено к, ч'] === 'number' ? r['всё куплено к, ч'] >= 3 : true) && cs.filter(r => r.стиль !== '10 минут в день').every(r => r['всё куплено к, ч'] === '>400' || r['всё куплено к, ч'] >= 8),
+          'Ядро 11: монетам есть дело — ' + cs.map(r => `${r.стиль}: всё разовое куплено к ${r['всё куплено к, ч']} ч (${r['всё куплено к, дней']} дн.), остаток к 30 ч — ${r['остаток к 30 ч']} (≈${r['объявлений на остаток']} объявлений)`).join('; '));
+        const keep = S, uc = UI.updateCoins; UI.updateCoins = () => {};
+        try { S = newState(); S.flags.tutorial = TUTORIAL.done; S.coins = 1000; const A = Lab.advertChoices();
+          const mutSeen = GENE_IDS.some(g => Genetics.phenoIds(g).some(p => { const i = Genetics.phenoInfo(g, p); return i && i.mutant; }));
+          for (const g of GENE_IDS) for (const p of Genetics.phenoIds(g)) S.codex.genes[g + ':' + p] = { by: 'тест' }; const B = Lab.advertChoices();
+          ok(B.length > A.length && B.every(x => { const i = Genetics.phenoInfo(x.gid, x.pid); return !i.mutant && i.rarity !== 'legendary'; }) && mutSeen, 'Ядро 11: в объявлении — только встреченные признаки, без мутаций и легендарных');
+          const x = B.find(y => y.rarity === 'rare') || B[0], c0 = S.coins, r = Lab.advert(x.gid, x.pid);
+          ok(r.ok && Cats.pheno(r.cat)[x.gid] === x.pid && S.strays.list.includes(r.cat) && S.coins === c0 - x.price && validateSave(S).length === 0, `Ядро 11: по объявлению приходит бродяга с видимым признаком «${x.name}» за ${x.price}`);
+          ok(Lab.advert('color', 'zz').error && Lab.advert('__proto__', 'x').error, 'Ядро 11: неверное объявление отклоняется');
+          const at0 = S.strays.at = 0; S.strays.at = Date.now(); const c1 = S.coins, cr = Lab.callStrays(); ok(cr.ok && S.coins === c1 - BALANCE.core.lab.strays && S.strays.at > at0, 'Ядро 11: «позвать бродяг сейчас» — новая компания за монеты');
+        } finally { S = keep; UI.updateCoins = uc; } }
+      { // этап 7: ещё семь мини-игр дворика
+        const keep = S, uc = UI.updateCoins, q = Dynasty.quiet; S = newState(); UI.updateCoins = () => {}; Dynasty.quiet = true;
+        try { ok(Object.keys(PLAY_GAMES).length === 10 && Object.keys(PLAY_GAMES).every(k => k === 'sort' || BALANCE.play.per[k] > 0 && BALANCE.play.cap[k] > 0 && typeof UI.playGame === 'function'), 'Этап 7: в дворике 10 игр, у каждой — награда с потолком');
+          // Игрушки: соединение и конец партии
+          const M = Play.mergeNew(); M.b[0] = 0; M.b[1] = 0; ok(Play.mergeTap(M, 0, 1) && M.b[1] === 1 && M.b[0] === -1 && M.score === 10 && !Play.mergeTap(M, 1, 2), 'Этап 7: «Игрушки» — две одинаковые соединяются в следующую');
+          const M2 = Play.mergeNew(); M2.b = Array.from({ length: 25 }, (_, i) => i % MERGE_TOYS.length); Play.mergeCheck(M2); const M3 = Play.mergeNew(); M3.b = Array.from({ length: 25 }, (_, i) => i < 9 ? i : 8); Play.mergeCheck(M3);
+          ok(!M2.over && M3.over, 'Этап 7: «Игрушки» — конец, только когда поле полное и соединять нечего');
+          let mS = 0; for (let s = 0; s < 10; s++){ const R = mulberry32(s), G = Play.mergeNew(); for (let k = 0; k < 600 && !G.over; k++){ let done = false; for (let a = 0; a < 25 && !done; a++) for (let b = 0; b < 25 && !done; b++) if (Play.mergeTap(G, a, b)) done = true; if (!done) Play.mergeSpawn(G, R); } mS += G.score; }
+          ok(mS / 10 > 100, `Этап 7: «Игрушки» — жадный игрок набирает в среднем ${Math.round(mS / 10)} очков, партия заканчивается`);
+          // Бег по крышам: умный бот бегает долго, без прыжков — падает
+          const bot = seed => { const G = Play.roofNew(seed); for (let i = 0; i < 120 * 90 && !G.over; i++){ const wx = G.x + G.cx, r = Play.roofUnder(G, wx), nx = G.roofs.find(q => q.x0 > wx);
+              if (G.ground && r && nx && r.x1 - wx < G.speed * .09 + 8) Play.roofJump(G); Play.roofStep(G, 1 / 120); } return G; };
+          const lazy = Play.roofNew(3); for (let i = 0; i < 120 * 30 && !lazy.over; i++) Play.roofStep(lazy, 1 / 120); const bots = [1, 2, 3, 4, 5].map(bot);
+          ok(lazy.over && lazy.score < 80 && bots.filter(b => b.score > 600).length >= 4, `Этап 7: «Бег по крышам» — без прыжков кот падает (${lazy.score}), с прыжками у края пробегает далеко (${bots.map(b => b.score).join(', ')})`);
+          // Оркестр: идеальная игра — максимум, случайные нажатия — мало
+          const Rh = Play.rhyNew(5); const perfect = Play.rhyNew(5); perfect.notes.forEach(n => Play.rhyHit(perfect, n.lane, n.t)); Play.rhyTick(perfect, 99);
+          const rnd = Play.rhyNew(5), RR = mulberry32(9); for (let t = 0; t < 40; t += .3) Play.rhyHit(rnd, (RR() * 3) | 0, t); Play.rhyTick(rnd, 99);
+          ok(Rh.notes.length > 30 && perfect.perfect === perfect.notes.length && perfect.miss === 0 && rnd.score < perfect.score / 3 && perfect.over, `Этап 7: «Оркестр» — ${Rh.notes.length} нот; точная игра ${perfect.score}, наугад ${rnd.score}`);
+          // Бега: без подбадривания — далеко не первое место, с умным подбадриванием — победа
+          const race = smart => { const G = Play.raceNew(4); for (let i = 0; i < 30 * 60 && !G.over; i++){ if (smart && G.me.st > .45) Play.raceTap(G); Play.raceStep(G, 1 / 30); } return G; };
+          const r0 = race(false), r1 = race(true), spam = (() => { const G = Play.raceNew(4); for (let i = 0; i < 30 * 60 && !G.over; i++){ Play.raceTap(G); Play.raceStep(G, 1 / 30); } return G; })();
+          ok(r0.place >= 4 && r1.place === 1 && spam.place > r1.place, `Этап 7: «Бега» — без подбадривания место ${r0.place}, с умом ${r1.place}, если жать без остановки — ${spam.place}`);
+          // Лазер: кот бежит к точке, звёзды собираются, ваза встаёт обратно
+          const L = Play.laserNew(2); let t = 0; while (!L.over){ Play.laserStep(L, 1 / 30, L.star.x, L.star.y); t++; }
+          ok(L.stars >= 10 && L.score === Math.max(0, L.stars * 10 - L.oops * 5) && L.vases.every(v => !v.down || L.t - v.down <= 6), `Этап 7: «Лазер» — за 40 с собрано ${L.stars} звёзд, вазы встают обратно`);
+          // Где кот?
+          const Hd = Play.hideNew(3), at = Hd.at; ok(Play.hideTap(Hd, at) === 'found' && Hd.found === 1 && Hd.spots === 7, 'Этап 7: «Где кот?» — нашёл кота, укрытий стало больше');
+          const H2 = Play.hideNew(4); for (let i = 0; i < H2.spots && !H2.over; i++) if (i !== H2.at) Play.hideTap(H2, i); ok(H2.over && H2.miss === 3 && Play.hideTap(H2, 0) === null, 'Этап 7: «Где кот?» — три промаха заканчивают игру');
+          // Пары: колода честная, идеальная память — максимум очков
+          const Mm = Play.memNew(1, 6), cnt = {}; Mm.cards.forEach(c => cnt[c] = (cnt[c] || 0) + 1); ok(Mm.cards.length === 16 && Object.values(cnt).every(n => n === 2), 'Этап 7: «Пары» — 8 пар, каждая ровно по две');
+          const pos = {}; Mm.cards.forEach((c, i) => (pos[c] = pos[c] || []).push(i)); Object.values(pos).forEach(([a, b]) => { Play.memFlip(Mm, a); Play.memFlip(Mm, b); });
+          const Mw = Play.memNew(1, 6); const w0 = Mw.cards.findIndex((c, i) => c !== Mw.cards[0]); Play.memFlip(Mw, 0); const miss = Play.memFlip(Mw, w0); Play.memHide(Mw);
+          ok(Mm.over && Mm.moves === 8 && Mm.score === Math.round(8 * 60 * 1.3) && miss === 'miss' && Mw.open.length === 0 && Mw.moves === 1, `Этап 7: «Пары» — идеальная память ${Mm.score} очков, промах закрывает карточки`);
+          // Награды: ни одна игра не выгоднее рыбалки (≈12,5 монет в минуту), партия даёт не больше потолка
+          const mins = { merge: 4, roof: 1.5, rhythm: 1, race: .6, laser: .8, hide: 1.5, mem: 1.5 }, good = { merge: 1500, roof: 1200, rhythm: 6000, race: 380, laser: 300, hide: 150, mem: 700 };
+          const rate = Object.keys(mins).map(k => [k, Math.min(BALANCE.play.cap[k], Math.floor(good[k] / BALANCE.play.per[k])) / mins[k]]);
+          const fin = Play.finish('roof', 1e6); ok(rate.every(([, v]) => v <= 30) && fin.coins <= BALANCE.play.cap.roof + BALANCE.play.task, 'Этап 7: монеты за мини-игры с потолком (хорошая партия: ' + rate.map(([k, v]) => `${k} ${v.toFixed(0)}/мин`).join(', ') + ')');
+          const tsk = ['2026-1-1', '2026-1-2', '2026-1-3', '2026-1-4', '2026-1-5', '2026-1-6', '2026-1-7', '2026-1-8'].map(d => Play.task(d)); ok(tsk.every(x => PLAY_GAMES[x.g] && x.need > 0), 'Этап 7: задание дня бывает и для новых игр, цель всегда есть');
+          const code = Play.code(), fr = Play.addFriend(code); ok(fr.b && fr.b.roof === 1e6 && validateSave(S).length === 0, 'Этап 7: рекорды новых игр — в коде для друзей и в сохранении');
+        } finally { S = keep; UI.updateCoins = uc; Dynasty.quiet = q; } }
+      { // этап 6: продвинутая генетика, достижения, новая династия
+        const keep = S, uc = UI.updateCoins, q = Dynasty.quiet; S = newState(); UI.updateCoins = () => {}; Dynasty.quiet = true; const pb = Save.pushBackup; Save.pushBackup = () => {};
+        try { const mk = (col, sex, i) => { const g = Debug.geno({}, mulberry32(100 + i)); g.color = col; const c = Cats.make({ g, name: 'К' + i, seed: i, char: 'calm', quirk: 0 }); c.home = 'house'; c.grownAt = 0; if (sex) c.sex = sex; Cats.add(c); return c; };
+          const mom = mk(['orange', 'orange'], 'f', 1), dad = mk(['black', 'black'], 'm', 2), dad2 = mk(['gray', 'gray'], 'm', 3);
+          ok(!Adv.on() && Adv.sign(mom) === '' && Adv.pairError(dad, dad2) === null, 'Этап 6: продвинутая генетика выключена по умолчанию, пол не мешает');
+          Adv.set(true); ok(Adv.on() && Adv.sign(mom) === ' ♀' && Adv.sign(dad) === ' ♂' && /кот и кошка/.test(Adv.pairError(dad, dad2)), 'Этап 6: в продвинутом режиме нужны кот и кошка');
+          let sons = 0, sonsTort = 0, daus = 0, dausTort = 0; const R = mulberry32(7);
+          Adv._pair = { mi: 0, sexes: [] }; for (let i = 0; i < 4000; i++){ const { g } = Genetics.makeKittenGenotype(mom.g, dad.g, R, 0); const sx = Adv._pair.sexes[i], ph = Genetics.phenoOf('color', g.color[0], g.color[1]);
+            if (sx === 'm'){ sons++; if (ph === 'tortie') sonsTort++; } else { daus++; if (ph === 'tortie') dausTort++; } } Adv._pair = null;
+          ok(dausTort === daus && sonsTort / sons < .01 && Math.abs(sons / 4000 - .5) < .03, `Этап 6: рыжая мама × чёрный папа — дочери черепаховые, сыновья рыжие (черепаховых котов ${sonsTort} из ${sons})`);
+          const d = Adv.exactColor(['orange', 'orange'], ['black', 'black']); ok(Math.abs(d.tortie - .5) < 1e-9 && Math.abs(d.orange - .5) < 1e-9, 'Этап 6: честный прогноз окраса учитывает пол котят (50% черепаховых, 50% рыжих)');
+          const pv = Genetics.previewPair(playerView(mom), playerView(dad)), pc = pv.genes.color.list; ok(pv.sexLinked && pc.some(x => x.pheno === 'orange' && x.p > .3), 'Этап 6: прогноз пары в продвинутом режиме — со сцеплением с полом');
+          S.flags.tutorial = TUTORIAL.done; const sv = Places.canBreed; Places.canBreed = () => true; let r; try { r = Breeding.breed(mom.id, dad.id); } finally { Places.canBreed = sv; }
+          ok(r && r.kittens && r.kittens.every(k => k.sex === 'm' || k.sex === 'f') && validateSave(S).length === 0, 'Этап 6: котята получают пол, сохранение в порядке');
+          const old = mk(['black', 'orange'], null, 4); ok(Adv.sex(old) === 'f' && Adv.sex(old) === Adv.sex(old), 'Этап 6: у старых котов пол постоянный, черепаховые — кошки');
+          Adv.set(false); ok(!Adv.on() && !('advGen' in S.settings), 'Этап 6: режим выключается без следов');
+          const b1 = JSON.parse(JSON.stringify(S)); Object.values(b1.cats)[0].sex = 'x'; const b2 = JSON.parse(JSON.stringify(S)); b2.settings.advGen = 'да'; ok(validateSave(b1).length && validateSave(b2).length, 'Этап 6: плохой пол и плохой режим отвергаются');
+          ok(Object.keys(ACH_CATS).length === 7 && Ach.list().length === 21 && Ach.claim().every(a => a.done), 'Этап 6: 21 достижение в 7 категориях, выдаются только выполненные');
+          const c0 = S.coins; S.w3 = undefined; W3.st().shows.wins = 5; const fr = Ach.claim(); ok(fr.some(a => a.id === 'show0') && fr.some(a => a.id === 'show1') && S.coins === c0 + fr.reduce((a, x) => a + x.coins, 0) && Ach.claim().length === 0, 'Этап 6: достижение выдаёт монеты один раз');
+          ok(Ach.setTitle('Призёр') && Ach.title() === 'Призёр' && !Ach.setTitle('Мэр Мурграда') && !Ach.setTitle('<b>'), 'Этап 6: титул — только из полученных');
+          const b3 = JSON.parse(JSON.stringify(S)); b3.ach.title = 'Император'; const b4 = JSON.parse(JSON.stringify(S)); b4.ach.got.__x = 1; ok(validateSave(S).length === 0 && validateSave(b3).length && validateSave(b4).length, 'Этап 6: данные достижений строго проверяются');
+          ok(Prestige.start().error && Prestige.count() === 0, 'Этап 6: новая династия закрыта до 50-го уровня');
+          const T = CONFIG.dynasty.levels; S.dyn.xp = T[T.length - 1]; Dynasty.check(); const nCats = Cats.list().length, coins = S.coins, got = { ...S.dyn.got };
+          const pr = Prestige.start(); ok(pr.ok && Dynasty.level() === 1 && S.dyn.pr === 1 && Cats.list().length === nCats && S.coins === coins && JSON.stringify(S.dyn.got) === JSON.stringify(got) && S.dyn.got.clock, 'Этап 6: новая династия — уровень 1, коты, монеты и мифические коты остаются');
+          ok(Ach.titles().includes(PRESTIGE_TITLES[0]) && Prestige.crest(1).includes('<path') && !/filter/.test(Prestige.crest(3)) && validateSave(S).length === 0, 'Этап 6: особый титул и герб новой династии');
+          Dynasty.check(); ok(Object.keys(S.dyn.got).length === Object.keys(got).length, 'Этап 6: мифические коты не выдаются второй раз');
+        } finally { S = keep; UI.updateCoins = uc; Dynasty.quiet = q; Save.pushBackup = pb; Adv._pair = null; Adv._prev = null; } }
+      { // этап 5: сезоны, сад, кухня, украшения города, фото
+        const keep = S, uc = UI.updateCoins, sf = Season.force, hf = Holiday.force; S = newState(); UI.updateCoins = () => {};
+        try { ok(Season.id(new Date(2026, 0, 5)) === 'winter' && Season.id(new Date(2026, 3, 5)) === 'spring' && Season.id(new Date(2026, 6, 5)) === 'summer' && Season.id(new Date(2026, 9, 5)) === 'autumn' && Season.id(new Date(2026, 11, 1)) === 'winter', 'Этап 5: сезоны по настоящему календарю');
+          Holiday.force = null; Season.force = 'winter'; const lookW = Holiday.look(), giftW = Holiday.giftReady() === Holiday.on(); Season.force = 'summer'; const lookS = Holiday.look();
+          ok(lookW && (Holiday.inSeason() || !lookS) && giftW, 'Этап 5: зимний вид города — вся зима; подарки по-прежнему только в праздничные дни');
+          S.settings.holiday = false; Season.force = 'winter'; ok(!Holiday.look(), 'Этап 5: настройка «без праздника» выключает и зимнее убранство'); delete S.settings.holiday;
+          Season.force = 'summer'; S.coins = 100; const g = Garden.st(); ok(g.beds.length === 6 && Garden.plant(0, 'catgrass').ok && S.coins === 98 && Garden.plant(0, 'mint').error && Garden.plant(1, 'evil').error && Garden.plant(9, 'mint').error, 'Этап 5: сад — посадка за семена, грядка одна на растение');
+          ok(Garden.harvest(0).error && Garden.water(0).ok && Garden.water(0).error, 'Этап 5: сад — незрелое не собрать, полить можно один раз');
+          g.beds[0].at -= 20 * 60e3 * .67 + 1000; const h = Garden.harvest(0); ok(h.n === 2 && g.bag.catgrass === 2 && g.beds[0] === null, 'Этап 5: полив ускоряет рост на треть, урожай — в мешок сада');
+          Season.force = 'autumn'; Garden.plant(1, 'catgrass'); g.beds[1].at -= 21 * 60e3; ok(Garden.harvest(1).n === 3, 'Этап 5: осенью урожай на один больше');
+          Season.force = 'spring'; Garden.plant(2, 'mint'); ok(Math.abs(Garden.need(g.beds[2]) - 30 * 60e3 * .8) < 1, 'Этап 5: весной растёт на 20% быстрее');
+          const t0 = Items.count('treat'); ok(Garden.cook('salad').ok && Items.count('treat') === t0 + 1 && g.bag.catgrass === 3 && Garden.cook('pie').error, 'Этап 5: кухня — рецепт тратит урожай и даёт угощение');
+          S.fish.bag = { gold: 2 }; g.bag.strawberry = 2; const c1 = S.coins; ok(Garden.cook('pie').ok && S.coins === c1 + 30 && !S.fish.bag.gold === false && S.fish.bag.gold === 1 && !g.bag.strawberry, 'Этап 5: пирог с рыбкой — монеты, рыба берётся из ведёрка');
+          const perHour = Math.max(...Object.entries(RECIPES).map(([, R]) => ((R.give.coins || 0) + (R.give.treat || 0) * BALANCE.spend.fair.treat) / Object.entries(R.need).reduce((t, [k, n]) => t + (k === 'fish' ? 20 : PLANTS[k].min / PLANTS[k].yield) * n, 0) * 60));
+          ok(perHour < 60, `Этап 5: кухня не выгоднее других занятий (~${Math.round(perHour)} монет в час с грядки)`);
+          S.coins = 100; ok(TownDecor.buy('bench', 3).ok && S.coins === 50 && TownDecor.buy('lantern', 3).error && TownDecor.buy('__proto__', 4).error && TownDecor.buy('bench', 99).error && TownDecor.buy('fountain2', 4).error, 'Этап 5: украшение города — место одно, деньги проверяются');
+          ok(TOWN_MAP.build(() => true).live.includes('translate(' + TDECOR_SPOTS[3].join(' ') + ')') && TownDecor.remove(3).ok && !TownDecor.st().at[3], 'Этап 5: украшение рисуется на карте и убирается');
+          ok(validateSave(S).length === 0, 'Этап 5: сохранение с садом и украшениями проходит проверку');
+          const bad = [s => s.garden.beds.push({ p: 'mint', at: 1, w: 0 }, null), s => s.garden.beds[0] = { p: 'evil', at: 1, w: 0 }, s => s.garden.bag = { gold: 1 }, s => s.garden.bag.mint = -1, s => s.tdeco = { at: { 3: 'castle' } }, s => s.tdeco = { at: { 40: 'bench' } }, s => s.tdeco.x = 1];
+          ok(bad.every(f => { const b = JSON.parse(JSON.stringify(S)); b.tdeco = b.tdeco || { at: {} }; f(b); return validateSave(b).length > 0; }), 'Этап 5: испорченный сад и украшения отвергаются');
+          const c = Cats.make({ g: Debug.geno({}, mulberry32(5)), name: '<b>Кот</b>', seed: 5, char: 'calm', quirk: 0 }); Cats.add(c); const sc = PHOTO.scene({ place: 'beach', filter: 'retro', frame: 'polaroid', cats: [{ id: c.id, x: 50, pose: 1, mood: 1 }] });
+          ok(sc.startsWith('<svg') && !sc.includes('<b>') && !/filter|feGaussian/.test(sc) && (sc.match(/<[a-z]/g) || []).length < 1500, 'Этап 5: фото — сцена из SVG без имён игрока и без фильтров, в бюджете элементов');
+        } finally { S = keep; UI.updateCoins = uc; Season.force = sf; Holiday.force = hf; } }
+      { // этап 4: «Игровой дворик» — три мини-игры
+        const keep = S, uc = UI.updateCoins, q = Dynasty.quiet; S = newState(); UI.updateCoins = () => {}; Dynasty.quiet = true;
+        try { const R = mulberry32(44), g = Play.g2048New(R);
+          g.b = [1, 1, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; Play.g2048Move(g, 0, R); const row = g.b.slice(0, 4);
+          ok(row[0] === 2 && row[1] === 2 && g.score === 4 && g.b.filter(Boolean).length === 3, 'Этап 4: 2048 — два одинаковых котёнка сливаются в старшего, очки считаются');
+          g.b = [1, 2, 1, 2, 2, 1, 2, 1, 1, 2, 1, 2, 2, 1, 2, 1]; ok(!Play.g2048CanMove(g) && !Play.g2048Move(g, 0, R), 'Этап 4: 2048 — партия заканчивается, когда ходов нет');
+          let rnd = 0, best = 0; for (let n = 0; n < 20; n++){ const G = Play.g2048New(mulberry32(n)); let k = 0; while (!G.over && k++ < 3000) if (!Play.g2048Move(G, k % 4 === 3 ? 1 : k % 2 ? 2 : 0, mulberry32(n * 99 + k))) Play.g2048Move(G, (k + 1) % 4, mulberry32(k)); rnd += G.score; best = Math.max(best, G.score); }
+          ok(rnd / 20 > 300 && best < 40000, `Этап 4: 2048 — простая стратегия набирает в среднем ${Math.round(rnd / 20)} очков, партия всегда заканчивается`);
+          const okLv = [0, 1, 4, 9, 15, 25].every(n => { const L = Play.sortLevel(n); const flat = L.b.flat(); const colors = new Set(flat); return !Play.sortDone(L) && [...colors].every(c => flat.filter(x => x === c).length === L.cap) && L.b.every(b => b.length <= L.cap) && JSON.stringify(Play.sortLevel(n).b) === JSON.stringify(L.b); });
+          const solve = L => { const seen = new Set(), st = [[L.b.map(x => x.slice()), 0]]; while (st.length){ const [b, d] = st.pop(), key = b.map(x => x.join('')).sort().join('|'); if (seen.has(key) || d > 200) continue; seen.add(key); if (seen.size > 60000) return null;
+              const T = { b, cap: L.cap, moves: 0, hist: [] }; if (Play.sortDone(T)) return true; for (let i = 0; i < b.length; i++) for (let j = 0; j < b.length; j++) if (Play.sortCan(T, i, j)){ const c = { b: b.map(x => x.slice()), cap: L.cap, moves: 0, hist: [] }; Play.sortMove(c, i, j); st.push([c.b, d + 1]); } } return false; };
+          ok(okLv && [0, 2, 5, 8].every(n => solve(Play.sortLevel(n)) !== false), 'Этап 4: корзинки — уровни одинаковые при повторе, по 4 кота каждого окраса, каждый уровень решается');
+          const L0 = Play.sortLevel(0), m0 = JSON.stringify(L0.b); let mv = null; for (let i = 0; i < L0.b.length && !mv; i++) for (let j = 0; j < L0.b.length; j++) if (Play.sortCan(L0, i, j)){ mv = [i, j]; break; }
+          Play.sortMove(L0, mv[0], mv[1]); Play.sortUndo(L0); ok(JSON.stringify(L0.b) === m0, 'Этап 4: корзинки — ход отменяется');
+          const D = Play.dropNew(R); for (let i = 0; i < 60 && !D.over; i++){ D.cur = i % 2; Play.dropAdd(D, 60 + (i * 37) % 180, R); for (let s = 0; s < 40; s++) Play.dropStep(D); }
+          ok(D.merges > 5 && D.score > 0 && D.bodies.every(b => b.x >= b.r - .5 && b.x <= D.W - b.r + .5 && b.y <= D.H - b.r + .5 && isFinite(b.x + b.y)), `Этап 4: «Котопад» — котики сливаются (${D.merges} слияний), не вылетают из коробки`);
+          const D2 = Play.dropNew(R); for (let i = 0; i < 400 && !D2.over; i++){ D2.cur = 3 + (i % 2) * 2; Play.dropAdd(D2, 150, R); for (let s = 0; s < 20; s++) Play.dropStep(D2); }
+          ok(D2.over, 'Этап 4: «Котопад» — переполненная коробка заканчивает партию');
+          const c0 = S.coins, r1 = Play.finish('drop', 100000), r2 = Play.finish('g2048', 300), r3 = Play.finish('evil', 5);
+          ok(r1.coins <= BALANCE.play.cap.drop + BALANCE.play.task && r1.rec && S.play.best.drop === 100000 && r2.coins === 2 && r3.error && S.coins > c0, 'Этап 4: награды с потолком за партию, рекорды сохраняются');
+          const s1 = Play.sortWin(0), s2 = Play.sortWin(0); ok(s1.first && s1.coins >= BALANCE.play.sortCoins && !s2.first && s2.coins === 0 && S.play.sortLv === 1, 'Этап 4: корзинки — монеты только за первый проход уровня');
+          const t1 = Play.task(), t2 = Play.task('2027-1-2'); ok(PLAY_GAMES[t1.g] && t1.need > 0 && typeof t2.done === 'number', 'Этап 4: задание дня — одно, по желанию (без серий)');
+          const code = Play.code(), fr = Play.addFriend(code), bad = [Play.addFriend('MGP1-' + W3.b64('{"n":"x","b":{"__proto__":1}}')), Play.addFriend('MGP1-' + W3.b64('{"n":"x","b":{"drop":1},"x":1}')), Play.addFriend('junk')];
+          ok(fr.name && fr.b.drop === 100000 && bad.every(x => x.error) && validateSave(S).length === 0, 'Этап 4: код рекордов для друга строго проверяется; сохранение в порядке');
+          const bp = JSON.parse(JSON.stringify(S)); bp.play.best.drop = -1; const bp2 = JSON.parse(JSON.stringify(S)); bp2.play.x = 1; ok(validateSave(bp).length && validateSave(bp2).length, 'Этап 4: испорченные данные дворика отвергаются');
+        } finally { S = keep; UI.updateCoins = uc; Dynasty.quiet = q; } }
+      { // этап 3: волна 3 — выставки, экспедиции, сюжет, башня, три мифических кота
+        const keep = S, uc = UI.updateCoins, q = Dynasty.quiet; S = newState(); S.flags.tutorial = TUTORIAL.done; UI.updateCoins = () => {}; Dynasty.quiet = true;
+        try { const R = mulberry32(303), th = W3.theme(), mk = (look, name, char = 'calm') => { const c = Cats.make({ g: Debug.geno(look, R), name, char }); c.home = 'house'; c.grownAt = 0; Cats.add(c); return c; };
+          ok(SHOW_THEMES.every(t => W3.themeIds(t).length > 0) && W3.theme(Date.UTC(2026, 11, 14)).id !== W3.theme(Date.UTC(2026, 11, 21)).id, 'Этап 3: у каждой темы выставки есть подходящие признаки, тема меняется каждую неделю');
+          const fitId = W3.themeIds(th)[0], other = Genetics.phenoIds(th.key).find(id => !W3.themeIds(th).includes(id) && id !== 'none');
+          const a = mk({ [th.key]: fitId }, 'Подходящий'), b = mk(other ? { [th.key]: other } : {}, 'Мимо темы');
+          let wa = 0, wb = 0; for (let d = 1; d <= 150; d++){ const day = `2027-1-${d}`, top = Math.max(...W3.rivals('theme', day).map(x => x.score)); if (W3.score(a, 'theme', day, th) > top) wa++; if (W3.score(b, 'theme', day, th) > top) wb++; }
+          ok(W3.fits(a, th) && !W3.fits(b, th) && wa / 150 >= .3 && wb / 150 < .1, `Этап 3: подходящий к теме кот побеждает в «Теме недели» в ${Math.round(wa / 1.5)}% дней, неподходящий — в ${Math.round(wb / 1.5)}% (редкость не решает всё)`);
+          const c0 = S.coins, r1 = W3.enter(a.id, 'theme'), r2 = W3.enter(b.id, 'theme'), m = Dynasty.special('forest'), r3 = W3.enter(m.id, 'charm');
+          ok(r1.place >= 1 && S.coins === c0 + r1.coins && r2.error && r3.error && /вне конкурса/.test(r3.error) && W3.st().shows.hist.length === 1 && !Dynasty.special('forest'), 'Этап 3: выставка раз в день на категорию, мифические — вне конкурса, приз зачислен, Хранитель Леса приходит один раз');
+          const code = W3.showCode(), fr = W3.addFriend(code), bad = [W3.addFriend('MGS1-' + W3.b64('{"w":1,"n":"x","sc":{"__proto__":5}}')), W3.addFriend('MGS1-' + 'A'.repeat(500)), W3.addFriend('MGS1-' + W3.b64(JSON.stringify({ w: Weekly.week(), n: 'X', sc: { theme: 5 }, evil: 1 }))), W3.addFriend('<script>')];
+          ok(code && fr.name && fr.sc.theme === r1.score && bad.every(x => x.error) && W3.rivals('theme').some(x => x.friend), 'Этап 3: код выставки для друга — только имя и очки, чужие коды строго проверяются');
+          const c = mk({}, 'Третий', 'goof'), d0 = Cats.list().length;
+          const e1 = W3.start('forest', [a.id]), e2 = W3.start('ruins', [a.id, b.id]), t1 = W3.start('mountains', [a.id, b.id]), e3 = W3.start('lake', [a.id, c.id]), e4 = W3.finish(t1.trip.id, 0);
+          ok(e1.error && e2.error && t1.trip && e3.error && e4.error && W3.onTrip(a.id), 'Этап 3: в экспедиции 2–3 кота, занятых не берут, катакомбы закрыты до середины истории, раньше срока не вернуться');
+          t1.trip.end = Date.now() - 1; const f1 = W3.finish(t1.trip.id, 1);
+          ok(f1.coins > 0 && f1.story && f1.story.id === 'map' && f1.sparks >= 1 && !W3.onTrip(a.id) && Cats.list().length === d0 && Cats.get(a.id).home === 'house' && Cats.get(b.id).home === 'house', 'Этап 3: команда вернулась целой (никто не потерялся), монеты, первая находка сюжета, грозовая искра');
+          let trips = 1, storm = null; while (!S.dyn.got.storm && trips < 10){ const t = W3.start('mountains', [a.id, b.id, c.id]).trip; t.end = 0; const r = W3.finish(t.id, 0); storm = storm || (r.myth && r.myth.myth === 'storm'); trips++; }
+          ok(S.dyn.got.storm && trips >= 3 && trips <= BALANCE.w3.trips.sparks, `Этап 3: Грозовой Дух пришёл после ${trips} горных экспедиций — не чистая удача, искры копятся`);
+          { const ch0 = W3.st().story.ch, lv0 = S.dyn.xp; S.dyn.xp = 0; const t0 = W3.start('lake', [a.id, c.id]).trip; if (t0){ t0.end = 0; W3.finish(t0.id, 1); }
+            ok(ch0 === 0 || (W3.st().story.ch === ch0 && !W3.chapterReady()), `Этап 6: глава сюжета ждёт уровня династии (глава ${ch0 + 1} — с уровня ${STORY_LV[ch0]})`); S.dyn.xp = Math.max(lv0, CONFIG.dynasty.levels[STORY_LV[STORY_LV.length - 1] - 1]); }
+          for (const loc of ['lake', 'mountains', 'ruins', 'forest']){ if (W3.towerOpen()) break; while (STORY[W3.st().story.ch] && STORY[W3.st().story.ch].loc !== loc && STORY[W3.st().story.ch].loc !== 'any') break;
+            const t = W3.start(loc, [a.id, c.id]).trip; if (!t) break; t.end = 0; W3.finish(t.id, 1); }
+          ok(W3.towerOpen() && S.dyn.got.aurora && W3.museum().story.every(s => s.got) && W3.museum().myths.length >= 3 && validateSave(S).length === 0, 'Этап 3: пять находок открывают башню с музеем, приходит Северное Сияние; сохранение проходит проверку');
+          const bad1 = JSON.parse(JSON.stringify(S)); bad1.w3.trips.active = [{ id: 'x', loc: 'moon', cats: ['a'], start: 0, end: 0, ev: 0, pick: -1 }]; const bad2 = JSON.parse(JSON.stringify(S)); bad2.w3.hack = 1; const bad3 = JSON.parse(JSON.stringify(S)); bad3.w3.shows.wins = -5;
+          ok(validateSave(bad1).length && validateSave(bad2).length && validateSave(bad3).length, 'Этап 3: испорченные данные выставок и экспедиций отвергаются');
+          ok(['aurora', 'storm', 'forest'].every(id => { const s = Debug.mythSvg(id, 't3' + id); return s.length > 2000 && !/filter|<script/.test(s) && mythWhen(id) && !DYN_MYTH_IDS.includes(id); }), 'Этап 3: три новых мифических кота нарисованы кодом (без фильтров), не за уровень династии');
+        } finally { S = keep; UI.updateCoins = uc; Dynasty.quiet = q; } }
+      { // этап 2: «Мурджек» и «Кот на шкафу» — честный возврат, оборванные партии, проверка сохранения
+        const j = Debug.jackSim(30000, 7), c2 = Debug.crashSim(30000, 9, 2), c5 = Debug.crashSim(30000, 10, 5);
+        ok(j.rtp > .965 && j.rtp < 1.0, `Этап 2: «Мурджек» возвращает ${(j.rtp * 100).toFixed(1)}% ставок (цель 97–99%)`);
+        ok(c2.rtp > .92 && c2.rtp < .99 && c5.rtp > .9 && c5.rtp < 1.01 && c2.max <= 50, `Этап 2: «Кот на шкафу» возвращает ${(c2.rtp * 100).toFixed(1)}% (×2) и ${(c5.rtp * 100).toFixed(1)}% (×5), максимум ×${c2.max}`);
+        ok(Jack.total(['ace:ginger', 'king:black']) === 21 && Jack.isJack(['ace:ginger', 'kit:tabby']) && Jack.total(['ace:ginger', 'ace:black', '9:calico']) === 21 && Jack.total(['king:black', 'queen:tabby', '5:ginger']) === 25 && Jack.shoe().length === 52 * CONFIG.casino.jack.decks, 'Этап 2: счёт муров (Мурлыка 1 или 11, картинки по 10), колода 52 × колоды');
+        const keep = S, uc = UI.updateCoins; S = newState(); UI.updateCoins = () => {}; S.coins = 100;
+        try { Casino.jackStart(20); const c0 = S.coins; Casino.settlePending(); const okJ = !S.casino.jack && S.coins >= c0;
+          Casino.crashStart(40); const c1 = S.coins; Casino.settlePending(); const okC = !S.casino.crash && S.coins === c1 + 40;
+          const bad = JSON.parse(JSON.stringify(S)); bad.casino.jack = { bet: 10, p: ['<img>'], d: [] }; const bad2 = JSON.parse(JSON.stringify(S)); bad2.casino.crash = { bet: 10, at: 999 };
+          ok(okJ && okC && validateSave(S).length === 0 && validateSave(bad).length > 0 && validateSave(bad2).length > 0 && Casino.jackStart(15).error && Casino.crashStart(1000).error, 'Этап 2: оборванные партии доигрываются (ставка не пропадает), чужие данные партии отвергаются, ставки только из списка'); }
+        finally { S = keep; UI.updateCoins = uc; }
+        const W = CONFIG.casino.wheel, leg = W.find(x => x.kind === 'cat'), vt = W.reduce((n, x) => n + (x.vw || x.w), 0);
+        ok(leg.w === 1.5 && (leg.vw || leg.w) / vt < .06, 'Этап 2: легендарный кот на колесе — шанс 1,5%, сектор поменьше'); }
+      { // этап 2: 30 рыб — места, ночь, сезоны; заработок в минуту почти не меняется (было ≈13,1 мон./мин до расширения)
+        const all = Debug.fishSim(4000, 77), C = ['port', 'park', 'cape'].flatMap(sp => [false, true].flatMap(night => ['winter', 'spring', 'summer', 'autumn'].map(season => [sp, { night, season }])));
+        const evc = (sp, ctx) => FISH_IDS.reduce((n, id) => n + Fishing.chance(id, sp, 1, ctx) * FISH[id].price * (all.catchRate[id] || 0), 0), base = evc('port', 'all');
+        const worst = Math.max(...C.map(([sp, ctx]) => all.coinsPerMin * evc(sp, ctx) / base));
+        ok(all.coinsPerMin >= 10 && all.coinsPerMin <= 15 && worst <= 15.5, `Этап 2: заработок на рыбалке ${all.coinsPerMin.toFixed(1)} мон./мин (было 13,1), в самом выгодном месте и времени ≈ ${worst.toFixed(1)}`);
+        ok(C.every(([sp, ctx]) => FISH_IDS.filter(id => Fishing.can(id, sp, ctx)).length >= 10) && FISH_IDS.every(id => C.some(([sp, ctx]) => Fishing.can(id, sp, ctx))), 'Этап 2: везде клюёт не меньше 10 видов, каждую рыбу где-то и когда-то можно поймать');
+        ok(!Fishing.can('eel', 'port', { night: false, season: 'winter' }) && Fishing.can('eel', 'port', { night: true, season: 'winter' }) && !Fishing.can('smelt', 'port', { night: false, season: 'summer' }) && !Fishing.can('roach', 'cape', { night: false, season: 'summer' }) && Fishing.season(new Date(2026, 11, 16)) === 'winter' && Fishing.season(new Date(2026, 6, 1)) === 'summer', 'Этап 2: ночные, сезонные и «местные» рыбы клюют только в своё время и месте');
+        ok(FISH_IDS.every(id => FISH[id].desc && drawFish(id).length > 300 && !/filter|<script/.test(drawFish(id)) && Fishing.where(id).length > 2), 'Этап 2: у каждой рыбы своя картинка, описание и подпись «где клюёт»'); }
+      ok(Math.abs(cnt.herring / 4000 - Fishing.chance('herring', 'cape', 1, 'all')) < .03, 'Волна 2: у маяка селёдка клюёт так часто, как написано');
       // живой город: маршруты горожан идут по дорогам, сценки внутри карты, нажатие на сценку даёт награду не чаще лимита
       ok(TOWN_EAST.WALK.length >= 6 && TOWN_EAST.WALK.every(w => TOWN_EAST.FIG[w.kind] && w.route.every((k, i) => TOWN_MAP.nodes[k] && (i === 0 || TOWN_MAP.edges[w.route[i - 1]].includes(k)))), 'Волна 2: у каждого горожанина свой маршрут по дорогам');
       ok(Object.entries(TOWN_EAST.SCENES).length >= 5 && Object.entries(TOWN_EAST.SCENES).every(([id, s]) => s.at[0] > 40 && s.at[0] < TOWN_MAP.W - 40 && s.at[1] > 60 && s.at[1] < TOWN_MAP.H - 10 && s.text && TOWN_EAST.sceneArt(id).length > 50 && !/filter|<script|on\w+=/.test(TOWN_EAST.sceneArt(id))), 'Волна 2: сценки нарисованы внутри карты, без фильтров и скриптов');

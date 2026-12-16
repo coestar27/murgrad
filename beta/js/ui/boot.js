@@ -18,6 +18,7 @@ function boot(){
   if (S.flags.tutorial < TUTORIAL.done && !Cats.list().some(c => c.tags.includes('tut'))) Tutorial.start();
   Cats.list().forEach(c => Codex.observe(c));
   Dynasty.check(); UI.dynPill(); // мифические коты, заслуженные прошлыми достижениями (после миграции 7 → 8)
+  if (typeof Casino !== 'undefined' && Casino.settlePending) Casino.settlePending(); // этап 2: доиграть оборванную партию казино — монеты не пропадают
   Cats.dayTick(); // дополнение 2: игровой день, в который игрок зашёл, — шаг взросления (в реальном времени коты не стареют)
   Save.write();
   S.lastSeen = Date.now();

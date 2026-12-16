@@ -55,28 +55,76 @@ const Art = {
   top(d, o = 1){ return `<path d="${d}" fill="url(#aTop)" opacity="${o}" pointer-events="none"/>`; },
   /** Блик-«ободок»: короткая светлая дуга на выпуклой стороне. */
   rim(d, w = 2.4, o = .7){ return `<path d="${d}" fill="none" stroke="#FFFFFF" stroke-width="${w}" stroke-linecap="round" opacity="${o}" pointer-events="none"/>`; },
-  /** Город (полировка): живая изгородь вдоль линии (по горизонтали или вертикали). Подстриженная, светлая сверху, с тенью вправо-вниз. */
-  hedge(x1, y1, x2, y2, t = 9){ const O = THEME.outline, hz = y1 === y2, x = Math.min(x1, x2) - (hz ? 0 : t / 2), y = Math.min(y1, y2) - (hz ? t / 2 : 0), w = hz ? Math.abs(x2 - x1) : t, h = hz ? t : Math.abs(y2 - y1);
-    let bumps = ''; if (hz) for (let k = x + 2; k < x + w - 4; k += 8) bumps += `M${k.toFixed(1)} ${(y + 3).toFixed(1)} q2.5 -2.6 5 0 `; else for (let k = y + 3; k < y + h - 3; k += 8) bumps += `M${(x + 2).toFixed(1)} ${(k + 2).toFixed(1)} q2.3 -2.4 4.6 0 `;
-    return `<rect x="${(x + 2.5).toFixed(1)}" y="${(y + 3).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="4" fill="#2B1F35" opacity=".16" pointer-events="none"/>` +
-      `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="4" fill="#3FA885" stroke="${O}" stroke-width="1.8"/>` +
-      `<path d="${bumps}" stroke="#8FD3A0" stroke-width="1.8" fill="none" stroke-linecap="round" pointer-events="none"/>`; },
-  /** Бордюр из светлого камня вокруг площадки или газона (вместо тёмной рамки). */
+  /** Город (полировка 2): живая изгородь — бугристые кусты из кругов разного оттенка: тень снизу справа, тёмная основа, светлые купола, блики сверху. */
+  hedge(x1, y1, x2, y2, t = 9){ const O = THEME.outline, hz = y1 === y2, L = hz ? Math.abs(x2 - x1) : Math.abs(y2 - y1), n = Math.max(2, Math.round(L / 7)), f = v => v.toFixed(1);
+    let a = '', b = '', c = '', h = '', sh = '';
+    for (let i = 0; i <= n; i++){ const u = i / n, j = ((i * 37 + (x1 | 0) * 7 + (y1 | 0)) % 5) / 5, px = hz ? Math.min(x1, x2) + u * L : x1, py = hz ? y1 : Math.min(y1, y2) + u * L, w = j * 1.6;
+      a += `M${f(px)} ${f(py + w * .3)} h.01 `; sh += `M${f(px + 2.5)} ${f(py + 3.2)} h.01 `;
+      if (i % 2 === 0) b += `M${f(px + (hz ? 1 : -1))} ${f(py - 1.8 - w * .4)} h.01 `; else c += `M${f(px)} ${f(py - 1.2)} h.01 `;
+      if (i % 3 !== 1) h += `M${f(px - 1.5)} ${f(py - 3.4 - w * .3)} h.01 `; }
+    const r = t;
+    return `<path d="${sh}" stroke="#2B1F35" stroke-opacity=".16" stroke-width="${r + 1}" stroke-linecap="round" pointer-events="none"/>` +
+      `<path d="${a}" stroke="${O}" stroke-width="${r + 2.4}" stroke-linecap="round"/><path d="${a}" stroke="#2E8A6C" stroke-width="${r}" stroke-linecap="round"/>` +
+      `<path d="${b} ${c}" stroke="#3FA885" stroke-width="${f(r * .66)}" stroke-linecap="round" pointer-events="none"/>` +
+      `<path d="${h}" stroke="#8FD3A0" stroke-width="${f(r * .26)}" stroke-linecap="round" opacity=".85" pointer-events="none"/>`; },  /** Бордюр из светлого камня вокруг площадки или газона (вместо тёмной рамки). */
   curb(x, y, w, h, rx = 6){ return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="none" stroke="#2B1F35" stroke-opacity=".22" stroke-width="6.5" pointer-events="none"/>` +
       `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="none" stroke="#E6DCCB" stroke-width="4" pointer-events="none"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="none" stroke="#FFFFFF" stroke-opacity=".6" stroke-width="1.2" stroke-dasharray="10 4" pointer-events="none"/>`; },
-  /** Клумба: тёмная земля и цветы трёх цветов. */
-  bed(x, y, w, h, seed = 1){ const O = THEME.outline, C = ['#E86A86', '#F5C04A', '#FFFFFF', '#8C7FE0']; let d = ['', '', '', ''], k = 0;
-    for (let i = 0; i < Math.max(3, Math.round(w / 9)); i++) for (let j = 0; j < Math.max(1, Math.round(h / 9)); j++){ const cx = x + 5 + i * (w - 10) / Math.max(1, Math.round(w / 9) - 1), cy = y + 4 + j * (h - 8) / Math.max(1, Math.round(h / 9) - 1) + ((i + seed) % 2) * 1.5; d[(i + j + seed) % 4] += `M${cx.toFixed(1)} ${cy.toFixed(1)} h.01 `; k++; }
-    return `<rect x="${x + 1.5}" y="${y + 2.5}" width="${w}" height="${h}" rx="${Math.min(w, h) / 2}" fill="#2B1F35" opacity=".14" pointer-events="none"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${Math.min(w, h) / 2}" fill="#8A5A3C" stroke="${O}" stroke-width="1.8"/>` +
-      `<path d="M${x + 3} ${y + h / 2} H${x + w - 3}" stroke="#3FA885" stroke-width="${Math.max(4, h - 6)}" stroke-linecap="round" opacity=".9"/>` +
-      `<path d="${d.join('')}" stroke="${O}" stroke-width="6.4" stroke-linecap="round"/>` + d.map((p, i) => p ? `<path d="${p}" stroke="${C[i]}" stroke-width="4.4" stroke-linecap="round"/>` : '').join(''); },
-  /** Грядки огорода: несколько рядов земли с ростками (капуста, морковь). */
-  garden(x, y, rows, w){ const O = THEME.outline; let s = '';
-    for (let r = 0; r < rows; r++){ const yy = y + r * 15, veg = r % 3; s += `<rect x="${x + 2}" y="${yy + 3}" width="${w}" height="10" rx="5" fill="#2B1F35" opacity=".14"/><rect x="${x}" y="${yy}" width="${w}" height="10" rx="5" fill="#9A6644" stroke="${O}" stroke-width="1.6"/><path d="M${x + 3} ${yy + 3} H${x + w - 3}" stroke="#B98462" stroke-width="1.4"/>`;
-      let d = ''; for (let k = x + 7; k < x + w - 4; k += 11) d += veg === 0 ? `M${k} ${yy + 5} h.01 ` : `M${k} ${yy + 6} l-2 -6 M${k} ${yy + 6} l2 -6 `;
-      s += veg === 0 ? `<path d="${d}" stroke="#7FCB8F" stroke-width="7" stroke-linecap="round"/><path d="${d}" stroke="#3FA885" stroke-width="3.5" stroke-linecap="round"/>` : `<path d="${d}" stroke="#3FA885" stroke-width="1.8" stroke-linecap="round"/>` + (veg === 1 ? `<path d="${d.replace(/l-?2 -6 /g, 'l0 2 ')}" stroke="#F08A4B" stroke-width="3" stroke-linecap="round"/>` : ''); }
-    return s; },
-  /** Затемнение по времени суток поверх сцены (ставить после котов и декора, перед светом ламп). */
+  /** Клумба (полировка 2): земляная горка неправильной формы с каменным бордюром, кустики цветов разной высоты, листья, контактная тень. Без тёмной обводки по контуру. */
+  bed(x, y, w, h, seed = 1){ const C = ['#E86A86', '#F5C04A', '#FFFFFF', '#8C7FE0', '#F08A4B'], f = v => v.toFixed(1), cx = x + w / 2, cy = y + h / 2;
+    let R = seed * 9301 + 49297; const rnd = () => (R = (R * 9301 + 49297) % 233280) / 233280;
+    let soil = '', st = ''; const N = 10; for (let i = 0; i <= N; i++){ const a = i / N * Math.PI * 2, k = .86 + rnd() * .2, px = cx + Math.cos(a) * w / 2 * k, py = cy + Math.sin(a) * h / 2 * k; soil += (i ? ' L' : 'M') + `${f(px)} ${f(py)}`; if (i < N) st += `M${f(px)} ${f(py)} h.01 `; }
+    let lv = '', lv2 = '', fl = ['', '', '', '', ''], stem = ''; const n = Math.max(3, Math.round(w * h / 70));
+    for (let i = 0; i < n; i++){ const px = x + 4 + rnd() * (w - 8), py = y + 3 + rnd() * (h - 5), tall = 2 + rnd() * 5, c = (i + seed) % (w > 30 ? 5 : 3);
+      lv += `M${f(px - 1.6)} ${f(py)} h.01 M${f(px + 1.8)} ${f(py + .6)} h.01 `; lv2 += `M${f(px)} ${f(py - 1)} h.01 `; stem += `M${f(px)} ${f(py)} V${f(py - tall)} `; fl[c] += `M${f(px)} ${f(py - tall)} h.01 `; }
+    if (typeof Holiday !== 'undefined' && (Holiday.look ? Holiday.look() : Holiday.on())) return Art.contact(cx + 2, cy + h * .35, w * .56, h * .32, .8) + `<path d="${soil} Z" fill="#FFFFFF" stroke="#B9C6DC" stroke-width="1.2"/><path d="${st}" stroke="#D9D0C3" stroke-width="3" stroke-linecap="round"/><path d="${lv2}" stroke="#2E8A6C" stroke-width="3" stroke-linecap="round"/>`; // праздник: клумба под снегом, торчат веточки
+    return Art.contact(cx + 2, cy + h * .35, w * .56, h * .32, .8) + `<path d="${soil} Z" fill="#8A6244"/><path d="${soil} Z" fill="url(#aTop)" opacity=".35" pointer-events="none"/>` +
+      `<path d="${st}" stroke="#7A6E62" stroke-width="5.4" stroke-linecap="round"/><path d="${st}" stroke="#D9D0C3" stroke-width="4" stroke-linecap="round"/>` +
+      `<g pointer-events="none"><path d="${lv}" stroke="#2E8A6C" stroke-width="4.4" stroke-linecap="round"/><path d="${lv2}" stroke="#4FB58C" stroke-width="3.6" stroke-linecap="round"/><path d="${stem}" stroke="#2E8A6C" stroke-width="1.1"/>` +
+      fl.map((p, i) => p ? `<path d="${p}" stroke="#2B1F35" stroke-width="4.6" stroke-linecap="round" stroke-opacity=".55"/><path d="${p}" stroke="${C[i]}" stroke-width="3.4" stroke-linecap="round"/>` : '').join('') + '</g>'; },
+  /** Огород (полировка 2): деревянный бортик, грядки с землёй и растениями (капуста, морковь, ростки); по желанию лейка. */
+  garden(x, y, rows, w, can = true){ const O = THEME.outline, H = rows * 15 + 6; let s = Art.contact(x + w / 2 + 3, y + H, w * .55, 5, .8) +
+      `<rect x="${x - 4}" y="${y - 4}" width="${w + 8}" height="${H + 2}" rx="2" fill="#B98A5A" stroke="${O}" stroke-width="1.8"/><rect x="${x - 1}" y="${y - 1}" width="${w + 2}" height="${H - 4}" fill="#7E5A3E"/>` +
+      `<path d="M${x - 4} ${y - 2} h${w + 8}" stroke="#E3C28F" stroke-width="1.4"/><path d="M${x + w / 3} ${y - 4} v4 M${x + w * 2 / 3} ${y - 4} v4" stroke="${O}" stroke-width="1" opacity=".5"/>`;
+    for (let r = 0; r < rows; r++){ const yy = y + 1 + r * 15, veg = r % 3; s += `<path d="M${x + 3} ${yy + 9} H${x + w - 3}" stroke="#9A6E4E" stroke-width="8" stroke-linecap="round"/><path d="M${x + 4} ${yy + 6.5} H${x + w - 4}" stroke="#B48764" stroke-width="2" stroke-linecap="round"/>`;
+      let d = ''; for (let k = x + 7; k < x + w - 4; k += 10) d += veg === 0 ? `M${k} ${yy + 7} h.01 ` : `M${k} ${yy + 9} l-2.4 -6 M${k} ${yy + 9} l2.4 -6 M${k} ${yy + 9} v-7 `;
+      s += veg === 0 ? `<path d="${d}" stroke="${O}" stroke-width="8.4" stroke-linecap="round"/><path d="${d}" stroke="#7FCB8F" stroke-width="6.6" stroke-linecap="round"/><path d="${d.replace(/h\.01/g, 'h.01')}" stroke="#3FA885" stroke-width="3" stroke-linecap="round"/>`
+        : `<path d="${d}" stroke="#3FA885" stroke-width="1.8" stroke-linecap="round"/>` + (veg === 1 ? `<path d="${d.replace(/ l-2\.4 -6 M[\d.]+ [\d.]+ l2\.4 -6 M[\d.]+ [\d.]+ v-7 /g, ' v.01 ')}" stroke="#F08A4B" stroke-width="3.2" stroke-linecap="round"/>` : ''); }
+    if (can) s += `<g>${Art.contact(x + w + 12, y + H - 1, 7, 2)}<path d="M${x + w + 6} ${y + H - 2} v-9 h11 v9 z" fill="#8FC9E8" stroke="${O}" stroke-width="1.6"/><path d="M${x + w + 17} ${y + H - 9} l6 -5" stroke="${O}" stroke-width="2.2"/><path d="M${x + w + 8} ${y + H - 11} q4.5 -6 9 0" fill="none" stroke="${O}" stroke-width="1.4"/></g>`;
+    return s; },  /** Куст (полировка 2): 3–4 купола разного оттенка, блик сверху, тень снизу, трава у основания, по желанию цветы. form: 0 — круглый, 1 — вытянутый, 2 — низкий. */
+  shrub(x, y, r = 8, fl = false, form = 0){ const O = THEME.outline, f = v => v.toFixed(1), sx = form === 1 ? .8 : form === 2 ? 1.35 : 1, sy = form === 1 ? 1.3 : form === 2 ? .7 : 1;
+    const P = [[-.6, .1, .7], [.55, .15, .66], [0, -.35, .82], [form === 1 ? .1 : -.15, form === 1 ? -.95 : -.7, .45]];
+    const d = P.map(([a, b, k]) => `M${f(x + a * r * sx)} ${f(y + b * r * sy)} h.01`).join(' ');
+    return Art.contact(x + 2, y + r * .55 * sy, r * 1.3 * sx, r * .35, .9) + `<path d="${d}" stroke="${O}" stroke-width="${f(r * 1.5 + 2.4)}" stroke-linecap="round"/><path d="${d}" stroke="#2E8A6C" stroke-width="${f(r * 1.5)}" stroke-linecap="round"/>` +
+      `<g pointer-events="none"><path d="M${f(x + r * .1 * sx)} ${f(y - r * .4 * sy)} h.01 M${f(x - r * .6 * sx)} ${f(y)} h.01" stroke="#3FA885" stroke-width="${f(r * 1.05)}" stroke-linecap="round"/><path d="M${f(x - r * .35 * sx)} ${f(y - r * .75 * sy)} h.01 M${f(x + r * .3 * sx)} ${f(y - r * .2 * sy)} h.01" stroke="#7FCB8F" stroke-width="${f(r * .42)}" stroke-linecap="round" opacity=".9"/>` +
+      `<path d="M${f(x - r * 1.1 * sx)} ${f(y + r * .55 * sy)} l1.5 -4 l1.5 4 M${f(x + r * .95 * sx)} ${f(y + r * .55 * sy)} l1.5 -4.5 l1.5 4.5" stroke="#5DAE74" stroke-width="1.6" fill="none" stroke-linecap="round"/>` +
+      (fl ? `<path d="M${f(x + r * .35)} ${f(y - r * .3)} h.01 M${f(x - r * .55)} ${f(y + r * .1)} h.01" stroke="#E86A86" stroke-width="3.2" stroke-linecap="round"/><path d="M${f(x - r * .1)} ${f(y - r * .8 * sy)} h.01 M${f(x + r * .7)} ${f(y + r * .25)} h.01" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round"/>` : '') + '</g>'; },
+  /** Садовый сарай (полировка 2): доски, крыша с тенью под свесом, дверь, контактная тень; ступенька. */
+  shed(x, y, w = 34, h = 28, roof = '#8C7FE0'){ const O = THEME.outline, st = (k = 2.6) => `stroke="${O}" stroke-width="${k}" stroke-linejoin="round"`;
+    return Art.contact(x + w / 2 + 4, y + h + 2, w * .7, 5) + `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#C98A4B" ${st()}/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#aBoards)" pointer-events="none"/>` + Art.side(x, y, w, h) +
+      `<rect x="${x}" y="${y}" width="${w}" height="6" fill="url(#aAO)" pointer-events="none"/><path d="M${x - 6} ${y + 2} L${x + w / 2} ${y - 17} L${x + w + 6} ${y + 2} Z" fill="${roof}" ${st()}/><path d="M${x - 6} ${y + 2} L${x + w / 2} ${y - 17} L${x + w + 6} ${y + 2} Z" fill="url(#aShingle)" pointer-events="none"/>` + Art.top(`M${x + w / 2} ${y - 17} L${x - 6} ${y + 2} H${x + w / 2} Z`, .5) +
+      `<rect x="${x + w / 2 - 6}" y="${y + h - 18}" width="12" height="18" fill="#8A5A2E" ${st(2)}/><circle cx="${x + w / 2 + 3}" cy="${y + h - 9}" r="1.3" fill="#F5C04A"/><rect x="${x + w / 2 - 9}" y="${y + h}" width="18" height="3.5" rx="1.2" fill="#D9CBB4" ${st(1.2)}/>` +
+      `<path d="M${x - 8} ${y + h} l4 -14 l3 14" stroke="#8A5A2E" stroke-width="2" fill="none"/>`; },  /** Ветвистое дерево (полировка 2): берёза или фруктовое — ствол с ветками, крона из 5 частей разного оттенка, блики, плоды; в праздник снег на ветках, зелень видна. Возвращает { trunk, crown }. */
+  bough(x, y, r, kind, ny){ const O = THEME.outline, f = v => (+v).toFixed(1), R = r * 1.25, birch = kind === 'birch';
+    const L = birch ? [[-.55, .05, .5, '#6DBE80'], [.5, -.05, .48, '#7FCB8F'], [-.2, -.5, .52, '#8FD3A0'], [.3, -.6, .42, '#7FCB8F'], [0, -.05, .5, '#8FD3A0']]
+                    : [[-.6, .1, .52, '#2E8A6C'], [.6, .05, .5, '#3FA885'], [-.25, -.45, .58, '#3FA885'], [.35, -.5, .5, '#4FB58C'], [0, .05, .56, '#3FA885']];
+    const tc = birch ? '#F4F1EA' : '#8A5A2E', ty = y + R * 1.05;
+    let trunk = `<path d="M${f(x)} ${f(ty)} V${f(y - R * .1)} M${f(x)} ${f(y + R * .35)} L${f(x - R * .45)} ${f(y - R * .05)} M${f(x)} ${f(y + R * .15)} L${f(x + R * .42)} ${f(y - R * .2)}" stroke="${O}" stroke-width="${birch ? 5.4 : 6.4}" stroke-linecap="round" fill="none"/>` +
+      `<path d="M${f(x)} ${f(ty - .5)} V${f(y - R * .1)} M${f(x)} ${f(y + R * .35)} L${f(x - R * .45)} ${f(y - R * .05)} M${f(x)} ${f(y + R * .15)} L${f(x + R * .42)} ${f(y - R * .2)}" stroke="${tc}" stroke-width="${birch ? 3 : 3.8}" stroke-linecap="round" fill="none"/>` +
+      (birch ? `<path d="M${f(x - 1.4)} ${f(ty - R * .25)} h2.4 M${f(x - .6)} ${f(ty - R * .55)} h1.8 M${f(x - 1.2)} ${f(ty - R * .8)} h2" stroke="${O}" stroke-width="1.3"/>` : `<path d="M${f(x + 1)} ${f(ty - 2)} V${f(y + R * .45)}" stroke="#6E4524" stroke-width="1.2"/>`);
+    let crown = L.map(([a, b, k]) => `<circle cx="${f(x + a * R)}" cy="${f(y + b * R)}" r="${f(k * R)}" fill="${O}" stroke="${O}" stroke-width="2.4"/>`).join('') +
+      L.map(([a, b, k, c]) => `<circle cx="${f(x + a * R)}" cy="${f(y + b * R)}" r="${f(k * R)}" fill="${c}"/>`).join('') +
+      `<path d="M${f(x + R * .15)} ${f(y + R * .45)} q${f(R * .5)} ${f(-R * .05)} ${f(R * .9)} ${f(-R * .4)} q${f(-R * .1)} ${f(R * .4)} ${f(-R * .9)} ${f(R * .4)} z" fill="#2B1F35" opacity=".12"/>` +
+      `<path d="M${f(x - R * .35)} ${f(y - R * .62)} h.01 M${f(x + R * .22)} ${f(y - R * .78)} h.01 M${f(x - R * .7)} ${f(y - R * .1)} h.01" stroke="${birch ? '#C6ECCB' : '#7FCB8F'}" stroke-width="${f(R * .26)}" stroke-linecap="round"/>`;
+    if (birch && !ny) crown += `<path d="M${f(x - R * .5)} ${f(y + R * .1)} l2 2 M${f(x + R * .45)} ${f(y - R * .1)} l-2 2 M${f(x - R * .1)} ${f(y - R * .3)} l2 -1" stroke="#4FB58C" stroke-width="1.4" stroke-linecap="round"/>`;
+    if (!birch && !ny) crown += [[-.55, .1, '#E2453C'], [.25, -.55, '#F08A4B'], [.6, .2, '#E2453C'], [-.15, .35, '#F5C04A'], [-.5, -.45, '#E2453C'], [.3, .05, '#F08A4B']].map(([a, b, c]) => `<circle cx="${f(x + a * R)}" cy="${f(y + b * R)}" r="${f(R * .1)}" fill="${c}" stroke="${O}" stroke-width="1"/>`).join('');
+    if (ny) crown += L.filter((_, i) => i !== 4).map(([a, b, k]) => { const cx = x + a * R, cy = y + b * R, rr = k * R; return `<path d="M${f(cx - rr * .85)} ${f(cy - rr * .35)} Q${f(cx)} ${f(cy - rr * 1.2)} ${f(cx + rr * .85)} ${f(cy - rr * .35)} Q${f(cx)} ${f(cy - rr * .65)} ${f(cx - rr * .85)} ${f(cy - rr * .35)} Z" fill="#FFFFFF" stroke="${O}" stroke-width="1.3"/>`; }).join('');
+    return { trunk, crown, R }; },  /** Земля (полировка 2): россыпь мелких цветов и камешков по траве — по одному пути на цвет (дёшево). Летом цветы, зимой только камешки. */
+  meadow(X, Y, W, H, seed, ny){ let R = seed % 233280; const rnd = () => (R = (R * 9301 + 49297) % 233280) / 233280, f = v => v.toFixed(0);
+    const fl = ['', '', ''], C = ['#FFFFFF', '#F5C04A', '#E86A86']; let pb = '';
+    for (let i = 0; i < 26; i++){ const x = X + rnd() * W, y = Y + rnd() * H; fl[i % 3] += `M${f(x)} ${f(y)} h.01 M${f(x + 4)} ${f(y + 2)} h.01 `; }
+    for (let i = 0; i < 18; i++){ const x = X + rnd() * W, y = Y + rnd() * H; pb += `M${f(x)} ${f(y)} h1.5 `; }
+    return `<g pointer-events="none">` + (ny ? '' : fl.map((d, i) => `<path d="${d}" stroke="${C[i]}" stroke-width="2.6" stroke-linecap="round" opacity=".9"/>`).join('')) +
+      `<path d="${pb}" stroke="#7A6E62" stroke-width="3.6" stroke-linecap="round" opacity=".45"/><path d="${pb}" stroke="#E6DED2" stroke-width="2.4" stroke-linecap="round"/></g>`; },  /** Затемнение по времени суток поверх сцены (ставить после котов и декора, перед светом ламп). */
   tint(w, h, phase){ const P = this.PHASE[phase] || this.PHASE.day; return P.tintO ? `<rect width="${w}" height="${h}" fill="${P.tint}" opacity="${P.tintO}" pointer-events="none"/>` : ''; },
 };
 document.body.insertAdjacentHTML('afterbegin', Art.defs());

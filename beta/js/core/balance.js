@@ -13,7 +13,10 @@ const BALANCE = {
     holidayGift: { coinChance:.55, min:8, max:14 },                // подарок под ёлкой: монеты (иначе — угощение)
     town: { coinsPerHour:2, maxHours:12 },                         // кот-работник в городе; копится не дольше maxHours
     retiredMood: { each:.05, max:.15 },                            // пенсионеры дома: +5% к монетам за заказы каждый, не больше +15%
-    fish: { sprat:2, perch:3, carp:3, herring:3, catfish:7, trout:8, puffer:8, gold:16, moonfish:18, kingfish:40 }, // продажа рыбы
+    fish: { sprat:2, perch:3, carp:3, herring:3, catfish:7, trout:8, puffer:8, gold:16, moonfish:18, kingfish:40, // продажа рыбы
+      // этап 2 (ночь 16.12): ещё 20 рыб — цены как у старых рыб той же редкости
+      roach:2, goby:3, sardine:2, mackerel:3, ruff:2, smelt:3, pike:8, eel:8, flounder:7, bream:7, butterfly:7, lantern:8,
+      icefish:18, koi:17, clown:16, stargazer:18, leaffish:16, swordfish:20, sturgeon:40, guardian:40 },
     match: [15, 18, 22, 25, 28, 32, 38, 45],                       // «три в ряд»: монеты за уровни 1–8
     // волна 2: новые районы. district — разовые заказы жителей районов (как обычный заказ на разведение, чуть выше за два признака);
     // life — сценки в городе: 1–3 монеты (иногда угощение), не больше perDay наград в сутки — это улыбка, а не заработок
@@ -49,20 +52,24 @@ const BALANCE = {
     decorSets: { bonus: 0.01 },
   },
   // ---- казино «Мурлюкс»: только игровые монеты; w — настоящий шанс сектора в % (сумма 100), vw — ширина на экране ----
-  // Ориентир: средний возврат за прокрут ≈ 75–80% цены + 3% на легенду (проверка — Debug.casinoSim).
+  // Ориентир: средний возврат за прокрут ≈ 75–80% цены + 1,5% на легенду (проверка — Debug.casinoSim).
   casino: { wheelPrice:40, freePerDay:1, slotPrice:15, maxTries:60000, decorMaxPrice:40, decorFallback:25, treatValue:12,
-    wheel:[ { id:'legendary', kind:'cat', tier:'legendary', w:3, vw:10, name:'Легенда', c:'#F5C04A' },
-      { id:'back', kind:'coins', n:40, w:19, vw:13, name:'Возврат 40', c:'#FFF1C9' }, { id:'coins', kind:'coins', n:20, w:20, vw:13, name:'20 монет', c:'#F8D77A' },
+    wheel:[ { id:'legendary', kind:'cat', tier:'legendary', w:1.5, vw:5, name:'Легенда', c:'#F5C04A' }, // ночь 16.12: шанс легенды вдвое меньше (было 3%, сектор 10)
+      { id:'back', kind:'coins', n:40, w:20.5, vw:18, name:'Возврат 40', c:'#FFF1C9' }, { id:'coins', kind:'coins', n:20, w:20, vw:13, name:'20 монет', c:'#F8D77A' },
       { id:'treat', kind:'treat', n:1, w:12, vw:11, name:'Угощение', c:'#F2A3B5' }, { id:'decor', kind:'decor', w:16, vw:12, name:'Декор', c:'#8FC9E8' },
       { id:'again', kind:'again', w:10, vw:11, name:'Ещё раз!', c:'#BFE3A8' }, { id:'mid', kind:'coins', n:60, w:10, vw:11, name:'60 монет', c:'#F08A4B' },
       { id:'guest', kind:'guest', w:6, vw:9, name:'Редкий гость', c:'#C9B8F0' }, { id:'big', kind:'coins', n:150, w:4, vw:10, name:'150 монет!', c:'#E86A86' } ],
     // Слот 3×3: средний возврат монетами ≈ 88% (с бесплатными прокрутами), джекпот (три короны) ≈ 3%
     reel:{ fish:.49, yarn:.15, paw:.125, bowl:.05, crown:.185 }, // сумма = 1
     lines:[[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 4, 8], [6, 4, 2]],
-    line:{ fish:{ coins:20 }, yarn:{ coins:60 }, paw:{ free:3 }, bowl:{ decor:true }, crown:{ cat:'legendary' } } },
+    line:{ fish:{ coins:20 }, yarn:{ coins:60 }, paw:{ free:3 }, bowl:{ decor:true }, crown:{ cat:'legendary' } },
+    // этап 2: «Мурджек» — блекджек с котами. 6 колод, дилер берёт до 17 (на мягких 17 стоит), мурджек платит 3:2, удвоение на двух картах, без сплита. Возврат ≈ 98–99% (Debug.jackSim)
+    jack:{ bets:[10, 20, 40], decks:6, bjPay:1.5, stand:17, burnChance:.35 },
+    // этап 2: «Кот на шкафу» — множитель растёт, точка падения честно выбирается в начале раунда: P(дойти до ×m) = rtp / m, максимум ×50 (Debug.crashSim)
+    crash:{ bets:[10, 20, 40], rtp:.96, max:50, speed:.2, hist:10 } },
   // ---- опыт династии ----
   xp: {
-    per: { order:30, star:10, birth:6, discovery:25, gene:3, fish:20, match:15, matchLevel:20, guide:10 }, // за что сколько опыта
+    per: { order:30, star:10, birth:6, discovery:25, gene:3, fish:20, match:15, matchLevel:20, guide:10, show:5, trip:6, story:40, game:8 /* этап 6: подобрано симуляцией трёх стилей (≈31 ч до 50-го) */ }, // этап 3: выставка, экспедиция, глава сюжета // за что сколько опыта
     // levels[L-1] — сколько всего опыта нужно для уровня L. Волна 0: 50 уровней, подобраны симуляцией трёх стилей игры (Debug.balanceSim):
     // ур. 5 ≈ 1 ч игры, ур. 10 ≈ 3 ч, ур. 25 ≈ 10–11 ч, ур. 40 ≈ 20–22 ч, ур. 50 ≈ 30–33 ч. Цена уровня не убывает: 80 … 195 … 335.
     // Старые сохранения (25 уровней) переводятся миграцией 8 → 9: уровень и доля полоски сохраняются (DYN_LEVELS_V8 в save.js).
@@ -89,3 +96,45 @@ const BALANCE = {
     genGiftEvery: 5,      // каждый 5-й заказ генератора приводит бродячего кота
   },
 };
+
+/* Этап 3 (ночь 16.12): выставки и экспедиции. Выставки — по желанию (раз в день на категорию), призы скромные;
+   экспедиции — фоновый приработок в реальном времени (меньше, чем активная рыбалка ≈12,5 мон./мин). Проверка — Debug.showSim / тесты. */
+BALANCE.w3 = {
+  shows:{ fit:50, care:8, luck:20, rarity:{ common:8, uncommon:16, rare:28, legendary:40 }, rivals:5, rivalBase:40, rivalSpread:25, rivalTop:12,
+    prize:[30, 18, 10, 5], hist:40, forestWins:10, charm:{ sun:'goof', fluff:'sleepy', night:'sly', stripes:'proud', snow:'calm', eyes:'dreamer', small:'klutz', ears:'proud' } },
+  trips:{ max:2, failMul:.6, team3:1.2, artOk:.5, artNo:.2, card:.3, sparks:5 },
+};
+
+/* Этап 4 (ночь 16.12): «Игровой дворик». Монеты за партию с потолком (партия 3–6 минут ≈ 4–8 мон./мин — меньше рыбалки ≈12,5), задание дня по желанию. */
+BALANCE.play = { per:{ drop:40, g2048:150 }, cap:{ drop:35, g2048:35 }, sortCoins:8, task:15 };
+
+/* Волна «Ядро» (этап 5): выбор награды на каждом 5-м уровне и звания династии.
+   Выбор — одна из трёх; ценность скромная (монеты ≈ 4 × уровень), чтобы уровни радовали, но не ломали экономику. */
+BALANCE.core = {
+  choiceEvery: 5,
+  choice: { coinsPerLevel: 4, treatBase: 1, treatPer: 15, vet: 1, vetPer: 25,
+    decorPool: ['basket', 'hammock', 'house', 'tower', 'piano', 'aquarium', 'bookshelf', 'sofa', 'armchair', 'hearth'] },
+  ranks: [[1, 'Любитель котиков'], [5, 'Котовод'], [10, 'Заводчик'], [15, 'Друг родословных'], [20, 'Знаток генов'], [30, 'Мастер генов'], [40, 'Хранитель Мурграда'], [50, 'Легенда Мурграда']],
+};
+// Ядро 6: «Мечта заводчика» — награда за исполненную мечту (опыт — BALANCE.xp.per.dream)
+BALANCE.xp.per.dream = 40; // Ядро 11: подобрано симуляцией (с мечтами, делами и породами 50-й уровень ≈ 28–30 ч)
+BALANCE.core.dream = { coins: 30, perTrait: 10, max: 5 };
+// Ядро 7: детектив генов. Догадка, подтверждённая котятами, — 20 опыта; ветеринаром — 4 (сама платная проверка опыта не даёт).
+// Почти очевидная догадка (шанс по твоим сведениям выше easy) — четверть награды. Одновременно — не больше slots «дел».
+BALANCE.xp.per.detective = 20; BALANCE.xp.per.detectiveVet = 4;
+BALANCE.core.detective = { slots: 3, easy: .75, easyShare: .25 };
+// Ядро 8: свои породы. Набор из min..max видимых признаков, который держится gens поколений (кот, родитель, дед/бабушка по одной линии).
+BALANCE.core.breed = { min: 3, max: 5, gens: 3, limit: 20, nameMax: 24, xp: 1 /* × discovery */, show: { base: 14, perTrait: 6, own: 6 } };
+// Ядро 9: постепенное открытие города для НОВЫХ игроков (уровень династии). У играющих (нет поля S.cg) всё открыто.
+BALANCE.core.city = { garden: 2, photo: 2, shows: 3, decor: 3, playground: 4, trips: 5, casino: 6 };
+// Ядро 10: траты на генетику — только знания и время, никакого «плати и выигрывай».
+BALANCE.core.lab = {
+  exam: .7,            // полный осмотр: × цена ветеринара за каждый неизвестный ген (скидка 30%)
+  map: 120,            // генетическая карта рода (один раз)
+  corner: 8,           // тихий уголок: за каждого растущего котёнка, их время роста — вдвое меньше
+  books: { abc: 40, carriers: 70, mutations: 90, lines: 110 },
+  upgrades: { nursery: 250, cabinet: 400 },   // тёплая детская (рост котят −20%), кабинет ветеринара (проверка −20%)
+  nurseryCut: .2, cabinetCut: .2,
+  // Ядро 11: повторяемые траты, чтобы монеты не копились без дела. Объявление в газете — бродяга с нужным ВИДИМЫМ признаком (без мутаций и легендарных);
+  // позвать бродяг — новая компания сразу, без ожидания.
+  advert: { common: 60, uncommon: 120, rare: 250 }, strays: 40 };

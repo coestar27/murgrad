@@ -30,6 +30,9 @@ const TOWN_EAST = {
     if (ny) crown += `<path d="M${f(x - r * .8)} ${f(y - r * .45)} q${f(r * .8)} ${f(-r * .7)} ${f(r * 1.6)} 0 q${f(-r * .8)} ${f(-r * .1)} ${f(-r * 1.6)} 0 z" fill="#FFFFFF" ${st(1.6)}/>`;
     const trunk = kind === 'birch' ? `<path d="M${f(x)} ${f(y + r * 1.15)} V${f(y)}" stroke="${O}" stroke-width="5.6" stroke-linecap="round"/><path d="M${f(x)} ${f(y + r * 1.1)} V${f(y + 1)}" stroke="#F4F1EA" stroke-width="3.2" stroke-linecap="round"/><path d="M${f(x - 1.3)} ${f(y + r * .8)} h2.2 M${f(x - .4)} ${f(y + r * .45)} h1.8" stroke="${O}" stroke-width="1.3"/>`
       : `<rect x="${f(x - 3)}" y="${f(y + r * .4)}" width="6" height="${f(r * .75)}" fill="#8A5A2E" ${st(2)}/>`;
+    if (kind === 'birch' || kind === 'fruit'){ const B = Art.bough(x, y, r, kind, ny), R = B.R; // полировка 2: ветвистая крона из нескольких частей
+      const base = `<g class="cast-t">${Art.contact(x + R * .7, y + R * 1.05, R * 1.3, R * .4)}</g>${Art.contact(x, y + R * 1.05, R * .55, R * .2)}` + B.trunk;
+      return false ? { base, live: `<g class="sway" style="transform-origin:${f(x)}px ${f(y + R)}px;animation-delay:${(((x * 7 + y) % 30) / 10).toFixed(1)}s">${B.crown}</g>` } : { base: base + B.crown, live: '' }; }
     const base = `<g class="cast-t">${Art.contact(x + r * .6, y + r - 2, r * 1.3, r * .42)}</g>${Art.contact(x, y + r - 1, r * .7, r * .25)}` + trunk;
     return live ? { base, live: `<g class="sway" style="transform-origin:${f(x)}px ${f(y + r)}px;animation-delay:${(((x * 7 + y) % 30) / 10).toFixed(1)}s">${crown}</g>` } : { base: base + crown, live: '' }; },
   /** Земля листа: трава с пятнами, травинки (одним контуром), дороги с брусчаткой, у нижнего листа — пляж и море. */
@@ -39,6 +42,7 @@ const TOWN_EAST = {
       g += `<path d="${d}" fill="#FFFFFF" stroke="#B9C6DC" stroke-width="1.2"/>`; }
     else { let t = ''; for (let i = 0; i < 26; i++){ const x = X + R() * W, y = Y + R() * Math.min(H, 640 - Y); t += `M${x.toFixed(0)} ${y.toFixed(0)} l2.5 -6 l2.5 6 m2 0 l2.5 -4.5 l2.5 4.5 `; }
       g += `<path d="${t}" stroke="#5DAE74" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/>`; }
+    g += Art.meadow(X + 4, Y + 4, W - 8, Math.max(10, Math.min(H, 640 - Y) - 8), 0xE1 + Y, ny); // полировка 2: цветочки и камешки
     if (Y + H > 640) g += TOWN_MAP.shore(X, W);
     // дороги: две поперечные (продолжение старых) и одна продольная на x = 1080; бордюры вместо тёмной обводки
     g += TOWN_MAP.roads([[X - 5, 200, W + 10, 22], [X - 5, 425, W + 10, 22], [1069, -5, 22, 665]]) +
@@ -60,7 +64,7 @@ const TOWN_EAST = {
     otter:{ fur:'#8C5E3A', light:'#E6C9A6', coat:'#E2453C' }, sheep:{ fur:'#4A3B44', light:'#FFFFFF', coat:'#8C7FE0' }, mole:{ fur:'#5A4A5E', light:'#8A7A8E', coat:'#C98A4B' },
     goose:{ fur:'#FFFFFF', light:'#FFFFFF', coat:'#E86A86' }, beaver:{ fur:'#A0693A', light:'#D9B48A', coat:'#6FA8C9' } },
   figure(kind, x, y, flip = false, extra = ''){ const C = this.FIG[kind] || this.FIG.hamster, O = THEME.outline, st = this.st.bind(this), hy = kind === 'goose' ? -31 : -26;
-    let s = `<g transform="translate(${this.f(x)} ${this.f(y)})${flip ? ' scale(-1 1)' : ''}">` + Art.contact(0, 0, 11, 3.2);
+    let s = `<g transform="translate(${this.f(x)} ${this.f(y)})${flip ? ' scale(-1 1)' : ''}">` + Art.contact(flip ? -2 : 2, .5, 14, 4.4) + Art.contact(0, 0, 8, 2.4);
     if (kind === 'squirrel') s += `<path d="M6 -6 q16 -4 12 -22 q-4 -12 -12 -6 q8 4 2 14 q-4 6 -4 12 z" fill="${C.fur}" ${st(2)}/><path d="M12 -22 q2 -6 -3 -7" stroke="${C.light}" stroke-width="2" fill="none"/>`;
     if (kind === 'raccoon') s += `<path d="M6 -4 q14 -2 16 -12 q-6 -2 -10 2 q-4 6 -8 6 z" fill="${C.fur}" ${st(2)}/><path d="M13 -7 l3 -5 M17 -9 l2 -5" stroke="${O}" stroke-width="2.5"/>`;
     if (kind === 'beaver') s += `<ellipse cx="11" cy="-3" rx="8" ry="3.5" fill="#6B4A2E" ${st(2)}/>`;
@@ -115,8 +119,16 @@ const TOWN_EAST = {
 
     // ===== Ярмарка: палатки с полосатыми крышами, прилавки, карусель, флажки, вывеска-арка =====
     { const p = part(6, 205), [X, Y, W, H] = this.rect.fair;
-      p.base += `<rect x="${X + 4}" y="${Y + 8}" width="${W - 8}" height="${H - 6}" rx="6" fill="#EED9AE"/><rect x="${X + 4}" y="${Y + 8}" width="${W - 8}" height="${H - 6}" rx="6" fill="url(#aCobble)" opacity=".55" pointer-events="none"/>` + Art.curb(X + 4, Y + 8, W - 8, H - 6) +
-        `<rect x="${X + 4}" y="${Y + 8}" width="${W - 8}" height="26" rx="14" fill="url(#aAO)" opacity=".6" pointer-events="none"/>`;
+      // полировка 2: утоптанный песок неправильной формы с мягким краем (без рамки), узор следов и разводов
+      { const sand = (g, k) => { let d = ''; const N = 22, cx = X + W / 2, cy = Y + H / 2 + 6, rx = W / 2 - g, ry = H / 2 - g / 1.5;
+          for (let i = 0; i <= N; i++){ const a = i / N * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), sq = v => Math.sign(v) * Math.pow(Math.abs(v), .45), w = 1 + Math.sin(i * 2.7 + k) * .025;
+            d += (i ? ' L' : 'M') + f(cx + sq(c) * rx * w) + ' ' + f(cy + sq(s) * ry * w); } return d + ' Z'; };
+        p.base += `<path d="${sand(-2, 1)}" fill="#E8D7AE" opacity=".55"/><path d="${sand(6, 2)}" fill="${ny ? '#F2EEE6' : '#EED9AE'}"/><path d="${sand(6, 2)}" fill="url(#aCobble)" opacity=".22" pointer-events="none"/>` +
+          `<path d="M${X + 30} ${Y + 150} q30 -8 60 2 q40 10 80 -2 M${X + 200} ${Y + 40} q20 10 50 4 M${X + 40} ${Y + 60} q20 -6 40 2" stroke="#D9C394" stroke-width="3" fill="none" stroke-linecap="round" opacity=".7"/>`; }
+      // ящики, бочки и тюки сена у палаток
+      p.base += `${Art.contact(1046, 168, 14, 3)}<rect x="1034" y="150" width="22" height="18" fill="#C98A4B" ${st(2)}/><rect x="1034" y="150" width="22" height="18" fill="url(#aBoards)" pointer-events="none"/><path d="M1034 150 l22 18 M1056 150 l-22 18" stroke="#8A5A2E" stroke-width="1.6"/>` +
+        `${Art.contact(752, 176, 12, 3)}<rect x="742" y="154" width="18" height="21" rx="5" fill="#B07A48" ${st(2)}/><path d="M742 161 h18 M742 168 h18" stroke="#5A3F2E" stroke-width="2"/>` +
+        `${Art.contact(1010, 194, 16, 3.5)}<rect x="992" y="178" width="30" height="16" rx="4" fill="#E8C66A" ${st(2)}/><path d="M995 183 h24 M995 188 h24" stroke="#C9A24A" stroke-width="1.4"/><path d="M1000 178 v16 M1014 178 v16" stroke="#8A5A2E" stroke-width="1.4"/>`;
       const tent = (x, y, w, c1, c2, title, goods) => { const h = 56, top = y - 34; let s = `<g class="cast">${Art.contact(x + w / 2, y + h + 2, w * .6, 5)}</g>` +
           `<rect x="${x + 4}" y="${y}" width="${w - 8}" height="${h}" fill="${c2}" ${st()}/><rect x="${x + 4}" y="${y}" width="${w - 8}" height="${h}" fill="url(#aStripeV)" pointer-events="none"/>` +
           `<path d="M${x + 14} ${y + h} V${y + 18} Q${x + w / 2} ${y + 6} ${x + w - 14} ${y + 18} V${y + h} Z" fill="#5A3F6E" opacity=".55"/>` + Art.side(x + 4, y, w - 8, h, 0, .9) +
@@ -189,7 +201,7 @@ const TOWN_EAST = {
 
     // ===== Парк у пруда: продолжение парка с фонтаном — пруд с утками и кувшинками, отражения, мостик, скамейки =====
     { const p = part(226, 430), cx = 898, cy = 330;
-      p.base += `<rect x="736" y="238" width="324" height="180" rx="6" fill="${ny ? '#EEF3F9' : '#A9D98F'}"/>` + Art.curb(736, 238, 324, 180) +
+      p.base += 
         // живая изгородь по краю парка с проходами к дорожке, клумбы у входов
         [[746, 246, 870, 246], [926, 246, 1050, 246], [746, 410, 860, 410], [936, 410, 1050, 410], [744, 258, 744, 398], [1052, 258, 1052, 320], [1052, 346, 1052, 398]].map(a => Art.hedge(...a)).join('') +
         `<ellipse cx="${cx}" cy="${cy}" rx="146" ry="76" fill="none" stroke="#F3E6CC" stroke-width="14"/><ellipse cx="${cx}" cy="${cy}" rx="146" ry="76" fill="none" stroke="#2B1F35" stroke-width="1.5" opacity=".12"/>` +
@@ -258,10 +270,8 @@ const TOWN_EAST = {
         if (o.chimney) p.live += `<circle class="smoke" cx="${o.chimney[0] + 5}" cy="${o.chimney[1] - 6}" r="5" fill="#FFFFFF" opacity=".7"/><circle class="smoke" style="animation-delay:2s" cx="${o.chimney[0] + 7}" cy="${o.chimney[1] - 10}" r="4" fill="#FFFFFF" opacity=".6"/>`;
         p.live += vane(o.vane[0], o.vane[1], o.vane[2], o.vane[3]);
         return s; };
-      // огород, клумбы и садовый сарай над домами; низкий заборчик; бельё между двумя столбиками
-      p.base += Art.garden(1118, 244, 3, 70) + `<path d="M1112 240 H1194 M1112 286 H1194" stroke="#FFFFFF" stroke-width="2.4"/><path d="${Array.from({ length: 10 }, (_, i) => `M${1112 + i * 9} 236 v8 M${1112 + i * 9} 282 v8`).join(' ')}" stroke="#FFFFFF" stroke-width="2.6"/><path d="M1112 240 H1194 M1112 286 H1194" stroke="${O}" stroke-width=".8" opacity=".5"/>` +
-        Art.bed(1206, 248, 44, 12, 1) + Art.bed(1206, 266, 44, 12, 2) + Art.bed(1256, 252, 30, 12, 3) +
-        `<g>${Art.contact(1410, 294, 22, 5)}<rect x="1392" y="262" width="34" height="30" fill="#C98A4B" ${st()}/><rect x="1392" y="262" width="34" height="30" fill="url(#aBoards)" pointer-events="none"/>${Art.side(1392, 262, 34, 30)}<path d="M1386 264 L1409 246 L1432 264 Z" fill="#8C7FE0" ${st()}/>${Art.top('M1409 246 L1386 264 H1409 Z', .5)}<rect x="1403" y="274" width="12" height="18" fill="#8A5A2E" ${st(2)}/><circle cx="1412" cy="283" r="1.3" fill="#F5C04A"/></g>` +
+      // за домами — только трава и пара кустов (огород и сарай переехали на землю мыса, к домику смотрителя); бельё между двумя столбиками
+      p.base += Art.shrub(1200, 268, 7, true) + Art.shrub(1240, 262, 6, false, 2) +
         [[1336, 300], [1380, 300]].map(([x, y]) => `${Art.contact(x + 2, y, 5, 1.8)}<path d="M${x} ${y} V${y - 30}" stroke="${O}" stroke-width="5" stroke-linecap="round"/><path d="M${x} ${y} V${y - 30}" stroke="#C98A4B" stroke-width="2.6" stroke-linecap="round"/>`).join('');
       p.base += house({ x: 1106, w: 80, h: 98, wall: '#F3E6CC', roof: '#E86A86', tex: 'aSiding', door: '#5B4BC4', shut: '#8FC9E8', doorX: 54, wins: [[10, 18], [52, 18], [10, 54]], dormer: true, chimney: [1164, 296, 20], vane: [1146, 282, 'rooster', '#F5C04A'] }) +
         house({ x: 1204, w: 114, h: 112, wall: '#CFE3F2', roof: '#5B4BC4', tex: 'aBrick', door: '#E2453C', shut: '#F5C04A', doorX: 57, wins: [[12, 18], [49, 18], [86, 18], [12, 62], [86, 62]], balcony: [40, 46, 34], roofKind: 'hip', chimney: [1288, 256, 26], vane: [1261, 276, 'cat', '#2B1F35'] }) +
@@ -284,7 +294,11 @@ const TOWN_EAST = {
       { const x = 752, y = 500, w = 120, h = 96; p.base += `<g class="tobj boatrent" data-o="boatrent"><g class="cast">${Art.contact(x + w / 2, y + h + 4, w * .6, 6)}</g><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#8FB8D6" ${st()}/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#aBoards)" pointer-events="none"/>` + Art.side(x, y, w, h, 0, 1) +
           `<path d="M${x - 10} ${y + 2} L${x + w / 2} ${y - 34} L${x + w + 10} ${y + 2} Z" fill="#E2453C" ${st()}/>` + Art.top(`M${x + w / 2} ${y - 34} L${x - 10} ${y + 2} H${x + w / 2} Z`, .6) +
           `<path d="M${x + 30} ${y + h} V${y + 40} Q${x + w / 2} ${y + 22} ${x + w - 30} ${y + 40} V${y + h} Z" fill="#4A3B6E" ${st(2.4)}/><path d="M${x + 36} ${y + h - 8} q24 -10 48 0" stroke="#F08A4B" stroke-width="6" fill="none"/>` +
-          sign(x + w / 2, y + 16, 64, 'Лодки', '#FFF8E6', 11) + `</g>`; p.light.winR.push(['r', x + 34, y + 44, 52, 40]); p.light.doorLamps.push([x + w - 16, y + 40, y + h + 6]); }
+          sign(x + w / 2, y + 16, 64, 'Лодки', '#FFF8E6', 11) +
+          // полировка 2: каменный цоколь, водосток, тень под свесом, вёсла у стены, спасательный круг
+          `<rect x="${x + 1.5}" y="${y + h - 8}" width="28" height="7" fill="#B9AC98"/><rect x="${x + w - 29.5}" y="${y + h - 8}" width="28" height="7" fill="#B9AC98"/><rect x="${x}" y="${y + 2}" width="${w}" height="8" fill="url(#aAO)" pointer-events="none"/>` +
+          `<path d="M${x + w - 3} ${y + 3} V${y + h - 3} q0 3 3 3" stroke="#9AA3B5" stroke-width="3" fill="none"/><path d="M${x + 8} ${y + h - 2} l6 -44 M${x + 14} ${y + h - 2} l2 -44" stroke="#8A5A2E" stroke-width="2.6" stroke-linecap="round"/>` +
+          `<circle cx="${x + w - 14}" cy="${y + 60}" r="7" fill="none" stroke="${O}" stroke-width="5.6"/><circle cx="${x + w - 14}" cy="${y + 60}" r="7" fill="none" stroke="#FFFFFF" stroke-width="3.6" stroke-dasharray="5.5 5.5"/><circle cx="${x + w - 14}" cy="${y + 60}" r="7" fill="none" stroke="#E2453C" stroke-width="3.6" stroke-dasharray="5.5 5.5" stroke-dashoffset="5.5"/>` + `</g>`; p.light.winR.push(['r', x + 34, y + 44, 52, 40]); p.light.doorLamps.push([x + w - 16, y + 40, y + h + 6]); }
       // сети на шестах, бочки, ящики, бухта каната
       p.base += `${Art.contact(902, 601, 6, 2)}${Art.contact(962, 601, 6, 2)}<path d="M900 600 V540 M960 600 V540" ${st(3)}/><path d="M900 546 Q930 590 960 546" fill="#B8E3F0" fill-opacity=".35" stroke="${O}" stroke-width="2"/><path d="M908 556 L952 556 M912 568 L948 568 M918 580 L942 580 M914 548 L922 584 M930 550 V590 M946 548 L938 584" stroke="${O}" stroke-width="1" opacity=".55"/>` +
         [[990, 594, '#C98A4B'], [1012, 596, '#B07A48']].map(([x, y, c]) => `${Art.contact(x, y + 2, 11, 3)}<rect x="${x - 9}" y="${y - 22}" width="18" height="22" rx="5" fill="${c}" ${st(2.2)}/><path d="M${x - 9} ${y - 15} h18 M${x - 9} ${y - 7} h18" stroke="#5A3F2E" stroke-width="2"/>`).join('') +
@@ -316,7 +330,9 @@ const TOWN_EAST = {
         p.live += `<path class="foam" d="M1276 716 q8 -6 16 0 q8 -8 18 0 q10 -6 20 2 q12 -6 22 0 q12 -6 24 0 q12 -8 24 0 q10 -6 22 0 q8 -4 16 2" stroke="#FFFFFF" stroke-width="4" fill="none" stroke-linecap="round" opacity=".85"/>` +
           [[1286, 708], [1440, 716], [1360, 726]].map(([x, y], i) => `<circle class="splash" style="animation-delay:${(i * 1.1).toFixed(1)}s" cx="${x}" cy="${y}" r="4" fill="#FFFFFF"/>`).join('') +
           // отражение маяка в воде: полосы покачиваются (transform)
-          `<g class="refl" style="transform-origin:1372px 730px" opacity=".22"><path d="M1356 732 h32 l-4 40 h-24 z" fill="#FFFFFF"/><path d="M1357 744 h30 M1359 762 h26" stroke="#E2453C" stroke-width="7"/></g>`; }      // маяк: сужается кверху, красные полосы, галерея, фонарь, купол
+          // мягкое отражение маяка: короткие горизонтальные мазки, разбитые рябью, к низу бледнее — без жёстких краёв
+          `<g class="refl" pointer-events="none">` + [[734, 30, '#FFFFFF', .2], [740, 26, '#E2453C', .16], [747, 28, '#FFFFFF', .15], [754, 22, '#E2453C', .12], [761, 24, '#FFFFFF', .1], [768, 16, '#E2453C', .08], [775, 14, '#F5C04A', .07]].map(([y, w, c, o], i) =>
+            `<path d="M${1372 - w / 2 + (i % 2 ? 3 : -2)} ${y} h${w * .55} M${1372 + w * .12 + (i % 2 ? 2 : 0)} ${y} h${w * .4}" stroke="${c}" stroke-width="4" stroke-linecap="round" opacity="${o}"/>`).join('') + '</g>'; }      // маяк: сужается кверху, красные полосы, галерея, фонарь, купол
       { const by = 652, ty = 500; p.base += `<g class="tobj lighthouse" data-o="lighthouse">${Art.contact(lx + 6, by + 2, 34, 7)}<path d="M${lx - 26} ${by} L${lx - 16} ${ty} H${lx + 16} L${lx + 26} ${by} Z" fill="#FFFFFF" ${st()}/>` +
           [0, 1, 2].map(i => { const a = by - 28 - i * 46, b = a - 20, wa = 26 - (by - a) * 10 / (by - ty), wb = 26 - (by - b) * 10 / (by - ty); return `<path d="M${f(lx - wa)} ${a} L${f(lx - wb)} ${b} H${f(lx + wb)} L${f(lx + wa)} ${a} Z" fill="#E2453C"/>`; }).join('') +
           `<path d="M${lx - 26} ${by} L${lx - 16} ${ty} H${lx + 16} L${lx + 26} ${by} Z" fill="url(#aSide)" ${st()}/>` +
@@ -329,17 +345,23 @@ const TOWN_EAST = {
         p.light.beams.push([lx, ty - 19]);
         p.light.glows.push([lx, ty - 19, 46, .9]); p.light.winR.push(['r', lx - 13, ty - 32, 26, 26]); }
       // домик смотрителя
-      { const x = 1270, y = 586, w = 56, h = 62; p.base += `<g class="cast">${Art.contact(x + w / 2, y + h + 3, w * .6, 5)}</g><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#F3E6CC" ${st()}/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#aSiding)" pointer-events="none"/>` + Art.side(x, y, w, h, 0, 1) +
+      { const x = 1270, y = 586, w = 56, h = 62; p.light.doorLamps.push([x + 48, y + 38, y + h + 6]); p.base += `<g class="cast">${Art.contact(x + w / 2, y + h + 3, w * .6, 5)}</g><rect x="${x + 38}" y="${y - 24}" width="10" height="20" fill="#B65A48" ${st(2.2)}/><path d="M${x + 38} ${y - 18} h10 M${x + 38} ${y - 12} h10 M${x + 43} ${y - 24} v6" stroke="#8A3F30" stroke-width="1"/><rect x="${x + 36}" y="${y - 27}" width="14" height="4" rx="1" fill="#8A4A32" ${st(1.5)}/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#F3E6CC" ${st()}/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#aSiding)" pointer-events="none"/>` + Art.side(x, y, w, h, 0, 1) +
           `<path d="M${x - 6} ${y + 2} L${x + w / 2} ${y - 22} L${x + w + 6} ${y + 2} Z" fill="#2F4A7A" ${st()}/>` + Art.top(`M${x + w / 2} ${y - 22} L${x - 6} ${y + 2} H${x + w / 2} Z`, .6) + win(p, x + 8, y + 14, 14, 16) +
-          `<path d="M${x + 32} ${y + h} v-24 a8 8 0 0 1 16 0 v24 z" fill="#E2453C" ${st(2.2)}/>` + (ny ? `<path d="M${x - 6} ${y + 2} L${x + w / 2} ${y - 22} L${x + w + 6} ${y + 2} l-5 5 q-${w / 2} -8 -${w + 2} 0 z" fill="#FFFFFF" ${st(1.4)}/>` : ''); }
+          `<path d="M${x + 32} ${y + h} v-24 a8 8 0 0 1 16 0 v24 z" fill="#E2453C" ${st(2.2)}/><path d="M${x + 32} ${y + h} v-24 a8 8 0 0 1 16 0 v24 z" fill="url(#aSide)" pointer-events="none"/><circle cx="${x + 44}" cy="${y + h - 11}" r="1.5" fill="#F5C04A"/>` +
+          // полировка 2: каменный цоколь, ступенька, водосток, кирпичная труба, ставни, фонарь у двери, тень под свесом
+          `<rect x="${x + 1.5}" y="${y + h - 7}" width="${w - 3}" height="6" fill="#B9AC98"/><path d="M${x + 12} ${y + h - 7} v6 M${x + 26} ${y + h - 7} v6" stroke="#8E826F" stroke-width="1"/><rect x="${x + 28}" y="${y + h}" width="24" height="4" rx="1.2" fill="#D9CBB4" ${st(1.3)}/>` +
+          `<rect x="${x}" y="${y + 2}" width="${w}" height="7" fill="url(#aAO)" pointer-events="none"/><path d="M${x + w - 3} ${y + 3} V${y + h - 3} q0 3 3 3" stroke="#9AA3B5" stroke-width="3" fill="none"/>` +
+          `<rect x="${x + 2}" y="${y + 14}" width="5" height="16" rx="1" fill="#8FC9E8" ${st(1.4)}/><rect x="${x + 23}" y="${y + 14}" width="5" height="16" rx="1" fill="#8FC9E8" ${st(1.4)}/>` +
+          `<path d="M${x + 51} ${y + 32} h-3 v3" ${st(1.3)} fill="none"/><rect x="${x + 45.5}" y="${y + 35}" width="5" height="7" rx="1.5" fill="#FFE08A" ${st(1.3)}/>` + (ny ? `<path d="M${x - 6} ${y + 2} L${x + w / 2} ${y - 22} L${x + w + 6} ${y + 2} l-5 5 q-${w / 2} -8 -${w + 2} 0 z" fill="#FFFFFF" ${st(1.4)}/>` : ''); }
       p.base += res('Смотритель маяка Тюленев', 1340, 650);
       // фруктовый сад и цветочное поле у дорожки
-      p.base += Art.bed(1262, 470, 44, 12, 0) + Art.bed(1262, 488, 44, 12, 2) + Art.bed(1312, 478, 28, 12, 1);
+      // огород с лейкой и садовый сарай — на земле у домика смотрителя; к сараю ведёт протоптанная тропинка
+      p.base += `<path d="M1205 488 Q1196 520 1194 562" stroke="#E2D2AE" stroke-width="7" fill="none" stroke-linecap="round" opacity=".9"/>` + Art.garden(1252, 474, 3, 66) + Art.shed(1188, 458) + Art.bed(1104, 586, 30, 14, 2);
       T(p, 1124, 500, 11, 'fruit'); T(p, 1162, 486, 10, 'fruit'); T(p, 1150, 520, 9, 'fruit');
       // дорожка к маяку, скамейка с видом на море, кусты с цветами, сосны, указатель
       p.base = `<path d="M1094 560 Q1180 548 1214 610 Q1236 654 1300 656 L1352 654" stroke="#A99C88" stroke-width="17" stroke-dasharray="1 8" fill="none" stroke-linecap="round"/><path d="M1094 560 Q1180 548 1214 610 Q1236 654 1300 656 L1352 654" stroke="#E9D2A8" stroke-width="12" fill="none" stroke-linecap="round"/><path d="M1094 560 Q1180 548 1214 610 Q1236 654 1300 656 L1352 654" stroke="#C9AE80" stroke-width="2" stroke-dasharray="3 7" fill="none"/>` + p.base;
-      p.base += bench(1150, 616) + pine(1130, 488, 12) + pine(1420, 478, 11) + pine(1236, 500, 10) +
-        [[1196, 520], [1262, 556], [1410, 560]].map(([x, y]) => `${Art.contact(x + 2, y + 5, 12, 3)}<circle cx="${x - 5}" cy="${y}" r="7" fill="#3FA885" ${st(2)}/><circle cx="${x + 5}" cy="${y - 2}" r="8" fill="#3FA885" ${st(2)}/><circle cx="${x - 4}" cy="${y - 3}" r="2" fill="#F2A3B5"/><circle cx="${x + 6}" cy="${y - 5}" r="2" fill="#FFFFFF"/><circle cx="${x + 2}" cy="${y + 2}" r="2" fill="#F5C04A"/>`).join('') +
+      p.base += bench(1150, 616) + pine(1130, 488, 12) + pine(1420, 478, 11) +
+        Art.shrub(1236, 524, 8, true) + Art.shrub(1250, 560, 7, false, 1) + Art.shrub(1410, 560, 8, true, 2) +
         `<path d="M1108 560 V530" stroke="#8A5A2E" stroke-width="4"/><path d="M1100 530 h38 l6 6 l-6 6 h-38 z" fill="#E9D2A8" ${st(2)}/><text x="1120" y="539.5" text-anchor="middle" font-family="Nunito, system-ui, sans-serif" font-weight="900" font-size="8" fill="${O}">Маяк</text>`;
       // буй качается на волнах
       p.live += `<g class="boat" style="animation-delay:.8s"><ellipse cx="1110" cy="741" rx="15" ry="4" fill="none" stroke="#FFFFFF" stroke-width="1.6" opacity=".65"/><path d="M1104 742 h12 l-2 9 h-8 z" fill="#E2453C" opacity=".22"/>${Art.contact(1110, 742, 10, 3)}<path d="M1102 740 h16 l-3 -16 h-10 z" fill="#E2453C" ${st(2)}/><path d="M1104 732 h12" stroke="#FFFFFF" stroke-width="3"/><circle cx="1110" cy="721" r="3" fill="#F5C04A" ${st(1.4)}/></g>`;
@@ -388,7 +410,7 @@ const TOWN_EAST = {
       case 'kite': return this.figure('otter', -26, 16) + `<path d="M-20 -14 Q0 -30 18 -40" stroke="${O}" stroke-width="1" fill="none"/><g class="sc-kite"><path d="M18 -54 l10 12 l-10 14 l-10 -14 z" fill="#F5C04A" ${st()}/><path d="M18 -54 V-28 M8 -42 H28" stroke="${O}" stroke-width="1.2"/><path d="M18 -28 q-4 6 2 10 q-4 4 0 8" stroke="#E2453C" stroke-width="2" fill="none"/></g>`; }
     return ''; },
   /** Собрать листы: [{ id, box, base, live, light }], top — общий верхний слой (подписи, замок башни). */
-  build(isOpen){ const ny = Holiday.on(), parts = this.districts(isOpen, ny), out = [];
+  build(isOpen){ const ny = Holiday.look(), parts = this.districts(isOpen, ny), out = [];
     const boxes = [['ne', [this.X, 0, this.W, this.SPLIT]], ['se', [this.X, this.SPLIT, this.W, this.H - this.SPLIT]]];
     for (const [id, box] of boxes){ const [X, Y, W, H] = box, hit = p => !p.y || (p.y[1] > Y && p.y[0] < Y + H), mine = parts.filter(hit);
       const L = { winR: [], wins: [], doorLamps: [], nyGlow: [], lamps: [], glows: [], beams: [] };

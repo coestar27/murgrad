@@ -22,16 +22,20 @@
   Параметры: -BetaFile <путь>  — проверить другой файл вместо beta\index.html (например, старую копию для сравнения);
              -SkipTests        — без Debug.runTests() (быстрее); -Quick — без скриншотов и FPS; -Port, -Out — порт сервера и папка результатов.
 #>
-param([string]$BetaFile = '', [int]$Port = 18800, [string]$Out = '', [switch]$SkipTests, [switch]$Quick, [switch]$FpsOnly)
+param([string]$BetaFile = '', [int]$Port = 18800, [string]$Out = '', [switch]$SkipTests, [switch]$Quick, [switch]$FpsOnly, [string]$Shots = '', [switch]$Full2)
+# -Quick: только сохранения, Debug.runTests и двойной щелчок. -Shots 'casino|fish': скриншоты только экранов, чьё имя подходит (главный home — всегда).
+# Вывод по умолчанию короткий (итоги и ошибки); полный журнал — в tests-output\run-log.txt; -Full2 — печатать всё.
 $ErrorActionPreference = 'Stop'
 $Root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 if (-not $BetaFile) { $BetaFile = Join-Path $Root 'beta\index.html' }
 $BetaFile = (Resolve-Path $BetaFile).Path
 if (-not $Out) { $Out = Join-Path $Root 'tests-output' }
 New-Item -ItemType Directory -Force $Out | Out-Null
+$script:LogFile = Join-Path $Out 'run-log.txt'; Set-Content -Path $script:LogFile -Value "Прогон $(Get-Date -Format 'yyyy-MM-dd HH:mm')" -Encoding UTF8
 $report = [ordered]@{ started = (Get-Date).ToString('s'); betaFile = $BetaFile }
 $fail = New-Object System.Collections.Generic.List[string]
-function Say($t) { Write-Host $t }
+function Say($t) { if ($script:LogFile) { Add-Content -Path $script:LogFile -Value $t -Encoding UTF8 }
+  if ($Full2 -or $t -notmatch '^\s{3}' -or $t -match 'FAIL|меньше 30|НЕ СРАБОТАЛО|Итого|ошибок: [1-9]|Ошибка|False') { Write-Host $t } }
 
 # ---------- 1. локальный сервер (отдельный процесс) ----------
 $server = Start-Job -ArgumentList $Root, $BetaFile, $Port -ScriptBlock {
@@ -118,6 +122,7 @@ try {
     throw "Страница $path не загрузилась."
   }
   function Shot([string]$name, [switch]$Full) {
+    if ($Shots -and $name -notmatch $Shots -and $name -notmatch '^home') { return }
     $p = @{ format = 'png' }
     if ($Full) { $h = [int](Js 'Math.min(4000, document.documentElement.scrollHeight)'); $p.captureBeyondViewport = $true; $p.clip = @{ x = 0; y = 0; width = 390; height = $h; scale = 1 } }
     $r = Cdp 'Page.captureScreenshot' $p 60
@@ -242,6 +247,73 @@ JSON.stringify((() => { const scr = document.querySelector('.screen.on'); if (!s
   }
   Js "Holiday.force = null; delete S.settings.dayMode; 1" | Out-Null
 
+  # этап 2: казино (все 4 игры) и рыбы в Котопедии
+  if (-not $Shots -or 'casino-fish' -match $Shots) {
+  Say '3г) Казино и рыбы'
+  Js "S.coins = Math.max(S.coins, 300); UI.show('home'); 1" | Out-Null
+  foreach ($t in @('wheel', 'slot', 'jack', 'crash')) {
+    Js "UI.closeSheets(); UI.casinoTab = '$t'; UI.openCasino(); 1" | Out-Null; Start-Sleep -Milliseconds 700
+    if ($t -eq 'jack') { Js "(() => { const b = [...document.querySelectorAll('.sheet.casino button')].find(x => x.textContent === 'Раздать'); if (b) b.click(); return 1; })()" | Out-Null; Start-Sleep -Milliseconds 1300 }
+    $cnt = (Js $countJs) | ConvertFrom-Json; $ov = Js "(() => { const s = document.querySelector('.sheet.casino'); return s ? s.scrollWidth - s.clientWidth : -1; })()"
+    Shot "casino-$t"; Say ("   casino-{0,-15} элементов SVG: видно {1}, лишняя ширина {2}px" -f $t, $cnt.visible, $ov)
+    if ([int]$ov -gt 1) { $fail.Add("казино шире экрана ($t)") }
+  }
+  Js "(() => { if (S.casino.jack) Casino.jackStand(); UI.closeSheets(); for (const id of FISH_IDS) S.fish.seen[id] = S.fish.seen[id] || Date.now(); UI.codexTab = 'fish'; UI.show('codex'); scrollTo(0, 0); return 1; })()" | Out-Null
+  Start-Sleep -Milliseconds 900; Shot 'casino-fish-codex' -Full
+  }
+  # этап 3: выставки, экспедиции, башня
+  if (-not $Shots -or 'w3-shows-trips-tower' -match $Shots) {
+  Say '3д) Выставки, экспедиции, башня'
+  foreach ($k in @('openShows', 'openTrips', 'openTower')) {
+    Js "UI.closeSheets(); UI.show('town'); UI.$k(); 1" | Out-Null; Start-Sleep -Milliseconds 900
+    $ov = Js "(() => { const s = document.querySelector('.sheet'); return s ? s.scrollWidth - s.clientWidth : -1; })()"
+    Shot "w3-$k"; Say ("   w3-{0,-18} лишняя ширина {1}px" -f $k, $ov); if ([int]$ov -gt 1) { $fail.Add("окно $k шире экрана") }
+  }
+  Js "UI.closeSheets(); 1" | Out-Null
+  }
+  # этап 7: семь новых мини-игр дворика
+  if (-not $Shots -or 'w7-play' -match $Shots) {
+  Say '3и) Новые мини-игры дворика'
+  foreach ($g in @('merge', 'roof', 'rhythm', 'race', 'laser', 'hide', 'mem')) {
+    $call = if ($g -eq 'race') { "UI.raceRun(Cats.list()[0])" } else { "UI.playGame('$g')" }
+    Js "UI.closeSheets(); UI.show('home'); document.querySelectorAll('.lvlup,.celebrate').forEach(e => e.remove()); $call; 1" | Out-Null; Start-Sleep -Milliseconds 700
+    $ov = Js "(() => { const s = document.querySelector('.sheet'); return s ? s.scrollWidth - s.clientWidth : -1; })()"
+    Shot "w7-$g"; Say ("   {0,-22} лишняя ширина {1}px" -f "w7-$g", $ov); if ([int]$ov -gt 1 -or [int]$ov -lt 0) { $fail.Add("игра ${g}: окно не открылось или шире экрана") }
+  }
+  Js "UI.closeSheets(); 1" | Out-Null
+  }
+  # этап 6: династия (достижения, новая династия, генетика), достижения, Часовщик
+  if (-not $Shots -or 'w6-dyn-ach' -match $Shots) {
+  Say '3з) Династия и достижения'
+  foreach ($k in @('openDynasty()', 'openAch()')) {
+    Js "UI.closeSheets(); UI.show('home'); UI.$k; setTimeout(() => { const s = document.querySelector('.sheet'); if (s) s.scrollTop = s.scrollHeight; }, 400); 1" | Out-Null; Start-Sleep -Milliseconds 900
+    $ov = Js "(() => { const s = document.querySelector('.sheet'); return s ? s.scrollWidth - s.clientWidth : -1; })()"
+    $nm = 'w6-' + ($k -replace '[^a-zA-Z0-9]', ''); Shot $nm; Say ("   {0,-22} лишняя ширина {1}px" -f $nm, $ov); if ([int]$ov -gt 1) { $fail.Add("окно $k шире экрана") }
+  }
+  Js "UI.closeSheets(); 1" | Out-Null
+  }
+  # этап 5: сад, кухня, украшения города, фото-ателье
+  if (-not $Shots -or 'w5-garden-photo-decor' -match $Shots) {
+  Say '3ж) Сад, украшения, фото'
+  foreach ($k in @('openGarden()', "openGarden('kitchen')", 'openTownDecor()', 'openPhoto()')) {
+    Js "UI.closeSheets(); UI.show('home'); S.coins = Math.max(S.coins, 300); if (!Garden.st().beds[0]) { Garden.plant(0, 'strawberry'); Garden.plant(1, 'mint'); Garden.st().beds[1].at -= 40 * 60e3; } UI.$k; 1" | Out-Null; Start-Sleep -Milliseconds 900
+    $ov = Js "(() => { const s = document.querySelector('.sheet'); return s ? s.scrollWidth - s.clientWidth : -1; })()"
+    $nm = 'w5-' + ($k -replace '[^a-zA-Z0-9]', ''); Shot $nm; Say ("   {0,-22} лишняя ширина {1}px" -f $nm, $ov); if ([int]$ov -gt 1) { $fail.Add("окно $k шире экрана") }
+  }
+  Js "UI.closeSheets(); 1" | Out-Null
+  }
+  # этап 4: «Игровой дворик»
+  if (-not $Shots -or 'play-drop-g2048-sort' -match $Shots) {
+  Say '3е) Игровой дворик'
+  foreach ($k in @('openPlayground', 'playDrop', 'play2048', 'playSort(9)')) {
+    $call = $(if ($k -match '\(') { $k } else { "$k()" })
+    Js "UI.closeSheets(); UI.show('home'); UI.$call; 1" | Out-Null; Start-Sleep -Milliseconds 900
+    $ov = Js "(() => { const s = document.querySelector('.sheet'); return s ? s.scrollWidth - s.clientWidth : -1; })()"
+    $nm = 'play-' + ($k -replace '[^a-zA-Z0-9]', ''); Shot $nm; Say ("   {0,-22} лишняя ширина {1}px" -f $nm, $ov); if ([int]$ov -gt 1) { $fail.Add("окно $k шире экрана") }
+  }
+  Js "UI.closeSheets(); 1" | Out-Null
+  }
+  if (-not $Shots -or 'room-set-shop' -match $Shots) {
   # волна 1: все комнаты днём и ночью (с котами и набором), каждый набор целиком, магазин декора
   Say '3б) Комнаты днём и ночью, наборы декора, магазин'
   Js @'
@@ -282,7 +354,8 @@ JSON.stringify((() => { const scr = document.querySelector('.screen.on'); if (!s
     Js "(() => { [...document.querySelectorAll('button')].filter(b => b.textContent === 'Закрыть').forEach(b => b.click()); return 1; })()" | Out-Null; Start-Sleep -Milliseconds 400
   }
   Js "delete S.settings.dayMode; 1" | Out-Null
-
+  }
+  if (-not $Shots -or 'district' -match $Shots) {
   # волна 2: каждый район города днём и ночью, с праздником и без
   Say '3в) Районы города: день и ночь, с праздником и без'
   $nav = (Js "JSON.stringify(TOWN_MAP.nav())") | ConvertFrom-Json
@@ -299,7 +372,7 @@ JSON.stringify((() => { const scr = document.querySelector('.screen.on'); if (!s
       if ($parts -gt 40) { $fail.Add("больше 40 частиц: $name") }
     } } }
   Js "Holiday.force = null; delete S.settings.dayMode; 1" | Out-Null
-
+  }
   } # конец пропуска скриншотов для -FpsOnly
   # ---------- 6. FPS при замедлении процессора в 4 раза ----------
   Say '4) FPS при замедлении процессора в 4 раза (цель — не ниже 30)'
@@ -308,6 +381,8 @@ JSON.stringify((() => { const scr = document.querySelector('.screen.on'); if (!s
   $gpu = Js "(() => { try { const g = document.createElement('canvas').getContext('webgl'); const e = g && g.getExtension('WEBGL_debug_renderer_info'); return g ? String(e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : g.getParameter(g.RENDERER)) : 'нет WebGL'; } catch (x) { return 'нет WebGL'; } })()"
   $soft = $gpu -match 'SwiftShader|Software|Basic Render|нет WebGL'
   $report.gpu = $gpu; Say "   рисует: $gpu$(if ($soft) { ' — БЕЗ видеокарты, кадры занижены' })"
+  # игра открывается заново: после десятков скриншотов страница накапливает лишнее, а игрок видит свежую страницу
+  if (-not $FpsOnly) { Open '/beta/index.html'; Start-Sleep -Milliseconds 1500 }
   Cdp 'Emulation.setCPUThrottlingRate' @{ rate = 4 } | Out-Null
   $report.fps = [ordered]@{}
   $cases = @(
@@ -320,7 +395,9 @@ JSON.stringify((() => { const scr = document.querySelector('.screen.on'); if (!s
     @{ n = 'город, смена фазы'; js = "delete S.settings.dayMode; DayClock.cur = 'x'; S.settings.dayMode = 'night'; DayClock.apply(false); 1"; noWait = $true },
     @{ n = 'город, праздник'; js = "Holiday.force = true; S.settings.dayMode = 'night'; DayClock.cur = null; UI.show('town'); document.querySelector('.townmap').scrollIntoView({ block: 'center' }); 1" },
     @{ n = 'дом, полная комната'; js = "Holiday.force = null; S.settings.dayMode = 'night'; DayClock.cur = null; if (typeof __room === 'function') __room('living', DECOR_SETS.sea.items.concat(['sofa','lamp','bookshelf','wardrobe','ball','bed','tower','plant','painting','wallshelf','hearth','rug']), 9); UI.show('home'); (document.querySelector('#scr-home .room') || document.body).scrollIntoView({ block: 'center' }); 1" },
-    @{ n = 'дом, праздник'; js = "Holiday.force = true; S.settings.dayMode = 'day'; DayClock.cur = null; UI.show('home'); (document.querySelector('#scr-home .room') || document.body).scrollIntoView({ block: 'center' }); 1" }
+    @{ n = 'дворик, бег по крышам'; js = "Holiday.force = null; UI.closeSheets(); UI.show('home'); UI.playGame('roof'); setTimeout(() => { const b = document.querySelector('.roofbox'); if (b) b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); }, 300); 1" },
+    @{ n = 'дворик, котопад'; js = "Holiday.force = null; UI.closeSheets(); UI.show('home'); UI.playDrop(); setTimeout(() => { const D = UI._dropD; if (D) for (let i = 0; i < 28; i++){ D.cur = i % 5; Play.dropAdd(D, 20 + (i * 41) % 260); } }, 300); 1" },
+    @{ n = 'дом, праздник'; js = "UI.closeSheets(); Holiday.force = true; S.settings.dayMode = 'day'; DayClock.cur = null; UI.show('home'); (document.querySelector('#scr-home .room') || document.body).scrollIntoView({ block: 'center' }); 1" }
   )
   foreach ($c in $cases) {
     Js $c.js | Out-Null; if (-not $c.noWait) { Start-Sleep -Milliseconds 1500 }
@@ -413,7 +490,7 @@ JSON.stringify((() => { const scr = document.querySelector('.screen.on'); if (!s
   Js "document.querySelectorAll('.sheet-bg').forEach(x => x.remove()); __hit.pet = 0; 1" | Out-Null
   $p = Pt "__pt('.townmap .sprite')"; if ($p) { Click $p }
   Check 'Город: нажатие мышью на кота' $p '__hit.pet === 1'
-  Js "__hit.poke = 0; 1" | Out-Null; $p = Pt "__pt('.townmap .tobj[data-o=pigeon]')"; if ($p) { Tap $p }
+  Js "__hit.poke = 0; document.querySelectorAll('.townmap .tsprites > svg').forEach(x => x.style.visibility = 'hidden'); 1" | Out-Null; $p = Pt "__pt('.townmap .tobj[data-o=pigeon]')"; if ($p) { Tap $p }; Js "document.querySelectorAll('.townmap .tsprites > svg').forEach(x => x.style.visibility = ''); 1" | Out-Null # гуляющий кот мог закрыть голубя — прячем спрайты на время нажатия
   Check 'Город: голуби' $p '__hit.poke === 1'
   Js "__hit.poke = 0; 1" | Out-Null; $p = Pt "__pt('.townmap .tobj[data-o=boat]')"; if ($p) { Click $p }
   Check 'Город: лодка' $p '__hit.poke === 1'
@@ -426,7 +503,9 @@ JSON.stringify((() => { const scr = document.querySelector('.screen.on'); if (!s
   Js $clr | Out-Null; Near '.townmap .tobj[data-o=res]'; $p = Pt "__pt('.townmap .tobj[data-o=res]')"; if ($p) { Click $p }
   Check 'Город: житель района отвечает облачком' $p "document.querySelectorAll('.townmap .tbub').length === 1"
   Js $clr | Out-Null; Near '.townmap .tobj[data-o=tower]'; $p = Pt "__pt('.townmap .tobj[data-o=tower]')"; if ($p) { Tap $p }
-  Check 'Город: старая башня заперта (табличка)' $p "__hit.toast === TOWER.text"
+  Check 'Город: старая башня — окно «Тайны старого Мурграда» (этап 3)' $p "!!document.querySelector('.sheet-bg') && /Старая башня|Музей/.test(document.querySelector('.sheet').textContent)"
+  Js $clr | Out-Null; Near '.townmap .tobj[data-o=boatrent]'; $p = Pt "__pt('.townmap .tobj[data-o=boatrent]')"; if ($p) { Tap $p }
+  Check 'Город: лодочный сарай — экспедиции (этап 3)' $p "!!document.querySelector('.sheet-bg') && /Экспедиции/.test(document.querySelector('.sheet').textContent)"
   Js $clr | Out-Null; Near '.townmap .tobj[data-o=capefish]'; $p = Pt "__pt('.townmap .tobj[data-o=capefish]')"; if ($p) { Tap $p }
   Check 'Город: рыбалка у маяка открывается' $p "!!document.querySelector('.sheet-bg') && /к маяку/.test(document.querySelector('.sheet').textContent)"
   Js $clr | Out-Null; Near '.townmap .tobj[data-o=pondfish]'; $p = Pt "__pt('.townmap .tobj[data-o=pondfish]')"; if ($p) { Click $p }

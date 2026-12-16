@@ -1,5 +1,5 @@
 /* Дополнение 2 (Б3): уровень династии и мифические коты (по одному на игрока, только за уровни, не наследуются). */
-const DYN_LABELS = { order:'заказ', star:'звёзды', birth:'котёнок', discovery:'открытие в Котопедии', gene:'страница книги генов', fish:'новая рыба', match:'рекорд «Сокровищ»', matchLevel:'уровень «Сокровищ»', guide:'статья путеводителя' };
+const DYN_LABELS = { order:'заказ', star:'звёзды', birth:'котёнок', discovery:'открытие в Котопедии', gene:'страница книги генов', fish:'новая рыба', match:'рекорд «Сокровищ»', matchLevel:'уровень «Сокровищ»', guide:'статья путеводителя', show:'выставка', trip:'экспедиция', story:'глава «Тайны старого Мурграда»', game:'рекорд в «Игровом дворике»' };
 const Dynasty = {
   xp(){ return (S && S.dyn && S.dyn.xp) || 0; },
   level(xp = this.xp()){ const T = CONFIG.dynasty.levels; let L = 1; for (let i = 0; i < T.length; i++) if (xp >= T[i]) L = i + 1; return L; },
@@ -45,6 +45,9 @@ const Dynasty = {
     const genes = isObj(cx.genes) ? Object.keys(cx.genes) : [], breeds = isObj(cx.breeds) ? Object.keys(cx.breeds).length : 0;
     const muts = genes.filter(k => { const [g, a] = k.split(':'); return GENES[g] && GENES[g].alleles[a] && GENES[g].alleles[a].mutant; }).length;
     return Math.min(1e7, orders * X.order + stars * X.star + kittens * X.birth + (breeds + muts) * X.discovery + genes.length * X.gene); },
+  /** Этап 3: мифический кот за особое дело (сюжет, горы, выставки) — один раз на игрока, как Снежный Вихрь. */
+  special(id, note){ if (!S || !S.dyn || !MYTHS[id] || S.dyn.got[id]) return null; const c = this.makeMyth(id); S.dyn.got[id] = c.id; Cats.add(c);
+    Album.add('myth', c, note || `${c.name} пришёл в Мурград!`); Save.schedule(); if (typeof UI !== 'undefined' && UI._ready && !this.quiet) setTimeout(() => UI.mythArrive(c), 1400); return c; },
   /** Мифический кот — по самому коту (не по генам). */
   tierOf(cat){ return cat && cat.myth && MYTHS[cat.myth] ? 'mythic' : null; },
   care(){ if (!S) return 0; const w = Holiday.shop(); /* праздничный сезон (или проверка разработчика) */ return Cats.list().filter(c => c.myth && MYTHS[c.myth] && c.home !== 'guest')

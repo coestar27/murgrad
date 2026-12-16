@@ -118,7 +118,7 @@ const City = {
   /** Товар ярмарки на сегодня: угощение и два предмета декора (не праздничных, не дороже decorMax) со скидкой. Одинаков весь день. */
   fairStock(now = Date.now()){ const F = BALANCE.spend.fair, R = mulberry32((this.today(now) * 7919) >>> 0), st = this.st(now);
     const pool = Object.keys(DECOR).filter(id => !DECOR[id].ny && DECOR[id].price > 0 && DECOR[id].price <= F.decorMax), out = [{ k: 0, kind: 'treat', price: F.treat }];
-    for (let k = 1; out.length < 3 && pool.length; k++){ const id = pool.splice((R() * pool.length) | 0, 1)[0]; out.push({ k, kind: 'decor', id, price: Math.max(1, Math.round(DECOR[id].price * (1 - F.discount))) }); }
+    for (let k = 1; out.length < 3 && pool.length; k++){ const id = pool.splice((R() * pool.length) | 0, 1)[0]; out.push({ k, kind: 'decor', id, price: Math.max(1, Math.round(DECOR[id].price * (1 - F.discount) * (typeof Season !== 'undefined' && Season.festival() ? .85 : 1))) }); } // этап 5: летний фестиваль — ещё −15%
     return out.map(x => ({ ...x, sold: st.fair.includes(x.k) })); },
   buyFair(k, now = Date.now()){ const it = this.fairStock(now).find(x => x.k === k); if (!it) return { error:'Такого товара нет.' };
     if (it.sold) return { error:'Сегодня это уже купили. Завтра привезут новое!' };

@@ -86,6 +86,7 @@ const UI = {
       el('p', { class: 'muted', text: 'Особые коты-награды: по одному на игрока, за уровни династии (а один — зимний гость). Не выпадают в казино, не наследуются, не продаются. Живут на троне и мест в комнатах не занимают.' }),
       ...MYTH_IDS.map(id => { const M = MYTHS[id], got = S.dyn.got[id] && Cats.get(S.dyn.got[id]);
         return el('div', { class: 'lvlrow' }, el('span', { text: got ? M.name : 'Тайна (силуэт)' }), el('b', { text: got ? 'получен ✨' : mythWhen(id) })); }),
+      ...(this.w6Dyn ? this.w6Dyn() : []),
       el('div', { class: 'row' }, el('button', { class: 'btn', text: 'Понятно', onclick: () => this.closeSheets() })));
     return sh; },
   /** Праздник нового уровня (очередь, чтобы окна не накладывались). */
@@ -96,7 +97,7 @@ const UI = {
   /** Приход мифического кота: свой звук, сияющий праздник и место на троне. */
   mythArrive(c){ const M = MYTHS[c.myth]; if (!M) return;
     this.queueCel(() => { Sound.play('m_' + c.myth); setTimeout(() => Sound.catMeow(c), 900); FX.burst(innerWidth / 2, innerHeight / 3, 40);
-      return FX.celebrate('Мифический кот!', M.story ? `${M.story} ${M.ability}` : `${c.name} пришёл в династию. ${M.ability}`, 'legendary', this.catArt(c, 'cel'), `${M.level > 0 ? `Награда за уровень династии ${M.level}` : 'Зимний гость: подарки под ёлкой'}. Только у тебя — по наследству не передаётся.`); })
+      return FX.celebrate('Мифический кот!', M.story ? `${M.story} ${M.ability}` : `${c.name} пришёл в династию. ${M.ability}`, 'legendary', this.catArt(c, 'cel'), `${M.level > 0 ? `Награда за уровень династии ${M.level}` : M.how ? M.how[0].toUpperCase() + M.how.slice(1) : 'Зимний гость: подарки под ёлкой'}. Только у тебя — по наследству не передаётся.`); })
       .then(() => { if (this.current === 'home') this.renderHome(); }); },
   /** Статья путеводителя. Закрытое или непосещённое здание — силуэт и тизер; полная статья — с кнопкой «к зданию на карте». */
   openGuide(id){ const [k, x] = id.split(':'), st = Guide.state(id), first = Guide.read(id), kids = [];
@@ -255,6 +256,8 @@ const UI = {
       el('h3', { text: 'Время суток' }),
       el('div', { class: 'setrow' }, el('span', { text: 'Время суток' }), daySel),
       el('div', { class: 'setrow' }, el('span', { text: 'Качество графики' }), gfxSel),
+      ...(typeof Reveal !== 'undefined' ? [(() => { const fb = el('input', { type: 'checkbox' }); fb.checked = Reveal.fast(); fb.addEventListener('change', () => { if (fb.checked) st.fastBirth = true; else delete st.fastBirth; Save.schedule(); });
+        return el('label', { class: 'setrow' }, el('span', { text: 'Быстрое рождение' }), fb, el('em', { class: 'muted', text: 'без знакомства по признакам' })); })()] : []), // Ядро 3
       el('p', { class: 'muted', text: '«Экономно» — для слабых телефонов: меньше искр и меньше движения (деревья не качаются, огоньки не мигают). Если в телефоне включено «уменьшить движение», игра сама выбирает «Экономно».' }),
       el('p', { class: 'muted', text: `В Мурграде свои сутки: игровой день длится ${CONFIG.dayCycle.minutes} минуты — утро, день, закат и ночь сменяют друг друга плавно. Можно выбрать любое время насовсем — кнопкой с солнцем или луной в шапке дома и города (держи её, чтобы вернуть смену). На монеты, рост котят и подарки время суток не влияет.` }),
       el('h3', { text: 'Праздники' }),
@@ -268,6 +271,7 @@ const UI = {
       el('div', { class: 'row' }, el('button', { class: 'btn alt', text: 'Мяу!', onclick: () => Sound.meow() }),
         el('button', { class: 'btn', text: 'Готово', onclick: () => sh.close() })));
     on.addEventListener('change', () => this.sndIcon());
+    return sh;
   },
   // ---------- Друзья и сохранение (этап 7) ----------
   /** Скопировать текст: буфер обмена, а если не вышло — выделить в поле, чтобы скопировать вручную. */
@@ -384,6 +388,7 @@ const UI = {
   closeSheets(){ document.querySelectorAll('.sheet-bg').forEach(x => x.remove()); },
   /** Выбор кота из списка. */
   pickCat(title, list, cb, any = false){
+    if (typeof W3 !== 'undefined') list = list.filter(c => !W3.onTrip(c.id)); // этап 3: коты в экспедиции заняты
     const grid = el('div', { class: 'grid' }); let sh;
     for (const c of list) grid.append(el('button', { class: 'card', onclick: () => { sh.close(); cb(c.id); } }, this.catArt(c), el('div', { class: 'nm', text: c.name }),
       el('div', { class: 'badge', text: (playerView(c).actions.map(a => ACTIONS[a].name).join(', ') || 'без особых черт') + (c.home === 'town' ? ' · из города' : '') })));
@@ -705,7 +710,7 @@ const UI = {
       const by = { new: (a, b) => b.born - a.born, name: (a, b) => a.name.localeCompare(b.name, 'ru'), rar: (a, b) => tierOf(b) - tierOf(a) || b.born - a.born, gen: (a, b) => b.gen - a.gen || b.born - a.born }[F.sort];
       list = list.sort(by);
       grid.replaceChildren(...list.map(cat => { const v = playerView(cat), card = el('button', { class: 'card', onclick: () => this.openCat(cat.id) },
-          this.catArt(cat), el('div', { class: 'nm', text: v.name + (cat.dev ? ' 🛠' : '') }), el('div', { class: 'rar ' + v.rarity.tier, text: v.rarity.name }));
+          this.catArt(cat), el('div', { class: 'nm', text: v.name + (typeof Adv !== 'undefined' ? Adv.sign(cat) : '') + (cat.dev ? ' 🛠' : '') }), el('div', { class: 'rar ' + v.rarity.tier, text: v.rarity.name }));
         if (!Cats.isGrown(cat)) card.append(el('span', { class: 'badge grow', text: `растёт · ${Cats.minutesToGrow(cat)} мин` }));
         else if (cat.tags.includes('fav')) card.append(el('span', { class: 'tg', text: '♥' }));
         if (cat.home === 'town') card.append(el('span', { class: 'badge town', text: cat.job ? BUILDINGS[cat.job] : 'в городе' }));
@@ -756,11 +761,11 @@ const UI = {
       this.startPuzzle(levelId, [a, b], ctx); }), 60));
   },
   renderTown(){
-    const s = $('#scr-town'), kids = [el('h2', { text: 'Мурград' })], done = S.flags.tutorial >= TUTORIAL.done;
+    const s = $('#scr-town'), kids = [el('h2', { text: 'Город' })], done = S.flags.tutorial >= TUTORIAL.done;
     if (Strays.refresh()) this.toast('В город пришли новые бродячие коты!');
     const got = Town.collect(); if (got) setTimeout(() => this.toast(`Коты-работники заработали +${got}`), 350);
     // в праздник вместо дождя идёт снег — и подпись, и звук дождя это учитывают
-    const phase = Town.phase(), ny = Holiday.on(), rain = Town.raining() && !ny, nW = Town.workers().length;
+    const phase = Town.phase(), ny = Holiday.look(), rain = Town.raining() && !ny, nW = Town.workers().length;
     kids.push(el('span', { class: 'chip daychip', text: `${TIME_NAMES[phase]}${ny ? ' · снежок' : rain ? ' · дождик' : ''} · работников: ${nW}${nW ? ` · +${Town.rate()} в час` : ''}` }),
       this.townMap(phase, rain && done),
       (() => { const signs = Social.custom().signs; if (!signs.length) return null;
@@ -782,6 +787,7 @@ const UI = {
         el('p', { class: 'muted', text: `Свободных спальных мест дома: ${Places.free()} из ${Places.total()}.` }),
         S.strays.list.length ? sg : el('p', { class: 'muted', text: 'Все бродяги нашли дом. Скоро придут новые.' }));
     }
+    if (this.w3Town) kids.push(...this.w3Town()); // этап 3: выставки, экспедиции, тайна старого Мурграда
     const lv = Object.keys(S.puzzles).filter(id => LEVELS[id] && !LEVELS[id].rule);
     if (lv.length){ kids.push(el('h2', { text: 'Здания' }));
       for (const [b, name] of Object.entries(BUILDINGS)){ const mine = lv.filter(id => LEVELS[id].building === b); if (!mine.length) continue;
@@ -798,7 +804,7 @@ const UI = {
   /** Живая карта (дополнение 1): большая, двигается пальцем (или мышью). Работники у зданий, бродяги в парке, гуляющие коты,
       «!» над зданиями с заказами, время суток и дождь. Голуби, фонтан, фонари, флюгеры, лодки и маяк откликаются на касание. */
   townMap(phase, rain){
-    const wrap = el('div', { class: 'townmap' + (Holiday.on() ? ' ny' : '') }); wrap.dataset.time = phase;
+    const wrap = el('div', { class: 'townmap' + (Holiday.look() ? ' ny' : '') + (Holiday.look() && !Holiday.on() ? ' wint' : '') + ' s-' + Season.id() }); wrap.dataset.time = phase;
     // слои: основа строится и разбирается один раз (кэш), живой слой и верх — свежие, свет — по фазе
     const L = TOWN_MAP.layers(b => Town.isOpen(b)), stack = el('div', { class: 'tstack' }), tmp = document.createElement('div');
     // волна 2: карта ×2 из листов (запад — старый город, восток — новые районы). Лист = основа + живой слой + свет фазы.
@@ -820,8 +826,8 @@ const UI = {
     if (typeof IntersectionObserver === 'function'){ const io = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('off', !e.isIntersecting)), { root: scroll, rootMargin: '120px' });
       stack.querySelectorAll('.tsheet').forEach(d => io.observe(d));
       if (this._tio) this._tio.disconnect(); this._tio = io; } // старая карта больше не наблюдается — наблюдатели не копятся
-    if (rain && !Holiday.on()) wrap.append(el('div', { class: 'rain' }, el('i')));
-    if (Holiday.on()) wrap.append(el('div', { class: 'snow' }, el('i'), el('i'), el('i'))); // дополнение 3: лёгкий снегопад вместо дождя
+    if (rain && !Holiday.look()) wrap.append(el('div', { class: 'rain' }, el('i')));
+    if (Holiday.look()) wrap.append(el('div', { class: 'snow' }, el('i'), el('i'), el('i'))); // дополнение 3: лёгкий снегопад вместо дождя
     // волна 2: атмосфера — тени облаков с параллаксом и листопад/пыльца (частицы — только CSS transform/opacity)
     this.townAir(wrap, scroll, rain);
     // коты и «!» — каждый в своей маленькой картинке поверх карты: идущий кот двигается через CSS transform
@@ -830,12 +836,12 @@ const UI = {
     const box = (inner, x, y, cls = '', vb = [-40, -64, 80, 84]) => `<svg class="tspr${cls}" viewBox="${vb.join(' ')}" width="${vb[2]}" height="${vb[3]}" xmlns="http://www.w3.org/2000/svg" style="transform:translate(${(x + vb[0]).toFixed(1)}px,${(y + vb[1]).toFixed(1)}px)">${inner}</svg>`;
     for (const c of Town.workers()) (byB[c.job] = byB[c.job] || []).push(c);
     for (const [b, list] of Object.entries(byB)){ const sp = TOWN_MAP.spots(b); if (!sp.length) continue;
-      list.slice(0, sp.length).forEach((c, i) => { html += box(catSprite(c, 0, 0, 34, night ? 'sleep' : 'work', i % 2 === 1), sp[i][0], sp[i][1]); }); }
-    if (S.flags.tutorial >= TUTORIAL.done) S.strays.list.slice(0, TOWN_MAP.strays.length).forEach((c, i) => { const [x, y] = TOWN_MAP.strays[i]; html += box(catSprite(c, 0, 0, 32, night ? 'sleep' : '', i % 2 === 1), x, y); });
+      list.slice(0, sp.length).forEach((c, i) => { html += box(Art.contact(2, 1, 15, 4.4) + catSprite(c, 0, 0, 34, night ? 'sleep' : 'work', i % 2 === 1), sp[i][0], sp[i][1]); }); }
+    if (S.flags.tutorial >= TUTORIAL.done) S.strays.list.slice(0, TOWN_MAP.strays.length).forEach((c, i) => { const [x, y] = TOWN_MAP.strays[i]; html += box(Art.contact(2, 1, 15, 4.4) + catSprite(c, 0, 0, 32, night ? 'sleep' : '', i % 2 === 1), x, y); });
     const strollers = Cats.list().filter(c => c.home === 'town' && !c.job), homeAdults = Cats.atHome().filter(c => c.home !== 'guest' && Cats.isGrown(c)).sort(() => Math.random() - .5);
     // гости друзей иногда гуляют по городу с подписью хозяина
     const guests = Cats.list().filter(c => c.home === 'guest' && Cats.isGrown(c) && Math.random() < CONFIG.social.guestWalkChance).sort(() => Math.random() - .5).slice(0, CONFIG.social.guestWalkers);
-    [...guests, ...strollers, ...homeAdults].slice(0, Math.max(guests.length, night ? 3 : 9)).forEach(c => { html += box(catSprite(c, 0, 0, 34, 'walker'), 0, 0, ' walk'); });
+    [...guests, ...strollers, ...homeAdults].slice(0, Math.max(guests.length, night ? 3 : 9)).forEach(c => { html += box(Art.contact(2, 1, 15, 4.4) + catSprite(c, 0, 0, 34, 'walker'), 0, 0, ' walk'); });
     // волна 2: горожане, у каждого свой маршрут (днём все, ночью двое)
     html += TOWN_EAST.WALK.slice(0, night ? 2 : TOWN_EAST.WALK.length).map((f, i) => box(`<g class="rwalk" data-f="${i}"><g class="flip">${TOWN_EAST.figure(f.kind, 0, 0)}</g></g>`, 0, 0, ' walk')).join('');
     const open = new Set(Orders.visible().map(o => { const b = Orders.card(o).building; return Object.keys(BUILDINGS).find(k => BUILDINGS[k] === b); }));
@@ -900,7 +906,7 @@ const UI = {
     if (o === 'res'){ const R = RESIDENTS[+ob.dataset.r]; if (R){ Sound.play('blip'); this.townBubble(ob, City.say(R)); } return done(700); }
     if (o === 'fairshop'){ Sound.play('chime'); done(600); return this.openFair(); }
     if (o === 'carousel'){ Sound.play('chime'); this.toast(['Карусель закрутилась! Лошадки скачут, коты держатся за гривы.', 'Белкина: «Круг — за улыбку!» Улыбка принята.', 'Музыка играет, флажки трепещут. Голова кружится — значит, весело.'][(Math.random() * 3) | 0]); return done(600); }
-    if (o === 'tower'){ Sound.play('tick'); this.toast(TOWER.text); return done(600); }
+    if (o === 'tower'){ Sound.play('tick'); done(600); if (this.openTower) return this.openTower(); this.toast(TOWER.text); return; }
     if (o === 'stones'){ Sound.play('soft'); this.toast('Старые камни покрыты мхом. Если прислушаться, кажется, что они мурчат.'); return done(600); }
     if (o === 'scope'){ Sound.play('blip'); this.toast(['В подзорную трубу виден весь Мурград: крыши, флюгеры и фонтан на площади.', 'Отсюда видно маяк и лодки. А ещё кота, который спит на крыше пекарни.'][(Math.random() * 2) | 0]); return done(600); }
     if (o === 'pondfish'){ done(400); return this.openFishing('park'); }
@@ -908,7 +914,7 @@ const UI = {
     if (o === 'laundry'){ Sound.play('whoosh'); this.toast('Бельё полощется на ветру. Тётушка Гусева пересчитывает носки — опять одного не хватает.'); return done(1200); }
     if (o === 'vane2'){ Sound.play('whoosh'); this.toast('Флюгер повернулся. Изобретатель Бобров говорит, что он показывает на пирожки.'); return done(800); }
     if (o === 'gull'){ Sound.play('whoosh'); this.toast(['Чайка возмущённо крикнула и отвернулась.', 'Чайка разглядывает твой бутерброд. Бутерброда нет — она не верит.'][(Math.random() * 2) | 0]); return done(700); }
-    if (o === 'boatrent'){ Sound.play('horn'); this.toast('Лодочный сарай. Лодки чистые, вёсла сухие — коты предпочитают смотреть на воду с берега.'); return done(600); }
+    if (o === 'boatrent'){ Sound.play('horn'); done(600); if (this.openTrips) return this.openTrips(); this.toast('Лодочный сарай. Лодки чистые, вёсла сухие — коты предпочитают смотреть на воду с берега.'); return; } // этап 3: отсюда уходят экспедиции
     done(800); },
   /** Атмосфера карты (волна 2). Тени облаков плывут и сдвигаются медленнее карты (параллакс), листья осенью, пыльца и лепестки весной и летом.
       Частиц не больше 14 (в «Экономно» 6, при «уменьшить движение» — нет). Слой сверху карты, нажатия пропускает. */
@@ -918,7 +924,7 @@ const UI = {
       `<svg class="cl" style="left:${x}px;top:${y}px;animation-delay:${d}s" width="${Math.round(220 * k)}" height="${Math.round(110 * k)}" viewBox="0 0 220 110" xmlns="http://www.w3.org/2000/svg"><g fill="#2B1F35"><ellipse cx="70" cy="62" rx="62" ry="34"/><ellipse cx="128" cy="48" rx="56" ry="38"/><ellipse cx="170" cy="70" rx="44" ry="26"/></g></svg>`).join('');
     sky.append(inner); wrap.append(sky);
     if (!still){ let q = 0; scroll.addEventListener('scroll', () => { if (q) return; q = requestAnimationFrame(() => { q = 0; inner.style.transform = `translate3d(${(-scroll.scrollLeft * .35).toFixed(0)}px,${(-scroll.scrollTop * .35).toFixed(0)}px,0)`; }); }, { passive: true }); }
-    const kind = Holiday.on() || m === 11 || m <= 1 ? '' : m >= 8 && m <= 10 ? 'leaf' : rain ? '' : 'pollen', n = still || !kind ? 0 : eco ? 6 : 14;
+    const kind = Holiday.look() || m === 11 || m <= 1 ? '' : m >= 8 && m <= 10 ? 'leaf' : rain ? '' : 'pollen', n = still || !kind ? 0 : eco ? 6 : 14;
     if (n){ const fall = el('div', { class: 'tfall ' + kind }); for (let i = 0; i < n; i++){ const p = el('i'); p.style.cssText = `left:${(i * 97 % 100).toFixed(0)}%;animation-delay:-${(i * 1.7 % 12).toFixed(1)}s;animation-duration:${(10 + i * 1.3 % 5).toFixed(1)}s`; p.className = 'p' + (i % 3); fall.append(p); } wrap.append(fall); } },
   /** Облачко с фразой над жителем или котом на карте (текст — через textContent). */
   townBubble(node, text, at = null, ms = 2600){ const stack = node.classList.contains('tstack') ? node : node.closest('.tstack'); if (!stack) return;
@@ -962,8 +968,8 @@ const UI = {
   openCasino(){ const C = CONFIG.casino; let sh;
     const body = el('div'), res = el('div', { class: 'casres' }), coins = el('div', { class: 'muted', style: 'text-align:center' });
     const upd = () => { coins.textContent = `Монет: ${S.coins} · бесплатных прокрутов колеса: ${Casino.freeLeft() + Casino.againLeft()} · угощений: ${Items.count('treat')}`; };
-    const tabs = el('div', { class: 'tabs' }); const show = t => { this.casinoTab = t; [...tabs.children].forEach(b => b.classList.toggle('alt', b.dataset.t !== t)); res.replaceChildren(); t === 'wheel' ? wheel() : slot(); };
-    [['wheel', 'Колесо фортуны'], ['slot', 'Котячий слот']].forEach(([t, n]) => { const b = el('button', { class: 'btn small', text: n, onclick: () => show(t) }); b.dataset.t = t; tabs.append(b); });
+    const tabs = el('div', { class: 'tabs' }); const show = t => { this.casinoTab = t; [...tabs.children].forEach(b => b.classList.toggle('alt', b.dataset.t !== t)); res.replaceChildren(); t === 'jack' && this.casinoJack ? this.casinoJack(body, res, upd) : t === 'crash' && this.casinoCrash ? this.casinoCrash(body, res, upd) : t === 'slot' ? slot() : wheel(); };
+    [['wheel', 'Колесо'], ['slot', 'Слот'], ['jack', 'Мурджек'], ['crash', 'Кот на шкафу']].filter(([t]) => t === 'wheel' || t === 'slot' || (t === 'jack' ? this.casinoJack : this.casinoCrash)).forEach(([t, n]) => { const b = el('button', { class: 'btn small', text: n, onclick: () => show(t) }); b.dataset.t = t; tabs.append(b); });
     /** Понятный текст приза — никогда не пустой и не «null». */
     const showPrize = (pr, title) => { res.replaceChildren(); const lines = [];
       if (!pr || !(pr.coins || pr.decor || pr.cat || pr.treat || pr.again || pr.guest)){ res.append(el('p', { text: 'В этот раз мимо. Коты сочувственно моргают.' })); return; }
@@ -988,10 +994,11 @@ const UI = {
         if (leg){ const [cx, cy] = pt(mid, 113); top += `<g transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)}) rotate(${mid.toFixed(1)})"><path d="M-10 5 L-11 -6 L-5 -1 L0 -9 L5 -1 L11 -6 L10 5 Z" fill="#FFE27A" stroke="#2B1F35" stroke-width="2" stroke-linejoin="round"/></g>`;
           for (const [d, r] of [[-.32, 60], [.3, 52], [-.12, 40], [.2, 100]]){ const [sx, sy] = pt(mid + (a1 - a) * d, r); top += `<path class="twinkle" d="M${sx.toFixed(1)} ${(sy - 5).toFixed(1)} Q${sx.toFixed(1)} ${sy.toFixed(1)} ${(sx + 5).toFixed(1)} ${sy.toFixed(1)} Q${sx.toFixed(1)} ${sy.toFixed(1)} ${sx.toFixed(1)} ${(sy + 5).toFixed(1)} Q${sx.toFixed(1)} ${sy.toFixed(1)} ${(sx - 5).toFixed(1)} ${sy.toFixed(1)} Q${sx.toFixed(1)} ${sy.toFixed(1)} ${sx.toFixed(1)} ${(sy - 5).toFixed(1)} Z" fill="#fff"/>`; } }
         x._a = [a, a1]; a = a1; }
-      const box = el('div', { class: 'wheelbox' }); box.innerHTML = `<svg viewBox="0 0 300 310" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="legsec" cx="50%" cy="50%" r="60%"><stop offset="0" stop-color="#FFF4C7"/><stop offset=".6" stop-color="#F5C04A"/><stop offset="1" stop-color="#F08A4B"/></radialGradient></defs><circle cx="150" cy="150" r="142" fill="#2E2340" stroke="#2B1F35" stroke-width="4"/>` +
+      const box = el('div', { class: 'wheelbox' }); box.innerHTML = `<svg viewBox="0 0 300 310" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="legsec" cx="50%" cy="50%" r="60%"><stop offset="0" stop-color="#FFF4C7"/><stop offset=".6" stop-color="#F5C04A"/><stop offset="1" stop-color="#F08A4B"/></radialGradient></defs><ellipse cx="150" cy="300" rx="100" ry="8" fill="#2B1F35" opacity=".2"/><circle cx="150" cy="150" r="146" fill="#B8862E" stroke="#2B1F35" stroke-width="4"/><circle cx="150" cy="150" r="141" fill="#2E2340"/><path d="M22 130 A130 130 0 0 1 230 40" fill="none" stroke="#FFE7A0" stroke-width="3" opacity=".7"/>` +
         Array.from({ length: 24 }, (_, i) => { const [bx, by] = pt(i * 15, 137); return `<circle class="bulb" cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="3.5" fill="#F5C04A" style="animation-delay:${(i % 4) * .2}s"/>`; }).join('') +
-        `<g class="wheel" style="transform:rotate(${this.wheelRot}deg)">${svgs}${top}<circle cx="150" cy="150" r="20" fill="#F5C04A" stroke="#2B1F35" stroke-width="3"/><text x="150" y="155" text-anchor="middle" font-size="14">🐾</text></g>` +
-        `<path d="M138 2 h24 l-12 26 z" fill="#E86A86" stroke="#2B1F35" stroke-width="3"/></svg>`;
+        `<g class="wheel" style="transform:rotate(${this.wheelRot}deg)">${svgs}${top}</g><circle cx="150" cy="150" r="129" fill="none" stroke="#2B1F35" stroke-width="10" opacity=".12"/><path d="M40 108 A118 118 0 0 1 222 46" fill="none" stroke="#FFFFFF" stroke-width="14" stroke-linecap="round" opacity=".16"/><path d="M262 196 A118 118 0 0 1 120 266" fill="none" stroke="#2B1F35" stroke-width="12" stroke-linecap="round" opacity=".14"/>` +
+        `<circle cx="150" cy="150" r="22" fill="#F5C04A" stroke="#2B1F35" stroke-width="3"/><circle cx="150" cy="150" r="15" fill="#FFE27A"/><path d="M140 143 a7 7 0 0 1 12 -5" stroke="#fff" stroke-width="2.4" fill="none" opacity=".8" stroke-linecap="round"/><path d="M150 160 m-5 0 a5 4 0 1 0 10 0 a5 4 0 1 0 -10 0 M143 152 h.01 M147 148 h.01 M153 148 h.01 M157 152 h.01" fill="#E86A86" stroke="#E86A86" stroke-width="3.4" stroke-linecap="round"/>` +
+        `<path d="M138 2 h24 l-12 26 z" fill="#E86A86" stroke="#2B1F35" stroke-width="3" stroke-linejoin="round"/><path d="M143 6 h7 l-4 9 z" fill="#fff" opacity=".55"/></svg>`;
       const go = free => { const r = Casino.spinWheel(free); if (r.error){ Sound.play('soft'); return this.toast(r.error); }
         Sound.play('coin'); btns.querySelectorAll('button').forEach(b => b.disabled = true); res.replaceChildren(el('p', { class: 'muted', text: 'Крутится…' }));
         const [a0, a1] = r.sec._a, land = a0 + (a1 - a0) * (.2 + Math.random() * .6), base = Math.ceil(this.wheelRot / 360) * 360;
@@ -1008,14 +1015,15 @@ const UI = {
         ...W.map(x => el('div', { text: `${x.name}: ${(x.w / tot * 100).toFixed(x.w / tot < .1 ? 1 : 0)}%${x.kind === 'cat' ? ' — сектор нарисован шире, но шанс ровно такой' : ''}` })),
         el('div', { class: 'muted', text: 'Декор: если всё уже куплено — монеты взамен. «Ещё раз!» — бесплатный прокрут. Редкий гость приходит в город погостить, а не насовсем.' }));
       body.replaceChildren(box, btns, odds); };
-    const slot = () => { const icons = Object.keys(C.reel), CELL = 54, box = el('div', { class: 'slotbox s3' }), cols = [0, 1, 2].map(c => el('div', { class: 'reel' }, el('div', { class: 'strip' }, ...[0, 1, 2].map(r => el('div', { text: SLOT_ICONS[icons[(c + r * 2) % icons.length]] })))));
+    const sym = k => { const d = el('div', { title: k }); if (typeof CasinoArt !== 'undefined') d.innerHTML = CasinoArt.slot(k); else d.textContent = SLOT_ICONS[k]; return d; }; // этап 2: символы слота нарисованы кодом
+    const slot = () => { const icons = Object.keys(C.reel), CELL = 54, box = el('div', { class: 'slotbox s3' }), cols = [0, 1, 2].map(c => el('div', { class: 'reel' }, el('div', { class: 'strip' }, ...[0, 1, 2].map(r => sym(icons[(c + r * 2) % icons.length])))));
       const lines = el('div', { class: 'slotlines' }); box.append(...cols, lines);
       const drawLines = (wins) => { lines.innerHTML = `<svg viewBox="0 0 3 3" preserveAspectRatio="none">` + wins.map(w => { const p = w.l.map(j => [(j % 3) + .5, Math.floor(j / 3) + .5]);
         return `<path d="M${p[0][0]} ${p[0][1]} L${p[2][0]} ${p[2][1]}" stroke="${w.k === 'crown' ? '#F5C04A' : '#E86A86'}" stroke-width=".12" stroke-linecap="round" opacity=".85"/>`; }).join('') + `</svg>`; };
       const go = () => { const r = Casino.spinSlot(); if (r.error){ Sound.play('soft'); return this.toast(r.error); } spinTxt();
         Sound.play('coin'); spin.disabled = true; res.replaceChildren(); drawLines([]);
         cols.forEach((rl, i) => { const st = rl.firstChild, n = 14 + i * 6, list = Array.from({ length: n }, () => icons[(Math.random() * icons.length) | 0]); list.push(r.grid[i], r.grid[3 + i], r.grid[6 + i]);
-          st.replaceChildren(...list.map(k => el('div', { text: SLOT_ICONS[k] }))); st.style.transition = 'none'; st.style.transform = 'translateY(0)';
+          st.replaceChildren(...list.map(k => sym(k))); st.style.transition = 'none'; st.style.transform = 'translateY(0)';
           requestAnimationFrame(() => requestAnimationFrame(() => { st.style.transition = `transform ${1.1 + i * .5}s cubic-bezier(.2,.7,.25,1)`; st.style.transform = `translateY(-${n * CELL}px)`; }));
           setTimeout(() => Sound.play('pop'), 1150 + i * 500); });
         setTimeout(() => { spin.disabled = false; upd(); this.refresh(); const wins = Casino.slotLines(r.grid); drawLines(wins);
@@ -1084,7 +1092,8 @@ const UI = {
       el('details', { class: 'odds' }, el('summary', { text: 'Как ловить и кто клюёт' }),
         el('div', { text: 'После поклёвки нажми и держи — зона кота поднимается, отпусти — опускается. Держи рыбу в зоне, пока не заполнится шкала улова.' }),
         el('div', { text: '«Водоплавающий» — зона шире, «Тихий» — клюёт быстрее, «Ловкий» — рыба медленнее. Некоторые породы тоже помогают.' }),
-        ...FISH_IDS.map(id => el('div', { text: `${S.fish.seen[id] ? FISH[id].name : '???'}: ${FISH[id].w}%` }))),
+        el('div', { class: 'muted', text: 'Шансы прямо сейчас, здесь (часть рыб клюёт только ночью или в свой сезон):' }),
+        ...FISH_IDS.filter(id => Fishing.can(id, place)).map(id => el('div', { text: `${S.fish.seen[id] ? FISH[id].name : '???'}: ${(Fishing.chance(id, place, B.leg) * 100).toFixed(1)}%` }))),
       el('div', { class: 'row' }, el('button', { class: 'btn alt', text: 'Другой кот', onclick: () => { stop(); this.openFishing(place); } }), el('button', { class: 'btn alt', text: 'Уйти', onclick: () => { stop(); sh.close(); } })));
     const stop = () => { alive = false; clearTimeout(timer); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); removeEventListener('keydown', key); removeEventListener('keyup', key); };
     sh.bg.addEventListener('click', e => { if (e.target === sh.bg) stop(); });
@@ -1334,13 +1343,13 @@ const UI = {
       MYTH_IDS.forEach(id => { const M = MYTHS[id], c = S.dyn.got[id] && Cats.get(S.dyn.got[id]), art = svgBox('art' + (c ? '' : ' sil'), Debug.mythSvg(id, 'cm' + id));
         grid.append(el('div', { class: 'cdxe' + (c ? ' on' : ''), onclick: c ? () => this.openCat(c.id) : null }, art,
           el('div', { class: 'k' }, el('span', { class: 'rar mythic', text: 'Мифический' })), el('div', { class: 'nm', text: c ? M.name : '???' }),
-          el('div', { class: 'hint', text: c ? M.ability : M.level > 0 ? `Откроется на уровне династии ${M.level}.` : `Приходит зимой (20.12–14.01): забери ${M.gifts} подарков под ёлкой за сезон.${Holiday.shop() ? ` Сейчас: ${Math.min(M.gifts, Holiday.giftsThisSeason())} из ${M.gifts}.` : ''}` }))); });
+          el('div', { class: 'hint', text: c ? M.ability : M.level > 0 ? `Откроется на уровне династии ${M.level}.` : M.how ? (typeof W3 !== 'undefined' ? W3.mythHint(id) : M.how) : `Приходит зимой (20.12–14.01): забери ${M.gifts} подарков под ёлкой за сезон.${Holiday.shop() ? ` Сейчас: ${Math.min(M.gifts, Holiday.giftsThisSeason())} из ${M.gifts}.` : ''}` }))); });
       kids.push(grid); }
     else if (this.codexTab === 'fish'){ const n = Fishing.collected(), P = Math.round(n / FISH_IDS.length * 100), grid = el('div', { class: 'cdx' });
-      kids.push(el('p', { class: 'muted', text: `Рыбы: собрано ${P}% (${n} из ${FISH_IDS.length}). Рыбачить можно на причале в порту или у пруда в парке.` }), el('div', { class: 'bar' }, el('i', { style: `width:${P}%` })));
+      kids.push(el('p', { class: 'muted', text: `Рыбы: собрано ${P}% (${n} из ${FISH_IDS.length}). Рыбачить можно в порту, на пруду и у маяка; некоторые рыбы клюют только ночью или в свой сезон.` }), el('div', { class: 'bar' }, el('i', { style: `width:${P}%` })));
       FISH_IDS.forEach(id => { const F = FISH[id], got = S.fish.seen[id], pic = el('div', { class: 'fishpic' }); pic.innerHTML = drawFish(id, { sil: !got });
         grid.append(el('div', { class: 'cdxe' + (got ? ' on' : '') }, pic, el('div', { class: 'k' }, el('span', { class: 'rar ' + F.tier, text: RARITY.tiers.find(t => t.id === F.tier).name })),
-          el('div', { class: 'nm', text: got ? F.name : '???' }), el('div', { class: 'hint', text: got ? `${F.desc} Цена: ${F.price} мон.` : 'Пока не поймана. Терпение и удочка!' }),
+          el('div', { class: 'nm', text: got ? F.name : '???' }), el('div', { class: 'hint', text: got ? `${F.desc} Цена: ${F.price} мон. Где: ${Fishing.where(id)}.` : `Пока не поймана. Где искать: ${Fishing.where(id)}.` }),
           got ? el('div', { class: 'muted', style: 'font-size:11px', text: `Впервые: ${new Date(got).toLocaleDateString('ru-RU')}` }) : null)); });
       kids.push(grid); }
     else if (this.codexTab === 'genes'){ const B = Codex.geneBook(), all = B.flatMap(x => x.rows), got = all.filter(r => r.found).length, P = Math.round(got / all.length * 100);
@@ -1389,7 +1398,7 @@ const UI = {
     v.actions.forEach(a => chips.append(el('span', { class: 'chip', text: ACTIONS[a] ? ACTIONS[a].name : a })));
     if (!v.actions.length) chips.append(el('span', { class: 'chip', text: 'Пока ничего не умеет — зато очень старается' }));
     const carried = Pedigree.carried(cat);
-    const nameBox = el('div', { class: 'title', text: v.name + (cat.dev ? ' 🛠' : '') }), art = this.catArt(cat, 'big');
+    const nameBox = el('div', { class: 'title', text: v.name + (typeof Adv !== 'undefined' ? Adv.sign(cat) : '') + (cat.dev ? ' 🛠' : '') }), art = this.catArt(cat, 'big');
     art.addEventListener('click', () => this.petCat(cat, art));
     const sh = this.sheet(art, nameBox,
       el('div', { class: 'sub', text: `${ch ? ch.name : ''} · ${QUIRKS[v.quirk] || ''}${v.owner ? ' · хозяин: ' + v.owner : ''}` }),
@@ -1436,6 +1445,7 @@ const UI = {
       list, note, el('div', { class: 'row' },
         cur ? el('button', { class: 'btn alt', text: 'Стереть догадку', onclick: () => { Notebook.clear(cat, gid); this.openCat(cat.id, { quiet: true }); } }) : null,
         el('button', { class: 'btn alt', text: 'Назад', onclick: () => this.openCat(cat.id, { quiet: true }) })));
+    return sh;
   },
   openNotebook(){
     const rows = el('div');
@@ -1446,6 +1456,7 @@ const UI = {
     if (!rows.children.length) rows.append(el('p', { class: 'muted', text: 'Пока пусто. Нажми «?» в ячейке гена у любого кота, чтобы записать догадку.' }));
     const sh = this.sheet(el('div', { class: 'title', text: 'Блокнот' }), el('div', { class: 'sub', text: `Подтверждённых догадок (Знаток): ${S.flags.expert || 0}` }), rows,
       el('div', { class: 'row' }, el('button', { class: 'btn', text: 'Закрыть', onclick: () => sh.close() })));
+    return sh;
   },
   /** Родословная; hl = {gid, a} подсвечивает котов, про которых известно, что они несут аллель (путь гена). */
   openPedigree(cat, hl){
@@ -1546,6 +1557,7 @@ const UI = {
     Sound.play('pop');
     if (S.flags.tutorial < 2) S.flags.tutorial = Orders.done('library1') ? TUTORIAL.done : Orders.done('breed_quiet') ? 2 : 1;
     Save.schedule();
+    if (this.birthReveal && S.flags.tutorial >= TUTORIAL.done) await this.birthReveal(r); // Ядро 3: знакомство с котятами
     const { kittens, firsts } = r, reveals = r.reveals.filter(x => x.allele !== 'none');
     const muts = firsts.filter(f => f.gid && Genetics.isVisibleMutation(f.gid, f.pid)), breeds = firsts.filter(f => f.breed);
     if (reveals.length){ const g = reveals[0];

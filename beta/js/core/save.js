@@ -51,6 +51,7 @@ function validateCatRecord(c){
     if (!GENES[gid] || !isObj(k) || !Array.isArray(k.a) || k.a.length > 2 || !k.a.every(a => Genetics.isAllele(gid, a))) return 'плохие знания';
     if (!containsMultiset(c.g[gid], k.a)) return 'знания противоречат генам'; }
   if (c.job != null && !BUILDINGS[c.job]) return 'плохая работа';
+  if (c.brd != null && (typeof MyBreeds === 'undefined' || !isObj(c.brd) || typeof c.brd.n !== 'string' || !c.brd.n || c.brd.n.length > 24 || !MyBreeds.validT(c.brd.t))) return 'плохая порода друга'; // Ядро 8
   if (!Array.isArray(c.tags) || c.tags.length > 20 || !c.tags.every(t => typeof t === 'string' && t.length <= 20)) return 'плохие теги';
   // этап 7: родословная гостя (имена из кода), линия от кота друга, шутка
   const nm = x => x === null || (isObj(x) && typeof x.n === 'string' && x.n.length <= CONFIG.limits.name && typeof x.o === 'string' && x.o.length <= CONFIG.limits.owner);
@@ -67,6 +68,7 @@ function validateCatRecord(c){
   if (c.dev != null && c.dev !== 1) return 'плохая пометка';
   if (c.myth != null && !(typeof MYTHS !== 'undefined' && MYTHS[c.myth])) return 'плохой мифический кот';
   if (c.mythOf != null && !(typeof c.mythOf === 'string' && /^[a-z]{1,12}$/.test(c.mythOf))) return 'плохая отметка предка';
+  if (c.sex != null && c.sex !== 'm' && c.sex !== 'f') return 'плохой пол'; // этап 6
   return null;
 }
 /** Проверка заказа из генератора: только известные гены, варианты, поля и жители. */
@@ -80,9 +82,9 @@ function validateGenOrder(o){
   if (o.gift != null && !['cat', 'stray'].includes(o.gift)) return 'подарок';
   return null;
 }
-const ALBUM_KINDS = ['birth', 'home', 'work', 'groom', 'retire', 'guest', 'casino', 'fish', 'match', 'myth', 'level'];
-const ALBUM_LABELS = { birth:'Рождение', home:'Заселение', work:'Работа в городе', groom:'Уход', retire:'Пенсия', guest:'Гость', casino:'Казино',
-  fish:'Рыбалка', match:'«Кошачьи сокровища»', myth:'Мифический кот', level:'Династия' };
+const ALBUM_KINDS = ['birth', 'home', 'work', 'groom', 'retire', 'guest', 'casino', 'fish', 'match', 'myth', 'level', 'show', 'trip', 'dream']; // этап 3: выставки и экспедиции
+const ALBUM_LABELS = { dream:'Мечта заводчика', birth:'Рождение', home:'Заселение', work:'Работа в городе', groom:'Уход', retire:'Пенсия', guest:'Гость', casino:'Казино',
+  fish:'Рыбалка', match:'«Кошачьи сокровища»', myth:'Мифический кот', level:'Династия', show:'Выставка', trip:'Экспедиция' };
 function validAlbumEntry(e){
   if (!isObj(e) || !ALBUM_KINDS.includes(e.k) || !isNum(e.at, 0, 1e14) || typeof e.id !== 'string' || e.id.length > 32) return false;
   if (typeof e.n !== 'string' || e.n.length > CONFIG.limits.name || !isInt(e.s, 0, 4294967295) || !CHARACTERS.some(x => x.id === e.c)) return false;
@@ -101,7 +103,7 @@ function validateSave(s){
   else for (const [id, c] of Object.entries(s.cats)){ const e = validateCatRecord(c); if (e || c.id !== id){ errs.push(`кот ${String(id).slice(0, 12)}: ${e || 'id'}`); if (errs.length > 5) break; } }
   if (!isObj(s.notebook)) errs.push('блокнот');
   else for (const [cid, n] of Object.entries(s.notebook)){ if (!isObj(n)){ errs.push('блокнот'); break; }
-    for (const [gid, h] of Object.entries(n)) if (!GENES[gid] || !isObj(h) || !Genetics.isAllele(gid, h.a) || (h.note != null && (typeof h.note !== 'string' || h.note.length > CONFIG.limits.note))){ errs.push('гипотеза'); break; } }
+    for (const [gid, h] of Object.entries(n)) if (!GENES[gid] || !isObj(h) || !Genetics.isAllele(gid, h.a) || (h.note != null && (typeof h.note !== 'string' || h.note.length > CONFIG.limits.note)) || (h.c != null && h.c !== 1) || (h.p != null && !isNum(h.p, 0, 1))){ errs.push('гипотеза'); break; } }
   if (!isObj(s.codex) || !isObj(s.settings) || !isObj(s.flags)) errs.push('разделы');
   else for (const k of ['music', 'sfx']) if (!isNum(s.settings[k], 0, 1)) errs.push('громкость');
   if (typeof s.playerName !== 'string' || s.playerName.length > CONFIG.limits.owner) errs.push('имя игрока');
@@ -136,6 +138,19 @@ function validateSave(s){
   if (!isObj(s.match) || !isInt(s.match.best, 0, 1e9) || !isInt(s.match.games || 0, 0, 1e7) || !isObj(s.match.lv) || !Object.entries(s.match.lv).every(([k, v]) => /^\d{1,2}$/.test(k) && +k < MATCH.levels.length && isInt(v, 0, 1e9))) errs.push('три в ряд');
   if (isObj(s.flags) && s.flags.dev != null && !isInt(s.flags.dev, 0, 1)) errs.push('режим разработчика');
   if (isObj(s.casino) && (!isInt(s.casino.again || 0, 0, 999) || !isInt(s.casino.slotFree || 0, 0, 999) || !isInt(s.casino.guests || 0, 0, 1e7))) errs.push('казино');
+  if (s.w3 != null && !(typeof W3 !== 'undefined' && W3.valid(s.w3))) errs.push('выставки и экспедиции');
+  if (typeof Garden !== 'undefined' && !Garden.valid(s.garden)) errs.push('сад'); // этап 5
+  if (typeof TownDecor !== 'undefined' && !TownDecor.valid(s.tdeco)) errs.push('украшения города');
+  if (typeof Ach !== 'undefined' && !Ach.valid(s.ach)) errs.push('достижения'); // этап 6
+    if (typeof Feed !== 'undefined' && !Feed.valid(s.feed)) errs.push('лента «Что готово»'); // Ядро 2 if (typeof Dream !== 'undefined' && !Dream.valid(s.dream)) errs.push('мечта заводчика'); // Ядро 6 if (typeof Detective !== 'undefined' && !Detective.valid(s.det)) errs.push('детектив генов'); // Ядро 7 
+  if (typeof MyBreeds !== 'undefined' && !MyBreeds.valid(s.mybreeds)) errs.push('свои породы'); // Ядро 8 if (typeof CityGate !== 'undefined' && !CityGate.valid(s.cg)) errs.push('открытие города'); // Ядро 9 if (typeof Lab !== 'undefined' && !Lab.valid(s.lab)) errs.push('лаборатория'); // Ядро 10
+  if (isObj(s.dyn) && ((s.dyn.pr != null && !isInt(s.dyn.pr, 0, 99)) || (s.dyn.prAt != null && !isNum(s.dyn.prAt, 0, 1e14)))) errs.push('новая династия'); if (isObj(s.dyn) && typeof LevelChoice !== 'undefined' && !LevelChoice.valid(s.dyn.pk)) errs.push('выбор наград'); // Ядро 5
+  if (isObj(s.settings) && s.settings.advGen != null && s.settings.advGen !== true) errs.push('режим генетики'); if (isObj(s.settings) && s.settings.fastBirth != null && s.settings.fastBirth !== true) errs.push('быстрое рождение'); // Ядро 3
+  if (s.play != null && !(typeof Play !== 'undefined' && Play.valid(s.play))) errs.push('игровой дворик'); // этап 4 // этап 3: необязательное поле, строгая проверка
+  // этап 2: незаконченные партии «Мурджека» и «Кота на шкафу», история падений — необязательные поля, строго по схеме
+  if (isObj(s.casino) && ((s.casino.jack != null && !(isObj(s.casino.jack) && isInt(s.casino.jack.bet, 1, 1000) && Array.isArray(s.casino.jack.p) && Array.isArray(s.casino.jack.d) && s.casino.jack.p.length <= 12 && s.casino.jack.d.length <= 12 && s.casino.jack.p.concat(s.casino.jack.d).every(c => Jack.valid(c))))
+    || (s.casino.crash != null && !(isObj(s.casino.crash) && isInt(s.casino.crash.bet, 1, 1000) && isNum(s.casino.crash.at, 1, 50)))
+    || (s.casino.crashHist != null && !(Array.isArray(s.casino.crashHist) && s.casino.crashHist.length <= 10 && s.casino.crashHist.every(x => isNum(x, 1, 50)))))) errs.push('казино');
   if (s.hol != null && !(isObj(s.hol) && (s.hol.gift == null || (typeof s.hol.gift === 'string' && s.hol.gift.length <= 12))
     && (s.hol.season == null || (typeof s.hol.season === 'string' && /^\d{4}$/.test(s.hol.season))) && (s.hol.n == null || isInt(s.hol.n, 0, 99)))) errs.push('праздник');
   // волна 2: жизнь районов (необязательное поле): сутки, купленный сегодня товар ярмарки, награды за сценки
@@ -305,7 +320,8 @@ const CatCode = {
     if (cat.fa) payload.f = { n: cat.fa.n, o: cat.fa.o, d: cat.fa.d };
     if (cat.joke) payload.j = cat.joke;
     if (cat.dev) payload.d = 1; // дополнение 2: тестовый кот из режима разработчика — друзья видят 🛠
-    if (cat.myth) payload.m = cat.myth; // мифический кот уезжает в гости обычным производителем (облик остаётся у владельца)
+    if (cat.myth) payload.m = cat.myth;
+    { const mb = typeof MyBreeds !== 'undefined' ? MyBreeds.ofCat(cat) : null; if (mb) payload.b = { n: mb.n, t: mb.t }; } // Ядро 8: своя порода — только название и видимые признаки // мифический кот уезжает в гости обычным производителем (облик остаётся у владельца)
     return 'MUR1.' + obfuscate(JSON.stringify(payload), CAT_KEY);
   },
   /** Возвращает проверенный payload или бросает CodeError с вежливым текстом. */
@@ -326,6 +342,7 @@ const CatCode = {
     const fa = isObj(p.f) && isInt(p.f.d, 1, 98) ? { n: sanitizeText(p.f.n, CONFIG.limits.name) || 'кот', o: sanitizeText(p.f.o, CONFIG.limits.owner) || 'друг', d: p.f.d } : null;
     return { name, seed: p.s, g: { ...g }, char: p.c, quirk: p.q, owner: sanitizeText(p.o, CONFIG.limits.owner) || 'друг',
       pedigree: Array.isArray(p.p) ? [ped(p.p[0]), ped(p.p[1])] : null, fa, joke: sanitizeText(p.j, CONFIG.limits.note) || null,
+      breed: isObj(p.b) ? { n: sanitizeText(p.b.n, 24), t: isObj(p.b.t) ? Object.fromEntries(Object.entries(p.b.t).slice(0, 5).filter(([g, v]) => Object.prototype.hasOwnProperty.call(GENES, g) && typeof v === 'string' && Genetics.phenoIds(g).includes(v))) : {} } : null,
       dev: p.d === 1, myth: typeof p.m === 'string' && /^[a-z]{1,12}$/.test(p.m) ? p.m : null };
   },
 };

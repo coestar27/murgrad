@@ -2,18 +2,40 @@
    speed — скорость рыбы на шкале (доля шкалы в секунду), nerve — «нервность» (как часто рыба дёргается в новую точку).
    Цены низкие: рыбалка — приятный приработок (≈10–20 монет в минуту), а не лучший заработок (проверка — Debug.fishSim). */
 const FISH = {
-  sprat:   { name:'Килька-болтушка', tier:'common', w:25, price:BALANCE.income.fish.sprat, speed:.22, nerve:.25, body:'#A9C3D6', fin:'#7E9DB8', len:.8, desc:'Болтает без умолку. Кот слушает, кивает и облизывается.' },
-  perch:   { name:'Окунь в тельняшке', tier:'common', w:22, price:BALANCE.income.fish.perch, speed:.26, nerve:.3, body:'#C4D184', fin:'#E8865A', stripes:true, desc:'Служил на флоте. Тельняшку не снимает даже в пруду.' },
-  carp:    { name:'Карась-диванник', tier:'common', w:18, price:BALANCE.income.fish.carp, speed:.2, nerve:.2, body:'#E2B65C', fin:'#C98F3A', round:true, desc:'Плавает лёжа. Говорят, однажды плыл стоя — но это слухи.' },
-  herring: { name:'Селёдка-философ', tier:'common', w:13, price:BALANCE.income.fish.herring, speed:.3, nerve:.35, body:'#9AA7C7', fin:'#6C7AA0', len:1.1, desc:'Знает смысл жизни, но молчит. В шубе ей не холодно.' },
-  catfish: { name:'Сомик-усач', tier:'uncommon', w:6, price:BALANCE.income.fish.catfish, speed:.34, nerve:.4, body:'#8C7B6B', fin:'#6B5B4D', whiskers:true, desc:'Усы как у кота, характер как у кота. Подозревает, что он кот.' },
-  trout:   { name:'Радужная форель', tier:'uncommon', w:5, price:BALANCE.income.fish.trout, speed:.4, nerve:.45, body:'#B9D9C2', fin:'#E88CA6', rainbow:true, desc:'Переливается так, что коты забывают, зачем пришли.' },
-  puffer:  { name:'Рыба-ёж «Пых»', tier:'uncommon', w:4, price:BALANCE.income.fish.puffer, speed:.36, nerve:.55, body:'#F2D27A', fin:'#D9A84A', spikes:true, round:true, desc:'Когда сердится — надувается. Сердится всегда.' },
-  gold:    { name:'Золотая рыбка', tier:'rare', w:2.4, price:BALANCE.income.fish.gold, speed:.5, nerve:.6, body:'#F5B53C', fin:'#F08A4B', fancy:true, desc:'Исполняет три желания. Все три — «отпусти». Кот обычно отказывается.' },
-  moonfish:{ name:'Луна-рыба', tier:'rare', w:1.6, price:BALANCE.income.fish.moonfish, speed:.55, nerve:.65, body:'#D7DDF2', fin:'#9FA9D6', round:true, moon:true, desc:'Плавает только при луне. Днём притворяется тарелкой.' },
-  kingfish:{ name:'Царь-рыба Мурлен', tier:'legendary', w:3, price:BALANCE.income.fish.kingfish, speed:.74, nerve:.8, body:'#5BB8B0', fin:'#5B4BC4', crown:true, len:1.2, desc:'Самая быстрая и хитрая рыба Мурграда. Говорят, её никто не ловил. Кроме тех, кто поймал.' },
-};
-const FISH_IDS = Object.keys(FISH);
+  // ночь 16.12 (этап 2): 30 рыб — 10 обычных, 9 необычных, 8 редких, 3 легендарные. at — где клюёт (park — пруд, cape — у маяка, port — порт; нет at — везде),
+  // night — только игровой ночью, season — только в сезон (по настоящему календарю: winter, spring, summer, autumn). Веса по редкостям как раньше (78 / 15 / 4 / 3),
+  // поэтому средний заработок в минуту почти не меняется (проверка — Debug.fishSim «до и после», записано в docs/progress.md).
+  sprat:   { name:'Килька-болтушка', tier:'common', w:12, price:BALANCE.income.fish.sprat, speed:.22, nerve:.25, body:'#A9C3D6', fin:'#7E9DB8', len:.8, desc:'Болтает без умолку. Кот слушает, кивает и облизывается.' },
+  perch:   { name:'Окунь в тельняшке', tier:'common', w:11, price:BALANCE.income.fish.perch, speed:.26, nerve:.3, body:'#C4D184', fin:'#E8865A', stripes:true, desc:'Служил на флоте. Тельняшку не снимает даже в пруду.' },
+  carp:    { name:'Карась-диванник', tier:'common', w:9, price:BALANCE.income.fish.carp, speed:.2, nerve:.2, body:'#E2B65C', fin:'#C98F3A', round:true, desc:'Плавает лёжа. Говорят, однажды плыл стоя — но это слухи.' },
+  herring: { name:'Селёдка-философ', tier:'common', w:8, price:BALANCE.income.fish.herring, speed:.3, nerve:.35, body:'#9AA7C7', fin:'#6C7AA0', len:1.1, desc:'Знает смысл жизни, но молчит. В шубе ей не холодно.' },
+  roach:   { name:'Плотва-сплетница', tier:'common', w:8, price:BALANCE.income.fish.roach, speed:.24, nerve:.3, body:'#C9D3DD', fin:'#E2453C', at:['park'], desc:'Знает все новости пруда. Половину придумала сама.' },
+  goby:    { name:'Бычок-упрямец', tier:'common', w:7, price:BALANCE.income.fish.goby, speed:.22, nerve:.25, body:'#9C8A6E', fin:'#7A6A52', round:true, spots:'#6E5E46', at:['port', 'cape'], desc:'Упирается лбом в камень и ждёт, пока камень сдастся.' },
+  sardine: { name:'Сардинка-тесняшка', tier:'common', w:7, price:BALANCE.income.fish.sardine, speed:.28, nerve:.35, body:'#B8C9D9', fin:'#8FA3BC', len:.85, stripes2:true, at:['port'], desc:'Привыкла к тесноте. В просторной воде ей неуютно.' },
+  mackerel:{ name:'Скумбрия-бегунья', tier:'common', w:6, price:BALANCE.income.fish.mackerel, speed:.32, nerve:.35, body:'#7FB6B0', fin:'#4F8A86', waves:true, len:1.05, at:['cape'], desc:'Каждое утро пробегает вокруг маяка. Говорит, для формы.' },
+  ruff:    { name:'Ёрш-колючка', tier:'common', w:5, price:BALANCE.income.fish.ruff, speed:.25, nerve:.4, body:'#B7A77A', fin:'#8A7A4E', spikes2:true, spots:'#7A6A42', at:['park'], desc:'Колючий снаружи, мягкий внутри. Как некоторые коты.' },
+  smelt:   { name:'Корюшка-огуречница', tier:'common', w:5, price:BALANCE.income.fish.smelt, speed:.3, nerve:.35, body:'#CFE3DA', fin:'#9CC7B4', len:.9, season:'winter', desc:'Пахнет свежим огурцом. Приходит только зимой, когда огурцов нет.' },
+  catfish: { name:'Сомик-усач', tier:'uncommon', w:2.6, price:BALANCE.income.fish.catfish, speed:.34, nerve:.4, body:'#8C7B6B', fin:'#6B5B4D', whiskers:true, desc:'Усы как у кота, характер как у кота. Подозревает, что он кот.' },
+  trout:   { name:'Радужная форель', tier:'uncommon', w:2.2, price:BALANCE.income.fish.trout, speed:.4, nerve:.45, body:'#B9D9C2', fin:'#E88CA6', rainbow:true, desc:'Переливается так, что коты забывают, зачем пришли.' },
+  puffer:  { name:'Рыба-ёж «Пых»', tier:'uncommon', w:1.8, price:BALANCE.income.fish.puffer, speed:.36, nerve:.55, body:'#F2D27A', fin:'#D9A84A', spikes:true, round:true, desc:'Когда сердится — надувается. Сердится всегда.' },
+  pike:    { name:'Щука-командирша', tier:'uncommon', w:1.8, price:BALANCE.income.fish.pike, speed:.42, nerve:.45, body:'#8FB07A', fin:'#5E7E4A', len:1.3, snout:true, spots:'#C9DDB0', at:['park'], desc:'Строит карасей по росту. Караси не против: им всё равно лежать.' },
+  eel:     { name:'Угорь-шнурок', tier:'uncommon', w:1.6, price:BALANCE.income.fish.eel, speed:.4, nerve:.5, body:'#6E6A8A', fin:'#4E4A6A', eel:true, at:['port'], night:true, desc:'Выходит ночью. Однажды его по ошибке вдели в ботинок.' },
+  flounder:{ name:'Камбала-блинчик', tier:'uncommon', w:1.6, price:BALANCE.income.fish.flounder, speed:.3, nerve:.4, body:'#C9A982', fin:'#A88A62', flat:true, spots:'#9A7A52', at:['cape'], desc:'Оба глаза на одной стороне — чтобы ничего не пропустить.' },
+  bream:   { name:'Лещ-тарелка', tier:'uncommon', w:1.4, price:BALANCE.income.fish.bream, speed:.3, nerve:.35, body:'#D9C28A', fin:'#A88E52', round:true, tall:true, at:['park'], season:'summer', desc:'Летом выплывает погреться. Плоский, как тарелка для молока.' },
+  butterfly:{ name:'Рыба-бабочка', tier:'uncommon', w:1, price:BALANCE.income.fish.butterfly, speed:.38, nerve:.5, body:'#F5D76E', fin:'#2B1F35', tall:true, bands:'#FFFFFF', at:['port'], desc:'Порхает у свай. Коты пытаются ловить её лапой, как настоящую бабочку.' },
+  lantern: { name:'Окунь-фонарик', tier:'uncommon', w:1, price:BALANCE.income.fish.lantern, speed:.38, nerve:.5, body:'#4A5A8A', fin:'#2E3A6A', glow:true, at:['cape'], night:true, desc:'Светит себе фонариком. Маяк считает его младшим братом.' },
+  gold:    { name:'Золотая рыбка', tier:'rare', w:.9, price:BALANCE.income.fish.gold, speed:.5, nerve:.6, body:'#F5B53C', fin:'#F08A4B', fancy:true, desc:'Исполняет три желания. Все три — «отпусти». Кот обычно отказывается.' },
+  moonfish:{ name:'Луна-рыба', tier:'rare', w:.6, price:BALANCE.income.fish.moonfish, speed:.55, nerve:.65, body:'#D7DDF2', fin:'#9FA9D6', round:true, moon:true, desc:'Плавает только при луне. Днём притворяется тарелкой.' },
+  icefish: { name:'Ледяная рыбка', tier:'rare', w:.5, price:BALANCE.income.fish.icefish, speed:.52, nerve:.6, body:'#DDF0FA', fin:'#A8D4EC', ice:true, at:['cape'], season:'winter', desc:'Прозрачная, как сосулька. Зимой её видно только по улыбке.' },
+  koi:     { name:'Карп-сакура', tier:'rare', w:.5, price:BALANCE.income.fish.koi, speed:.48, nerve:.55, body:'#FFFFFF', fin:'#F2A3B5', koi:true, at:['park'], season:'spring', desc:'Весной расцветает вместе с вишней. Пятна у него — лепестки.' },
+  clown:   { name:'Рыба-клоун Мурчик', tier:'rare', w:.4, price:BALANCE.income.fish.clown, speed:.5, nerve:.6, body:'#F08A4B', fin:'#2B1F35', bands:'#FFFFFF', at:['port'], season:'summer', desc:'Летом приплывает показать фокусы. Главный фокус — исчезнуть из сачка.' },
+  stargazer:{ name:'Звездочёт', tier:'rare', w:.4, price:BALANCE.income.fish.stargazer, speed:.52, nerve:.6, body:'#3E3A6E', fin:'#5B4BC4', stars:true, at:['park'], night:true, desc:'Всю ночь смотрит на звёзды из пруда. Знает их по именам.' },
+  leaffish:{ name:'Листорыб', tier:'rare', w:.35, price:BALANCE.income.fish.leaffish, speed:.5, nerve:.6, body:'#E8A04A', fin:'#C9693F', leaf:true, at:['park'], season:'autumn', desc:'Осенью прячется среди опавших листьев. Шуршит, если пощекотать.' },
+  swordfish:{ name:'Рыба-меч Шпага', tier:'rare', w:.35, price:BALANCE.income.fish.swordfish, speed:.58, nerve:.6, body:'#6E8EB0', fin:'#4E6E90', sword:true, len:1.15, at:['cape'], desc:'Вызывает на дуэль чаек. Чайки вежливо отказываются.' },
+  kingfish:{ name:'Царь-рыба Мурлен', tier:'legendary', w:1.8, price:BALANCE.income.fish.kingfish, speed:.74, nerve:.8, body:'#5BB8B0', fin:'#5B4BC4', crown:true, len:1.2, desc:'Самая быстрая и хитрая рыба Мурграда. Говорят, её никто не ловил. Кроме тех, кто поймал.' },
+  sturgeon:{ name:'Белоус, ледяной осётр', tier:'legendary', w:.6, price:BALANCE.income.fish.sturgeon, speed:.72, nerve:.8, body:'#B9C7D9', fin:'#7E8EA8', len:1.35, snout:true, whiskers:true, plates:true, at:['port'], season:'winter', desc:'Приплывает в порт только зимой. Старше маяка и помнит, как строили первый причал.' },
+  guardian:{ name:'Лунный Сом-Хранитель', tier:'legendary', w:.6, price:BALANCE.income.fish.guardian, speed:.72, nerve:.8, body:'#2E3A5E', fin:'#8FC9E8', whiskers:true, round:true, moon:true, glowRing:true, at:['park'], night:true, desc:'Ночью охраняет пруд. Если поймаешь — поклонись и угости рыбкой.' },
+};const FISH_IDS = Object.keys(FISH);
 const FISHING = { biteMin:3.5, biteMax:7, zone:.24, start:.3, gain:.3, loss:.2, lift:2.8, fall:2.3, vmax:1.15,
   bonus:{ swim:{ zone:.08, name:'Водоплавающий' }, sneak:{ bite:.6, name:'Тихий' }, jump:{ slow:.8, name:'Ловкий' } }, // «Водоплавающий» — зона шире, «Тихий» — поклёвка быстрее, «Ловкий» — рыба медленнее
   breeds:{ seal:{ zone:.05 }, boatswain:{ zone:.03, bite:.85 }, wanderer:{ zone:.05, slow:.9 } } };
@@ -32,11 +54,21 @@ const Fishing = {
     if (br && FISHING.breeds[br.id]){ const x = FISHING.breeds[br.id]; b.zone += x.zone || 0; b.bite *= x.bite || 1; b.slow *= x.slow || 1; b.why.push(br.name); }
     if (cat.myth && MYTHS[cat.myth] && MYTHS[cat.myth].fish){ const x = MYTHS[cat.myth].fish; b.zone += x.zone || 0; b.leg *= x.leg || 1; b.why.push(MYTHS[cat.myth].name); }
     b.zone = Math.min(.5, b.zone); return b; },
-  pick(rng = Math.random, legMul = 1, spot = 'port'){ const P = (FISH_SPOTS[spot] || FISH_SPOTS.port).w, w = {};
-    for (const id of FISH_IDS) w[id] = FISH[id].w * (FISH[id].tier === 'legendary' ? legMul : 1) * (P[id] || 1); return pickWeighted(w, rng); },
-  /** Шанс поклёвки вида на месте (для честной подписи). */
-  chance(id, spot = 'port', legMul = 1){ const P = (FISH_SPOTS[spot] || FISH_SPOTS.port).w, v = i => FISH[i].w * (FISH[i].tier === 'legendary' ? legMul : 1) * (P[i] || 1);
-    return v(id) / FISH_IDS.reduce((n, i) => n + v(i), 0); },
+  /** Этап 2: сезон по настоящему календарю и игровая ночь. */
+  season(d = new Date()){ const m = d.getMonth(); return m === 11 || m < 2 ? 'winter' : m < 5 ? 'spring' : m < 8 ? 'summer' : 'autumn'; },
+  ctx(d = new Date()){ return { night: typeof Town !== 'undefined' && Town.phase && Town.phase() === 'night', season: this.season(d) }; },
+  /** Клюёт ли вид здесь и сейчас (место, ночь, сезон). ctx = 'all' — без ограничений (для подсчёта коллекции и старых проверок). */
+  can(id, spot = 'port', ctx = this.ctx()){ const F = FISH[id]; if (!F) return false; if (ctx === 'all') return true;
+    return (!F.at || F.at.includes(spot)) && (!F.night || ctx.night) && (!F.season || F.season === ctx.season); },
+  /** Где и когда клюёт — понятная подпись для Котопедии и экрана рыбалки. */
+  where(id){ const F = FISH[id], N = { park:'пруд', cape:'маяк', port:'порт' }, S2 = { winter:'зимой', spring:'весной', summer:'летом', autumn:'осенью' };
+    return [(F.at || ['port', 'park', 'cape']).map(k => N[k]).join(', '), F.night ? 'ночью' : '', F.season ? S2[F.season] : ''].filter(Boolean).join(' · '); },
+  weight(id, spot, legMul, ctx){ const P = (FISH_SPOTS[spot] || FISH_SPOTS.port).w; return this.can(id, spot, ctx) ? FISH[id].w * (FISH[id].tier === 'legendary' ? legMul : 1) * (P[id] || 1) : 0; },
+  pick(rng = Math.random, legMul = 1, spot = 'port', ctx = this.ctx()){ const w = {};
+    for (const id of FISH_IDS){ const x = this.weight(id, spot, legMul, ctx); if (x > 0) w[id] = x; } return pickWeighted(w, rng); },
+  /** Шанс поклёвки вида на месте (для честной подписи) — с учётом того, кто клюёт здесь и сейчас. */
+  chance(id, spot = 'port', legMul = 1, ctx = this.ctx()){ const tot = FISH_IDS.reduce((n, i) => n + this.weight(i, spot, legMul, ctx), 0);
+    return tot ? this.weight(id, spot, legMul, ctx) / tot : 0; },
   biteDelay(rng = Math.random, cat){ if (this.fast) return .3; return (FISHING.biteMin + rng() * (FISHING.biteMax - FISHING.biteMin)) * this.bonus(cat).bite; },
   /** Новый поединок с рыбой. y — снизу вверх, доли шкалы. */
   start(fishId, cat, rng = Math.random){ const B = this.bonus(cat), F = FISH[fishId];
@@ -66,16 +98,30 @@ const Fishing = {
 };
 /** Рыба в SVG (стиль игры: толстый контур, плоские цвета). */
 function drawFish(id, opts = {}){ const F = FISH[id], O = THEME.outline, st = (f, w = 3.5) => `fill="${f}" stroke="${O}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"`;
-  const L = 46 * (F.len || 1), H = F.round ? 30 : 20, cx = 60, cy = 40, o = [], sil = opts.sil;
+  const L = 46 * (F.len || 1) * (F.eel ? 1.45 : 1), H = F.eel ? 9 : F.flat ? 24 : F.tall ? 32 : F.round ? 30 : 20, cx = F.eel ? 58 : 60, cy = 40, o = [], sil = opts.sil;
   const body = sil ? '#CFC8DD' : F.body, fin = sil ? '#BDB5CF' : F.fin;
-  if (F.crown && !sil) o.push(`<circle cx="${cx}" cy="${cy}" r="40" fill="#5BB8B0" opacity=".18"/>`);
+  if ((F.crown || F.glowRing) && !sil) o.push(`<circle cx="${cx}" cy="${cy}" r="40" fill="${F.glowRing ? '#8FC9E8' : '#5BB8B0'}" opacity=".18"/>`);
+  if (F.sword && !sil) o.push(`<path d="M${cx - L * .55} ${cy - 2} L${cx - L * .55 - 26} ${cy - 1} L${cx - L * .55} ${cy + 3} Z" ${st(F.fin, 2.6)}/>`); // нос-шпага
+  if (F.glow && !sil) o.push(`<path d="M${cx - L * .3} ${cy - H} Q${cx - L * .5} ${cy - H - 16} ${cx - L * .75} ${cy - H - 10}" fill="none" stroke="${O}" stroke-width="2.4"/><circle cx="${cx - L * .75}" cy="${cy - H - 9}" r="9" fill="#FFF3B0" opacity=".45"/><circle cx="${cx - L * .75}" cy="${cy - H - 9}" r="4.5" ${st('#FFE27A', 2)}/>`);
   o.push(`<path d="M${cx + L * .55} ${cy} L${cx + L * .55 + 20} ${cy - 15} Q${cx + L * .55 + 14} ${cy} ${cx + L * .55 + 20} ${cy + 15} Z" ${st(fin)}/>`); // хвост
   o.push(`<path d="M${cx - 8} ${cy - H * .8} Q${cx + 4} ${cy - H - 10} ${cx + 18} ${cy - H * .7} Z" ${st(fin, 3)}/>`); // спинной плавник
   if (F.spikes && !sil) for (let i = 0; i < 9; i++){ const a = -2.6 + i * .65, x = cx + Math.cos(a) * (L * .55 + 4), y = cy + Math.sin(a) * (H + 4); o.push(`<path d="M${(cx + Math.cos(a) * L * .5).toFixed(1)} ${(cy + Math.sin(a) * H * .9).toFixed(1)} L${x.toFixed(1)} ${y.toFixed(1)}" stroke="${O}" stroke-width="2.6" stroke-linecap="round"/>`); }
-  o.push(`<ellipse cx="${cx}" cy="${cy}" rx="${L * .6}" ry="${H}" ${st(body)}/>`);
+  o.push(F.snout ? `<path d="M${cx + L * .6} ${cy} Q${cx + L * .3} ${cy - H} ${cx - L * .2} ${cy - H * .85} Q${cx - L * .6} ${cy - H * .5} ${cx - L * .78} ${cy + 1} Q${cx - L * .6} ${cy + H * .6} ${cx - L * .2} ${cy + H * .9} Q${cx + L * .3} ${cy + H} ${cx + L * .6} ${cy} Z" ${st(body)}/>` : `<ellipse cx="${cx}" cy="${cy}" rx="${L * .6}" ry="${H}" ${st(body)}/>`);
+  if (!sil) o.push(`<path d="M${cx - L * .45} ${cy - H * .45} Q${cx} ${cy - H * .95} ${cx + L * .35} ${cy - H * .5}" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" opacity=".45"/><path d="M${cx - L * .4} ${cy + H * .55} Q${cx} ${cy + H * .95} ${cx + L * .4} ${cy + H * .5}" fill="none" stroke="#2B1F35" stroke-width="3" stroke-linecap="round" opacity=".12"/>`); // блик сверху, тень снизу
   if (!sil){
     if (F.stripes) for (const x of [-10, 2, 14]) o.push(`<path d="M${cx + x} ${cy - H + 3} Q${cx + x + 4} ${cy} ${cx + x} ${cy + H - 3}" fill="none" stroke="#5E7A3A" stroke-width="4" stroke-linecap="round" opacity=".7"/>`);
     if (F.rainbow) o.push(`<path d="M${cx - L * .5} ${cy + 2} Q${cx} ${cy - 6} ${cx + L * .5} ${cy + 2}" fill="none" stroke="#E88CA6" stroke-width="5" stroke-linecap="round" opacity=".8"/><path d="M${cx - L * .45} ${cy + 7} Q${cx} ${cy} ${cx + L * .45} ${cy + 7}" fill="none" stroke="#8FC9E8" stroke-width="3" stroke-linecap="round" opacity=".8"/>`);
+    if (F.spots) o.push(`<path d="M${cx - 6} ${cy - H * .3} h.01 M${cx + 8} ${cy - H * .45} h.01 M${cx + 2} ${cy + H * .25} h.01 M${cx + 16} ${cy + H * .1} h.01 M${cx - 14} ${cy + H * .35} h.01" stroke="${F.spots}" stroke-width="5" stroke-linecap="round"/>`);
+    if (F.stripes2) o.push(`<path d="M${cx - L * .45} ${cy - 2} H${cx + L * .5}" stroke="#5B6E8E" stroke-width="3" stroke-linecap="round" opacity=".7"/>`);
+    if (F.waves) o.push(`<path d="M${cx - L * .3} ${cy - H * .6} q5 6 10 0 t10 0 t10 0 t10 0" fill="none" stroke="#2E5A56" stroke-width="2.4" opacity=".7"/>`);
+    if (F.spikes2) o.push(`<path d="M${cx - 10} ${cy - H} l3 -8 l3 8 l3 -9 l3 9 l3 -8 l3 8" fill="none" stroke="${O}" stroke-width="2"/>`);
+    if (F.bands) for (const x of [-L * .3, 2, L * .32]) o.push(`<path d="M${cx + x} ${cy - H + 2} Q${cx + x + 5} ${cy} ${cx + x} ${cy + H - 2}" fill="none" stroke="${O}" stroke-width="7.5" stroke-linecap="round"/><path d="M${cx + x} ${cy - H + 2} Q${cx + x + 5} ${cy} ${cx + x} ${cy + H - 2}" fill="none" stroke="${F.bands}" stroke-width="5" stroke-linecap="round"/>`);
+    if (F.ice) o.push(`<path d="M${cx - 4} ${cy - 8} v16 M${cx - 11} ${cy - 4} l14 8 M${cx - 11} ${cy + 4} l14 -8 M${cx + 16} ${cy - 5} v10 M${cx + 12} ${cy} h8" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>`);
+    if (F.koi) o.push(`<path d="M${cx - 12} ${cy - 6} h.01 M${cx + 6} ${cy - 10} h.01 M${cx + 14} ${cy + 6} h.01" stroke="#F08A4B" stroke-width="11" stroke-linecap="round"/><path d="M${cx - 2} ${cy + 8} h.01" stroke="#E86A86" stroke-width="8" stroke-linecap="round"/>`);
+    if (F.stars) o.push(`<path d="M${cx - 10} ${cy - 6} h.01 M${cx + 8} ${cy - 9} h.01 M${cx + 18} ${cy + 4} h.01 M${cx} ${cy + 8} h.01 M${cx - 16} ${cy + 6} h.01" stroke="#FFE27A" stroke-width="3.4" stroke-linecap="round"/>`);
+    if (F.leaf) o.push(`<path d="M${cx - L * .5} ${cy} H${cx + L * .55} M${cx - 12} ${cy} l-6 -9 M${cx} ${cy} l-6 -11 M${cx + 12} ${cy} l-6 -10 M${cx - 12} ${cy} l-6 9 M${cx} ${cy} l-6 11 M${cx + 12} ${cy} l-6 10" stroke="#B9553A" stroke-width="2" stroke-linecap="round" opacity=".75"/>`);
+    if (F.plates) o.push(`<path d="M${cx - L * .3} ${cy - H * .55} l5 -4 l5 4 l5 -4 l5 4 l5 -4 l5 4 l5 -4 l5 4" fill="none" stroke="#FFFFFF" stroke-width="2.4" opacity=".8"/>`);
+    if (F.flat) o.push(`<circle cx="${cx - L * .25}" cy="${cy - H * .5}" r="4.5" fill="#fff" stroke="${O}" stroke-width="2.2"/><circle cx="${cx - L * .25}" cy="${cy - H * .5}" r="2" fill="${O}"/>`);
     if (F.moon) o.push(`<circle cx="${cx + 4}" cy="${cy}" r="11" fill="#FFF1B8"/><circle cx="${cx + 9}" cy="${cy - 3}" r="9.5" fill="${body}"/>`);
     if (F.fancy) o.push(`<path d="M${cx - 2} ${cy + H * .6} Q${cx + 8} ${cy + H + 10} ${cx + 16} ${cy + H * .5}" ${st(fin, 3)}/>`);
     o.push(`<path d="M${cx - L * .2} ${cy - H * .55} Q${cx - L * .32} ${cy} ${cx - L * .2} ${cy + H * .55}" fill="none" stroke="${O}" stroke-width="2.4" opacity=".5"/>`); // жабры

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Мурград: что нового</title>
+<meta name="claude:search" content="Шуточный патчноут браузерной игры про котов «Мурград»: что добавлено с волны 0 до волны «Ядро». Короткие абзацы по волнам и скриншоты экранов игры с телефона. Без спойлеров сюжета.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#F4EEFC,#1C1530);--band:light-dark(#FFFFFF,#251C3D);--ink:light-dark(#2B1F35,#F3ECFF);--mut:light-dark(#6E6280,#B9AED0);--vio:light-dark(#5B4BC4,#A99CFF);--pink:#FF6FA5;--line:light-dark(#2B1F35,#0E0A18)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:600 16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--vio);color:#fff;padding:44px 18px 40px}
+header div,section>div{max-width:980px;margin:0 auto}
+h1{font-size:clamp(34px,7vw,52px);line-height:1.05;margin:0 0 10px;font-weight:900}
+header p{margin:0;font-size:17px;max-width:60ch;opacity:.95}
+section{padding:34px 18px;border-bottom:3px solid var(--line)}
+section:nth-of-type(even){background:var(--band)}
+.w{display:inline-block;background:var(--pink);color:#fff;border-radius:999px;padding:2px 12px;font-size:13px;font-weight:900;margin-bottom:8px}
+h2{font-size:clamp(26px,4.5vw,34px);line-height:1.1;margin:0 0 10px;font-weight:900}
+ul{margin:0 0 16px;padding-left:20px;max-width:66ch}li{margin:4px 0}
+.shots{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 10px}
+figure{margin:0;flex:none;width:200px;scroll-snap-align:start}
+img{display:block;width:100%;border:3px solid var(--line);border-radius:18px;background:#fff}
+figcaption{font-size:13px;color:var(--mut);margin-top:6px}
+footer{padding:30px 18px 50px;text-align:center;color:var(--mut)}
+footer b{color:var(--ink)}
+@page{size:A4;margin:12mm}
+@media print{:root{color-scheme:light}body{-webkit-print-color-adjust:exact;print-color-adjust:exact;font-size:13px}header{padding:22px 18px}section{padding:16px 18px;break-inside:avoid}h2{font-size:22px}
+.shots{flex-wrap:wrap;overflow:visible;gap:10px}figure{width:120px}img{border-width:2px;border-radius:12px}}
+</style>
+</head>
+<body>
+<header><div>
+<h1>Мурград: что нового</h1>
+<p>Патчноут для всех, кто пропустил последние девять волн. Коротко, без спойлеров. Ни один кот при обновлении не пострадал (мы пересчитали).</p>
+</div></header>
+
+<main id="list"></main>
+
+<footer><b>Сохранения на месте</b> — коты, монеты и уровни переезжают сами.<br>Но перед обновлением всё равно нажми «Экспорт сохранения». Коты одобряют осторожность.</footer>
+
+<script>
+{
+const W = [
+  ['Волна 0', 'Фундамент', ['Игру разобрали на запчасти и собрали обратно. Лишних деталей не осталось, кажется.', 'У династии теперь 50 уровней. Уже набранные уровни никто не отнял.', 'Настройка «Красиво / Экономно» для телефонов, которые греются от одного вида снежинки.'], []],
+  ['Волна 1', 'Дом-питомник', ['Все комнаты перерисованы: свет, тени и окна, которые знают, который час.', 'Декор ставится куда угодно, а коты им пользуются. Иногда даже по назначению.', 'Шесть тематических наборов мебели — для котов с хорошим вкусом.'], [['room-living-night', 'Гостиная ночью'], ['set-pink', 'Набор «Розовая мечта»']]],
+  ['Волна 2', 'Город ×2', ['Город вырос вдвое: порт с маяком, ярмарка, пруд, холм и улица флюгеров.', 'Жители болтают, деревья качаются, на воде блики. Город живёт и без тебя, но с тобой ему веселее.', 'На холме стоит запертая башня. Что внутри, мы не скажем.', 'Открылись казино «Мурлюкс» (играют только на монеты) и рыбалка с коллекцией рыб.'], [['district-cape-night', 'Маяк ночью'], ['district-fair-day', 'Ярмарка'], ['casino-wheel', 'Колесо удачи']]],
+  ['Волна 3', 'Выставки и экспедиции', ['Выставки: новая тема каждую неделю. Обычный, но подходящий кот может обойти аристократа.', 'Экспедиции: отправь котов в лес, к озеру или в горы. Вернутся с добычей и историями.', 'А ещё у Мурграда есть тайна. Дальше разбирайтесь сами.'], [['w3-openShows', 'Выставка'], ['w3-openTrips', 'Экспедиции']]],
+  ['Волны 4 и 7', 'Игровой дворик', ['Десять мини-игр: котопад, 2048 с котятами, корзинки, бег по крышам, ритм-игра на настоящих мурчаниях и другие.', 'Есть задание дня. Не сделал — никто не обидится, честно.'], [['play-openPlayground', 'Игровой дворик'], ['w7-roof', 'Бег по крышам']]],
+  ['Волна 5', 'Жизнь мира', ['Сезоны идут по настоящему календарю. Зимой в городе снег, и коты по этому поводу в восторге.', 'Сад и кухня: сажай, поливай и готовь угощения.', 'Город можно украшать, а в фото-ателье — устраивать котам фотосессии. Терпят ради искусства.'], [['w5-openGarden', 'Сад и кухня'], ['w5-openPhoto', 'Фото-ателье'], ['ny-town-night', 'Зимний город']]],
+  ['Волна 6', 'Глубина', ['Продвинутая генетика — по желанию. Да, с рыжими котами всё непросто.', 'Достижения в семи категориях.', 'После 50-го уровня можно начать новую династию.', 'Появились новые мифические коты. Кто они — тсс.'], [['w6-openAch', 'Достижения']]],
+  ['Волна «Ядро»', 'Генетика в центре', ['На «Доме» лента «Что готово»: котята, урожай, награды. Без напоминалок и давления.', 'Новорождённые котята показывают признаки по одному, редкие — с фанфарами. Можно пропустить.', 'Мечта заводчика: загадай кота, а игра честно посчитает шансы и подскажет пару.', 'Детектив генов: угадал носителя — получи награду. Но только если угадал по-настоящему.', 'Свои породы с названием, которое придумаешь ты.', 'А ещё генетическая лаборатория, объявления в газете, награда на выбор каждые 5 уровней и звания.'], [['home-day', 'Лента «Что готово»'], ['breed-day', 'Мечта заводчика']]]
+];
+const esc = s => s.replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c]);
+document.getElementById('list').innerHTML = W.map(([w, t, li, sh]) => `<section><div>
+  <span class="w">${esc(w)}</span><h2>${esc(t)}</h2>
+  <ul>${li.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+  ${sh.length ? `<div class="shots">${sh.map(([f, c]) => `<figure><img src="img/${f}.jpg" alt="${esc(c)}" loading="lazy"><figcaption>${esc(c)}</figcaption></figure>`).join('')}</div>` : ''}
+</div></section>`).join('');
+}
+</script>
+</body>
+</html>

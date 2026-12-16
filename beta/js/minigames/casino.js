@@ -68,3 +68,64 @@ const Casino = {
       if (p.cat){ const c = this.give({ cat: p.cat }, rng); prize.cat = c.cat; prize.where = c.where; } }
     Save.schedule(); return { grid, reels: [grid[3], grid[4], grid[5]], prize, free }; },
 };
+
+/* Этап 2 (ночь 16.12): «Мурджек» — блекджек с котами. Масти: рыжие, полосатые, чёрные, трёхцветные. Карты 2–10 — столько котиков,
+   «котёнок», «кошка», «кот» — по 10 муров, «Мурлыка» — 1 или 11. Цель — 21 мур. Ставка списывается при раздаче; незаконченная партия
+   хранится в S.casino.jack и при следующем запуске доигрывается честно (игрок «хватит»), монеты не пропадают. */
+const JACK_SUITS = [{ id:'ginger', name:'рыжие', c:'#F08A4B' }, { id:'tabby', name:'полосатые', c:'#9C8A6E' }, { id:'black', name:'чёрные', c:'#3A3048' }, { id:'calico', name:'трёхцветные', c:'#E86A86' }];
+const JACK_RANKS = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'kit', 'queen', 'king', 'ace'];
+const JACK_NAMES = { kit:'Котёнок', queen:'Кошка', king:'Кот', ace:'Мурлыка' };
+const Jack = {
+  /** Карта — строка «ранг:масть» (коротко и безопасно для сохранения). */
+  val(card){ const r = card.split(':')[0]; return r === 'ace' ? 11 : JACK_NAMES[r] ? 10 : +r; },
+  total(hand){ let t = 0, a = 0; for (const c of hand){ t += this.val(c); if (c.startsWith('ace')) a++; } while (t > 21 && a){ t -= 10; a--; } return t; },
+  soft(hand){ let t = 0, a = 0; for (const c of hand){ t += this.val(c); if (c.startsWith('ace')) a++; } while (t > 21 && a){ t -= 10; a--; } return a > 0 && t <= 21; },
+  isJack(hand){ return hand.length === 2 && this.total(hand) === 21; },
+  shoe(rng = Math.random){ const d = []; for (let k = 0; k < CONFIG.casino.jack.decks; k++) for (const s of JACK_SUITS) for (const r of JACK_RANKS) d.push(r + ':' + s.id);
+    for (let i = d.length - 1; i > 0; i--){ const j = (rng() * (i + 1)) | 0; [d[i], d[j]] = [d[j], d[i]]; } return d; },
+  valid(card){ return typeof card === 'string' && card.length < 16 && JACK_RANKS.includes(card.split(':')[0]) && JACK_SUITS.some(s => s.id === card.split(':')[1]); },
+};
+Object.assign(Casino, {
+  /** Новая партия: ставка списывается, дилер иногда «сжигает» лапой верхнюю карту (это только анимация: из перемешанной колоды шансы не меняются). */
+  jackStart(bet, rng = Math.random){ const J = CONFIG.casino.jack; if (S.casino.jack) return { error:'Партия уже идёт.' };
+    if (!J.bets.includes(bet)) return { error:'Такой ставки нет.' }; const e = this.check(bet, false); if (e) return e;
+    Economy.addCoins(-bet); S.casino.spins = (S.casino.spins || 0) + 1; const shoe = Jack.shoe(rng), burn = rng() < J.burnChance ? shoe.pop() : null;
+    const r = { bet, p: [shoe.pop()], d: [shoe.pop()], dbl: 0 }; r.p.push(shoe.pop()); r.d.push(shoe.pop()); this._shoe = shoe; S.casino.jack = r;
+    let end = null; if (Jack.isJack(r.p) || Jack.isJack(r.d)) end = this.jackSettle(rng);
+    Save.schedule(); return { round: r, burn, end }; },
+  _draw(rng){ if (!this._shoe || this._shoe.length < 20) this._shoe = Jack.shoe(rng); return this._shoe.pop(); },
+  jackHit(rng = Math.random){ const r = S.casino.jack; if (!r) return { error:'Партии нет.' }; r.p.push(this._draw(rng));
+    const t = Jack.total(r.p); const end = t >= 21 ? this.jackSettle(rng) : null; Save.schedule(); return { round: r, end }; },
+  jackDouble(rng = Math.random){ const r = S.casino.jack; if (!r || r.p.length !== 2 || r.dbl) return { error:'Удвоить можно только на двух картах.' };
+    if (S.coins < r.bet) return { error:`Нужно ещё ${r.bet} монет.` }; Economy.addCoins(-r.bet); r.dbl = 1; r.p.push(this._draw(rng)); return { round: r, end: this.jackSettle(rng) }; },
+  jackStand(rng = Math.random){ if (!S.casino.jack) return { error:'Партии нет.' }; return { round: S.casino.jack, end: this.jackSettle(rng) }; },
+  /** Дилер добирает до 17 (на мягких 17 стоит), выплата: победа ×2, мурджек ×2,5, ничья — ставка назад. */
+  jackSettle(rng = Math.random){ const r = S.casino.jack, J = CONFIG.casino.jack; if (!r) return null; const stake = r.bet * (r.dbl ? 2 : 1), pj = Jack.isJack(r.p), dj = Jack.isJack(r.d);
+    let pt = Jack.total(r.p), res;
+    if (pj || dj) res = pj && dj ? 'push' : pj ? 'jack' : 'lose';
+    else if (pt > 21) res = 'bust';
+    else { while (Jack.total(r.d) < J.stand) r.d.push(this._draw(rng)); const dt = Jack.total(r.d); res = dt > 21 || pt > dt ? 'win' : pt === dt ? 'push' : 'lose'; }
+    const pay = res === 'jack' ? Math.round(r.bet * (1 + J.bjPay)) : res === 'win' ? stake * 2 : res === 'push' ? stake : 0;
+    if (pay) Economy.addCoins(pay); delete S.casino.jack; Save.schedule(); return { res, pay, stake, p: r.p.slice(), d: r.d.slice(), pt: Jack.total(r.p), dt: Jack.total(r.d) }; },
+
+  /* «Кот на шкафу»: точка падения выбирается в начале раунда (P(дойти до ×m) = rtp / m), множитель растёт со временем m(t) = e^(speed·t).
+     Незаконченный раунд (закрыли страницу) при следующем запуске возвращает ставку: кот аккуратно слезает, ничего не теряется. */
+  crashPoint(rng = Math.random){ const C = CONFIG.casino.crash, u = rng(); return Math.min(C.max, Math.max(1, Math.floor(100 * C.rtp / (1 - u)) / 100)); },
+  crashMul(t){ return Math.min(CONFIG.casino.crash.max, Math.floor(Math.exp(CONFIG.casino.crash.speed * Math.max(0, t)) * 100) / 100); },
+  crashStart(bet, rng = Math.random){ const C = CONFIG.casino.crash; if (S.casino.crash) return { error:'Кот уже лезет.' };
+    if (!C.bets.includes(bet)) return { error:'Такой ставки нет.' }; const e = this.check(bet, false); if (e) return e;
+    Economy.addCoins(-bet); S.casino.spins = (S.casino.spins || 0) + 1; S.casino.crash = { bet, at: this.crashPoint(rng) }; Save.schedule(); return { bet }; },
+  /** Забрать на множителе m: если кот ещё не свалился (m < точки падения) — выплата floor(bet·m). */
+  crashCash(m){ const r = S.casino.crash; if (!r) return { error:'Раунда нет.' }; m = Math.max(1, Math.min(CONFIG.casino.crash.max, +m || 1));
+    const ok = m < r.at || (m >= CONFIG.casino.crash.max && r.at >= CONFIG.casino.crash.max); const pay = ok ? Math.floor(r.bet * m) : 0;
+    if (pay) Economy.addCoins(pay); this.crashLog(r.at); delete S.casino.crash; Save.schedule(); return { ok, pay, at: r.at, m }; },
+  /** Кот свалился (множитель дошёл до точки падения, игрок не успел). */
+  crashFall(){ const r = S.casino.crash; if (!r) return null; this.crashLog(r.at); delete S.casino.crash; Save.schedule(); return { at: r.at }; },
+  crashLog(at){ const h = S.casino.crashHist = Array.isArray(S.casino.crashHist) ? S.casino.crashHist : []; h.unshift(at); h.length = Math.min(h.length, CONFIG.casino.crash.hist); },
+  /** Партии, оборванные закрытием страницы: блекджек доигрывается («хватит»), со шкафа кот слезает и возвращает ставку. */
+  settlePending(rng = Math.random){ if (!S || !isObj(S.casino)) return; const out = {};
+    if (S.casino.jack){ const r = S.casino.jack; if (Array.isArray(r.p) && Array.isArray(r.d) && r.p.every(Jack.valid) && r.d.every(Jack.valid) && isInt(r.bet, 1, 1000)) out.jack = this.jackSettle(rng);
+      else { if (isInt(r.bet, 1, 1000)) Economy.addCoins(r.bet); delete S.casino.jack; } }
+    if (S.casino.crash){ const r = S.casino.crash; if (isInt(r.bet, 1, 1000)) Economy.addCoins(r.bet); out.crash = { refund: r.bet }; delete S.casino.crash; }
+    return out; },
+});
