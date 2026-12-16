@@ -25,9 +25,9 @@ const Holiday = {
   HATS: { hat:'Колпачок', scarf:'Шарфик' },
   /** Два новогодних заказа жителей: видны только в праздники (вместе с обычными), выполняются один раз. */
   ORDERS: [
-    { id:'ny_mittens', type:'breed', need:{ paws:'mittens' }, reward:BALANCE.income.holidayOrder, from:'Бабушка Ёжикова', building:'Библиотека',
+    { id:'ny_mittens', type:'breed', need:{ paws:'mittens' }, reward:BALANCE.income.holidayOrder, from:'Ёжиха Иголочка', building:'Библиотека',
       text:'Лепим снеговика у библиотеки! Нужен котик в «варежках», а то у остальных лапки мёрзнут.' },
-    { id:'ny_gingerbread', type:'puzzle', level:'bakery1', from:'Пекарь Пышкин', building:'Пекарня',
+    { id:'ny_gingerbread', type:'puzzle', level:'bakery1', from:'Мишка Крендель', building:'Пекарня',
       text:'Пеку пряничный Мурград к Новому году, а тесто замёрзло! Нужен кто-то тёплый.' },
   ],
   orders(){ return this.on() ? this.ORDERS.filter(o => !Orders.done(o.id) && Orders.bOpen(o.building)) : []; },

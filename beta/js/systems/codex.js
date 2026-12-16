@@ -11,6 +11,7 @@ const Codex = {
     const b = Genetics.breedOf(ph); if (b && !S.codex.breeds[b.id]){ S.codex.breeds[b.id] = { at: Date.now(), by: cat.name }; out.push({ breed: b, cat }); }
     // монеты за открытия: новая порода или впервые проявленная мутация
     const finds = out.filter(f => f.breed || Genetics.isVisibleMutation(f.gid, f.pid)).length;
+    if (this._quiet) return out; // стартовые коты: в Котопедию попадают, но опыта и монет не дают
     if (finds) Economy.addCoins(finds * CONFIG.rewardsMore.discovery);
     if (out.length && S.dyn && !cat.myth){ if (finds) Dynasty.add('discovery', finds); const ng = out.filter(f => f.gid).length; if (ng) Dynasty.add('gene', ng); }
     return out; },

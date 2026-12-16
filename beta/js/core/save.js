@@ -11,14 +11,27 @@ function b64uToBytes(str){ if (!/^[A-Za-z0-9_-]*$/.test(str)) throw new CodeErro
   let bin; try { bin = atob(str); } catch { throw new CodeError('Код повреждён.'); }
   const u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); return u8; }
 /* Запутывание (не шифрование): разворот байтов + XOR с сидированным потоком + контрольная сумма. */
-function obfuscate(str, key){ const src = new TextEncoder().encode(str), n = src.length, out = new Uint8Array(n + 2), r = mulberry32(key ^ n);
+function obfBytes(src, key){ const n = src.length, out = new Uint8Array(n + 2), r = mulberry32(key ^ n);
   for (let i = 0; i < n; i++) out[i] = src[n - 1 - i] ^ ((r() * 256) | 0);
   const h = fnv16(src); out[n] = h >> 8; out[n + 1] = h & 255; return bytesToB64u(out); }
-function deobfuscate(code, key){ const b = b64uToBytes(code); if (b.length < 3) throw new CodeError('Код слишком короткий.');
+function deobfBytes(code, key){ const b = b64uToBytes(code); if (b.length < 3) throw new CodeError('Код слишком короткий.');
   const n = b.length - 2, r = mulberry32(key ^ n), src = new Uint8Array(n);
   for (let i = 0; i < n; i++) src[n - 1 - i] = b[i] ^ ((r() * 256) | 0);
   if (fnv16(src) !== ((b[n] << 8) | b[n + 1])) throw new CodeError('Код повреждён — проверь, что он скопирован целиком.');
-  try { return new TextDecoder('utf-8', { fatal:true }).decode(src); } catch { throw new CodeError('Код повреждён.'); } }
+  return src; }
+function utf8(src){ try { return new TextDecoder('utf-8', { fatal:true }).decode(src); } catch { throw new CodeError('Код повреждён.'); } }
+function obfuscate(str, key){ return obfBytes(new TextEncoder().encode(str), key); }
+function deobfuscate(code, key){ return utf8(deobfBytes(code, key)); }
+/* Правки 4.2: сжатие кода сохранения (MURSAVE2) — встроенные CompressionStream / DecompressionStream браузера, без библиотек. */
+const Pack = {
+  ok(){ return typeof CompressionStream === 'function' && typeof DecompressionStream === 'function' && typeof Response === 'function' && typeof Blob === 'function'; },
+  async deflate(u8){ const s = new Blob([u8]).stream().pipeThrough(new CompressionStream('deflate-raw')); return new Uint8Array(await new Response(s).arrayBuffer()); },
+  /** Распаковка с пределом размера: «бомба» из маленького кода не раздует память. */
+  async inflate(u8, max = 30e6){ const rd = new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader(), parts = []; let n = 0;
+    try { for (;;){ const { done, value } = await rd.read(); if (done) break; n += value.length; if (n > max){ try { rd.cancel(); } catch {} throw new CodeError('Код слишком большой.'); } parts.push(value); } }
+    catch (e) { throw e instanceof CodeError ? e : new CodeError('Код повреждён — проверь, что он скопирован целиком.'); }
+    const out = new Uint8Array(n); let o = 0; for (const p of parts){ out.set(p, o); o += p.length; } return out; },
+};
 const CAT_KEY = 0x4D555231, SAVE_KEY = 0x53415645;
 
 const isObj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -82,9 +95,9 @@ function validateGenOrder(o){
   if (o.gift != null && !['cat', 'stray'].includes(o.gift)) return 'подарок';
   return null;
 }
-const ALBUM_KINDS = ['birth', 'home', 'work', 'groom', 'retire', 'guest', 'casino', 'fish', 'match', 'myth', 'level', 'show', 'trip', 'dream']; // этап 3: выставки и экспедиции
+const ALBUM_KINDS = ['birth', 'home', 'work', 'groom', 'retire', 'guest', 'casino', 'fish', 'match', 'myth', 'level', 'show', 'trip', 'dream', 'project']; // этап 3: выставки и экспедиции; правки 6: открытка «Проект готов»
 const ALBUM_LABELS = { dream:'Мечта заводчика', birth:'Рождение', home:'Заселение', work:'Работа в городе', groom:'Уход', retire:'Пенсия', guest:'Гость', casino:'Казино',
-  fish:'Рыбалка', match:'«Кошачьи сокровища»', myth:'Мифический кот', level:'Династия', show:'Выставка', trip:'Экспедиция' };
+  fish:'Рыбалка', match:'«Кошачьи сокровища»', myth:'Мифический кот', level:'Династия', show:'Выставка', trip:'Экспедиция', project:'Городской проект' };
 function validAlbumEntry(e){
   if (!isObj(e) || !ALBUM_KINDS.includes(e.k) || !isNum(e.at, 0, 1e14) || typeof e.id !== 'string' || e.id.length > 32) return false;
   if (typeof e.n !== 'string' || e.n.length > CONFIG.limits.name || !isInt(e.s, 0, 4294967295) || !CHARACTERS.some(x => x.id === e.c)) return false;
@@ -138,14 +151,32 @@ function validateSave(s){
   if (!isObj(s.match) || !isInt(s.match.best, 0, 1e9) || !isInt(s.match.games || 0, 0, 1e7) || !isObj(s.match.lv) || !Object.entries(s.match.lv).every(([k, v]) => /^\d{1,2}$/.test(k) && +k < MATCH.levels.length && isInt(v, 0, 1e9))) errs.push('три в ряд');
   if (isObj(s.flags) && s.flags.dev != null && !isInt(s.flags.dev, 0, 1)) errs.push('режим разработчика');
   if (isObj(s.casino) && (!isInt(s.casino.again || 0, 0, 999) || !isInt(s.casino.slotFree || 0, 0, 999) || !isInt(s.casino.guests || 0, 0, 1e7))) errs.push('казино');
+  if (isObj(s.casino) && s.casino.legAt != null && !isInt(s.casino.legAt, 0, Date.now() + 864e5)) errs.push('казино: время легендарного кота'); // правки 2.1: необязательное поле
   if (s.w3 != null && !(typeof W3 !== 'undefined' && W3.valid(s.w3))) errs.push('выставки и экспедиции');
   if (typeof Garden !== 'undefined' && !Garden.valid(s.garden)) errs.push('сад'); // этап 5
   if (typeof TownDecor !== 'undefined' && !TownDecor.valid(s.tdeco)) errs.push('украшения города');
   if (typeof Ach !== 'undefined' && !Ach.valid(s.ach)) errs.push('достижения'); // этап 6
-    if (typeof Feed !== 'undefined' && !Feed.valid(s.feed)) errs.push('лента «Что готово»'); // Ядро 2 if (typeof Dream !== 'undefined' && !Dream.valid(s.dream)) errs.push('мечта заводчика'); // Ядро 6 if (typeof Detective !== 'undefined' && !Detective.valid(s.det)) errs.push('детектив генов'); // Ядро 7 
-  if (typeof MyBreeds !== 'undefined' && !MyBreeds.valid(s.mybreeds)) errs.push('свои породы'); // Ядро 8 if (typeof CityGate !== 'undefined' && !CityGate.valid(s.cg)) errs.push('открытие города'); // Ядро 9 if (typeof Lab !== 'undefined' && !Lab.valid(s.lab)) errs.push('лаборатория'); // Ядро 10
+  if (typeof Feed !== 'undefined' && !Feed.valid(s.feed)) errs.push('лента «Что готово»'); // Ядро 2
+  if (typeof Dream !== 'undefined' && !Dream.valid(s.dream)) errs.push('мечта заводчика'); // Ядро 6 (строка была склеена с комментарием — исправлено в пункте 20)
+  if (typeof Detective !== 'undefined' && !Detective.valid(s.det)) errs.push('детектив генов'); // Ядро 7
+  if (typeof Board !== 'undefined' && !Board.valid(s.board)) errs.push('доска заданий'); // пункт 20
+  if (typeof Night !== 'undefined' && !Night.valid(s.night)) errs.push('ночные дела'); // пункт 22
+  if (typeof Incident !== 'undefined' && !Incident.valid(s.incident)) errs.push('происшествия'); // пункт 23
+  if (typeof Guest !== 'undefined' && !Guest.valid(s.guest)) errs.push('комнаты для гостей'); // пункт 24
+  if (typeof Trace !== 'undefined' && !Trace.valid(s.trace)) errs.push('тайные следы'); // пункт 25
+  if (typeof Errands !== 'undefined' && !Errands.valid(s.errands)) errs.push('поручения'); // пункт 26
+  if (typeof Longplay !== 'undefined' && !Longplay.valid(s)) errs.push('дружба, сезон и котик в гостях'); // пункт 27
+  if (typeof MyBreeds !== 'undefined' && !MyBreeds.valid(s.mybreeds)) errs.push('свои породы'); // Ядро 8
+  if (typeof CityGate !== 'undefined' && !CityGate.valid(s.cg)) errs.push('открытие города'); // Ядро 9
+  if (typeof Lab !== 'undefined' && !Lab.valid(s.lab)) errs.push('лаборатория'); // Ядро 10
+  // правки 6: долгие траты — необязательные поля, строго по схеме (js/systems/projects.js)
+  if (typeof Projects !== 'undefined' && !Projects.valid(s.proj)) errs.push('городские проекты');
+  if (typeof Finish !== 'undefined' && !Finish.valid(s.finish)) errs.push('отделка комнат');
+  if (typeof AccShop !== 'undefined' && !AccShop.valid(s.accOwn)) errs.push('украшения салона');
+  if (s.dynName != null && (typeof s.dynName !== 'string' || !s.dynName || s.dynName.length > 24)) errs.push('название династии'); // пункт 1
   if (isObj(s.dyn) && ((s.dyn.pr != null && !isInt(s.dyn.pr, 0, 99)) || (s.dyn.prAt != null && !isNum(s.dyn.prAt, 0, 1e14)))) errs.push('новая династия'); if (isObj(s.dyn) && typeof LevelChoice !== 'undefined' && !LevelChoice.valid(s.dyn.pk)) errs.push('выбор наград'); // Ядро 5
   if (isObj(s.settings) && s.settings.advGen != null && s.settings.advGen !== true) errs.push('режим генетики'); if (isObj(s.settings) && s.settings.fastBirth != null && s.settings.fastBirth !== true) errs.push('быстрое рождение'); // Ядро 3
+  if (s.daycap != null && !(typeof DayCap !== 'undefined' && DayCap.valid(s.daycap))) errs.push('дневной предел монет'); // правки 2.2: необязательное поле
   if (s.play != null && !(typeof Play !== 'undefined' && Play.valid(s.play))) errs.push('игровой дворик'); // этап 4 // этап 3: необязательное поле, строгая проверка
   // этап 2: незаконченные партии «Мурджека» и «Кота на шкафу», история падений — необязательные поля, строго по схеме
   if (isObj(s.casino) && ((s.casino.jack != null && !(isObj(s.casino.jack) && isInt(s.casino.jack.bet, 1, 1000) && Array.isArray(s.casino.jack.p) && Array.isArray(s.casino.jack.d) && s.casino.jack.p.length <= 12 && s.casino.jack.d.length <= 12 && s.casino.jack.p.concat(s.casino.jack.d).every(c => Jack.valid(c))))
@@ -158,6 +189,7 @@ function validateSave(s){
   if (isObj(s.settings) && s.settings.holiday != null && s.settings.holiday !== false) errs.push('праздничное оформление');
   if (isObj(s.settings) && s.settings.dayMode != null && !isPhase(s.settings.dayMode)) errs.push('время суток');
   if (isObj(s.settings) && s.settings.gfx != null && s.settings.gfx !== 'nice' && s.settings.gfx !== 'eco') errs.push('качество графики');
+  if (isObj(s.settings) && s.settings.bigText != null && s.settings.bigText !== true) errs.push('крупный текст'); // пункт 13 (необязательное поле)
   if (!isObj(s.custom) || !Array.isArray(s.custom.got) || s.custom.got.length > 500 || !s.custom.got.every(x => typeof x === 'string' && x.length <= 60)) errs.push('свои коты');
   return errs;
 }
@@ -251,8 +283,42 @@ function migrate(s){
   return s;
 }
 
+/* Правки 4.1: мягкая починка сохранения (после миграции, до полной проверки). Чинит только то, что можно без потерь смысла:
+   обрезает длинные тексты (sanitizeText), убирает сломанные необязательные поля и сломанных котов. Котов убирает, только если
+   хотя бы один остаётся и сломано не больше половины — иначе ничего не трогает (дальше — экран восстановления).
+   Возвращает { n: исправлений, m: убрано котов }. Исходник сохраняет вызывающий (резервная копия «перед починкой»). */
+const REPAIR_OPT = { 'выставки и экспедиции':'w3', 'сад':'garden', 'украшения города':'tdeco', 'достижения':'ach', 'лента «Что готово»':'feed', 'мечта заводчика':'dream',
+  'детектив генов':'det', 'доска заданий':'board', 'ночные дела':'night', 'происшествия':'incident', 'комнаты для гостей':'guest', 'тайные следы':'trace', 'поручения':'errands',
+  'свои породы':'mybreeds', 'открытие города':'cg', 'лаборатория':'lab', 'название династии':'dynName', 'дневной предел монет':'daycap', 'игровой дворик':'play', 'праздник':'hol',
+  'районы города':'city', 'праздничное оформление':'settings.holiday', 'время суток':'settings.dayMode', 'качество графики':'settings.gfx', 'крупный текст':'settings.bigText',
+  'режим генетики':'settings.advGen', 'быстрое рождение':'settings.fastBirth', 'казино: время легендарного кота':'casino.legAt',
+  'городские проекты':'proj', 'отделка комнат':'finish', 'украшения салона':'accOwn' }; // правки 6
+function repairSave(s){
+  const out = { n: 0, m: 0 }; if (!isObj(s)) return out; const L = CONFIG.limits;
+  // текст чинится, только если он сломан: не строка, длиннее предела или пустое имя (исправные сохранения не меняются)
+  const txt = (o, k, max, fallback) => { if (!isObj(o) || o[k] == null) return; const v = o[k]; if (typeof v === 'string' && v.length <= max && (v || k !== 'name')) return;
+    const nv = (typeof v === 'string' ? sanitizeText(v, max) : '') || fallback; if (nv === undefined) delete o[k]; else o[k] = nv; out.n++; };
+  const fixCat = c => { if (!isObj(c)) return; txt(c, 'name', L.name, 'Котик'); if (c.owner !== null) txt(c, 'owner', L.owner, null); txt(c, 'joke', L.note, undefined);
+    if (isObj(c.brd)) txt(c.brd, 'n', 24, 'Своя порода'); };
+  if (typeof s.playerName !== 'string' || s.playerName.length > L.owner){ s.playerName = typeof s.playerName === 'string' ? sanitizeText(s.playerName, L.owner) : ''; out.n++; }
+  if (typeof s.dynName === 'string' && s.dynName.length > 24){ s.dynName = sanitizeText(s.dynName, 24); out.n++; }
+  if (isObj(s.notebook)) for (const n of Object.values(s.notebook)) if (isObj(n)) for (const h of Object.values(n)) if (isObj(h) && typeof h.note === 'string' && h.note.length > L.note){ h.note = sanitizeText(h.note, L.note); out.n++; }
+  // коты: сначала тексты, потом — кого не спасти
+  if (isObj(s.cats)){ const ids = Object.keys(s.cats); ids.forEach(id => fixCat(s.cats[id]));
+    const bad = ids.filter(id => !isObj(s.cats[id]) || validateCatRecord(s.cats[id]) || s.cats[id].id !== id);
+    if (bad.length && bad.length < ids.length && bad.length <= Math.max(1, Math.floor(ids.length / 2))){
+      for (const id of bad){ delete s.cats[id]; if (isObj(s.notebook)) delete s.notebook[id]; } out.m += bad.length; } }
+  if (Array.isArray(s.wait)){ s.wait.forEach(fixCat); const keep = s.wait.filter(c => !validateCatRecord(c) && !(isObj(s.cats) && s.cats[c.id])); if (keep.length !== s.wait.length){ out.m += s.wait.length - keep.length; s.wait = keep; } }
+  if (isObj(s.strays) && Array.isArray(s.strays.list)){ s.strays.list.forEach(fixCat); const keep = s.strays.list.filter(c => !validateCatRecord(c)).slice(0, 6); if (keep.length !== s.strays.list.length){ out.n++; s.strays.list = keep; } }
+  if (Array.isArray(s.album)){ const keep = s.album.filter(validAlbumEntry).slice(-CONFIG.albumMax); if (keep.length !== s.album.length){ out.n++; s.album = keep; } }
+  // сломанные необязательные поля — убрать (проверка сама скажет, какие)
+  const errs = validateSave(s);
+  for (const [label, path] of Object.entries(REPAIR_OPT)) if (errs.includes(label)){ const [a, b] = path.split('.');
+    if (b){ if (isObj(s[a]) && b in s[a]){ delete s[a][b]; out.n++; } } else if (a in s){ delete s[a]; out.n++; } }
+  return out;
+}
 const Save = {
-  _t: 0, broken: false,
+  _t: 0, broken: false, repaired: null,
   readBackups(){ return [KEYS.backup1, KEYS.backup2].map(k => { try { const b = JSON.parse(localStorage.getItem(k)); return isObj(b) && typeof b.raw === 'string' ? b : null; } catch { return null; } }).filter(Boolean); },
   pushBackup(raw, reason){ if (!raw) return; try {
       const b1 = localStorage.getItem(KEYS.backup1); if (b1) localStorage.setItem(KEYS.backup2, b1);
@@ -269,9 +335,13 @@ const Save = {
     if (isInt(s.genomeVersion, 0, 9999) && s.genomeVersion > GENOME_VERSION) return { error: TEXTS.saveNewer, newer: true };
     const needs = s.saveVersion !== SAVE_VERSION || s.genomeVersion !== GENOME_VERSION;
     try { if (needs) s = migrate(safe(raw)); } catch (e) { return { error: 'Не получилось обновить сохранение: ' + e.message }; }
-    const errs = validateSave(s); if (errs.length) return { error: TEXTS.saveBroken + ' (' + errs.slice(0, 3).join('; ') + ')' };
-    return { state: s, migrated: needs };
+    // правки 4.1: мягкая починка — только если полная проверка что-то нашла (исправное сохранение не трогаем)
+    let rep = null, errs = validateSave(s); if (errs.length){ try { rep = repairSave(s); } catch (e) { rep = null; } errs = validateSave(s); }
+    if (errs.length) return { error: TEXTS.saveBroken + ' (' + errs.slice(0, 3).join('; ') + ')' };
+    return { state: s, migrated: needs, repaired: rep && (rep.n || rep.m) ? rep : null };
   },
+  /** Правки 4.1: текст для игрока после починки. */
+  repairText(r){ return `Сохранение починено: ${r.n} ${plural(r.n, 'исправление', 'исправления', 'исправлений')}, убрано котов с ошибками: ${r.m}. Исходник — в резервных копиях.`; },
   /** Загрузка при старте. Никогда не создаёт молча пустое сохранение поверх нечитаемого. */
   load(){
     let raw = null; try { raw = localStorage.getItem(KEYS.save); } catch {}
@@ -282,7 +352,8 @@ const Save = {
     const r = this.parseRaw(raw);
     if (r.error) return { recover: true, reason: r.error, newer: r.newer };
     const seen = r.state.updated; // когда игрок был в последний раз — для экрана «Пока тебя не было»
-    if (r.migrated){ this.pushBackup(raw, 'перед обновлением формата'); this.writeState(r.state); }
+    if (r.migrated || r.repaired){ this.pushBackup(raw, r.repaired ? 'перед починкой' : 'перед обновлением формата'); this.writeState(r.state); }
+    this.repaired = r.repaired || null; // правки 4.1: boot покажет тост о починке
     return { state: r.state, seen };
   },
   writeState(st){ st.updated = Date.now(); localStorage.setItem(KEYS.save, JSON.stringify(st)); },
@@ -298,17 +369,31 @@ const Save = {
   restoreBackup(b){ const r = this.parseRaw(b.raw); if (r.error) throw new CodeError('Эта копия не читается: ' + r.error);
     let cur = null; try { cur = localStorage.getItem(KEYS.save); } catch {}
     if (cur !== b.raw) this.pushBackup(cur, 'перед восстановлением'); this.writeState(r.state); return r.state; },
-  /** Импорт кода сохранения: проверка целиком, затем резервная копия текущего, затем запись. */
+  /** Импорт кода сохранения: проверка целиком, затем резервная копия текущего, затем запись. (Синхронный — только MURSAVE1.) */
   importCode(code){
-    code = String(code || '').replace(/\s+/g, '');
-    if (code.length > CONFIG.limits.saveCode) throw new CodeError('Код слишком длинный.');
+    code = this.cleanCode(code);
+    if (code.startsWith('MURSAVE2.')) throw new CodeError('Это сжатый код — его загружает кнопка «Загрузить».');
     if (!code.startsWith('MURSAVE1.')) throw new CodeError('Это не код сохранения Мурграда.');
-    const r = this.parseRaw(deobfuscate(code.slice(9), SAVE_KEY));
-    if (r.error) throw new CodeError(r.error);
-    let cur = null; try { cur = localStorage.getItem(KEYS.save); } catch {}
-    this.pushBackup(cur, 'перед импортом');
-    this.writeState(r.state); return r.state;
+    return this.importRaw(deobfuscate(code.slice(9), SAVE_KEY));
   },
+  cleanCode(code){ code = String(code || '').replace(/\s+/g, ''); if (code.length > CONFIG.limits.saveCode) throw new CodeError('Код слишком длинный.'); return code; },
+  /** Сырая строка сохранения → проверка, починка, резервные копии, запись. */
+  importRaw(raw){ const r = this.parseRaw(raw); if (r.error) throw new CodeError(r.error);
+    let cur = null; try { cur = localStorage.getItem(KEYS.save); } catch {}
+    this.pushBackup(cur, 'перед импортом'); if (r.repaired) this.pushBackup(raw, 'перед починкой'); // правки 4.1
+    this.repaired = r.repaired || null; this.writeState(r.state); return r.state; },
+  /** Правки 4.2: код → JSON-строка. Понимает оба формата: MURSAVE1 (старый) и MURSAVE2 (сжатый). */
+  async decodeCode(code){ code = this.cleanCode(code);
+    if (code.startsWith('MURSAVE1.')) return deobfuscate(code.slice(9), SAVE_KEY);
+    if (code.startsWith('MURSAVE2.')){ if (!Pack.ok()) throw new CodeError('Этот браузер не умеет читать сжатый код. Обнови браузер или сделай код на старом устройстве ещё раз.');
+      return utf8(await Pack.inflate(deobfBytes(code.slice(9), SAVE_KEY))); }
+    throw new CodeError(code.startsWith('MUR1.') ? 'Это код кота, а не сохранения. Его принимают в Коллекции: «Принять кота от друга».' : 'Это не код сохранения Мурграда.'); },
+  /** Правки 4.2: импорт любого кода (асинхронно). */
+  async importAny(code){ return this.importRaw(await this.decodeCode(code)); },
+  /** Правки 4.2: короткий код: JSON → deflate-raw → то же запутывание → base64url. Нет сжатия в браузере — старый MURSAVE1. */
+  async exportCode2(st = S){ const json = JSON.stringify(st);
+    if (Pack.ok()){ try { return 'MURSAVE2.' + obfBytes(await Pack.deflate(new TextEncoder().encode(json)), SAVE_KEY); } catch (e) { /* ниже — старый формат */ } }
+    return 'MURSAVE1.' + obfuscate(json, SAVE_KEY); },
 };
 
 /* Код кота: только то, что нужно другу. Знания игрока НЕ передаются. */

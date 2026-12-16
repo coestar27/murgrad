@@ -1,18 +1,4 @@
-/* Этап 5 (ночь 16.12): волна 5 «Жизнь мира» — сезоны по настоящему календарю, простой сад, кухня, украшения города, фото-режим.
-   Необязательные поля сохранения: S.garden, S.tdeco (создаются сами, строго проверяются). Таймеры сада — реальное время, без увядания и штрафов. */
-const Season = {
-  force: null,
-  /** Сезон по настоящему календарю: winter (дек–фев), spring, summer, autumn. */
-  id(d = new Date()){ if (this.force) return this.force; const m = d.getMonth(); return m === 11 || m < 2 ? 'winter' : m < 5 ? 'spring' : m < 8 ? 'summer' : 'autumn'; },
-  name(id = this.id()){ return { winter:'Зима', spring:'Весна', summer:'Лето', autumn:'Осень' }[id]; },
-  text(id = this.id()){ return { winter:'Снег на крышах, огоньки в окнах. Новогоднее убранство — часть всей зимы.', spring:'Цветёт сирень и вишня, в саду всё растёт быстрее.',
-    summer:'Яркое солнце и Летний фестиваль: на ярмарке всё дешевле.', autumn:'Листопад и урожай: в саду собирают больше.' }[id]; },
-  /** Летний фестиваль — скидка на ярмарке. */
-  festival(){ return this.id() === 'summer'; },
-};
-/** Зимний вид города и сада (снег, огоньки) — вся зима, а не только праздничные дни. Подарки и праздничные заказы — по-прежнему 20.12–14.01. */
-Holiday.look = function(){ if (typeof S === 'undefined' || !S) return false; if (S.settings && S.settings.holiday === false) return false; return this.force != null ? !!this.force : Season.id() === 'winter' || this.inSeason(); };
-
+/* Сад и кухня. Пункт 19: вынесено из systems/wave5.js без изменений поведения. */
 /* ---------- Сад: 6 грядок, посадить → (полить по желанию) → собрать ---------- */
 // min — минут до урожая (реальное время), seed — цена семян, yield — сколько собираешь; полив ускоряет рост на треть (по желанию).
 const PLANTS = {
@@ -28,20 +14,9 @@ const RECIPES = {
   salad:{ name:'Салат из кошачьей травы', need:{ catgrass:2 }, give:{ treat:1 }, desc:'Одно угощение: кот станет «Ухоженным».' },
   tea:{ name:'Ромашковый чай', need:{ chamomile:2, mint:1 }, give:{ treat:1, coins:6 }, desc:'Угощение и немного монет от соседей, которым понравился запах.' },
   cookies:{ name:'Мятное печенье', need:{ mint:2, sunflower:1 }, give:{ treat:2 }, desc:'Два угощения — хватит на двух котов.' },
-  pie:{ name:'Клубничный пирог с рыбкой', need:{ strawberry:2, fish:1 }, give:{ coins:30 }, desc:'Пекарь Пышкин покупает такие пироги.' },
+  pie:{ name:'Клубничный пирог с рыбкой', need:{ strawberry:2, fish:1 }, give:{ coins:30 }, desc:'Мишка Крендель покупает такие пироги.' },
   pumpkinpie:{ name:'Тыквенный пирог', need:{ pumpkin:1, strawberry:1 }, give:{ coins:34, treat:1 }, desc:'Осенний пирог: монеты и угощение.' },
 };
-/* Украшения города: ставятся на свободные места карты. Чисто для красоты (без бонусов) — приятная трата монет. */
-const TDECOR = {
-  flowerbed:{ name:'Клумба', price:40, desc:'Яркие цветы у дорожки.' },
-  bench:{ name:'Скамейка', price:50, desc:'Чтобы коты отдыхали после прогулки.' },
-  lantern:{ name:'Фонарь', price:60, desc:'Тёплый свет вечером.' },
-  garland:{ name:'Гирлянда с флажками', price:45, desc:'Праздник каждый день.' },
-  birdhouse:{ name:'Скворечник', price:35, desc:'Птички довольны, коты заинтересованы.' },
-  fountain2:{ name:'Поилка-фонтанчик', price:80, desc:'Для котов и птиц.' },
-};
-// места на западной половине карты (точка опоры на земле), свободные от зданий и дорог — проверены на снимках
-const TDECOR_SPOTS = [[272, 300], [418, 300], [272, 362], [418, 362], [495, 405], [60, 655], [180, 654], [300, 655], [420, 655], [540, 655]]; // парк у фонтана, рынок, набережная
 
 const Garden = {
   N: 6,
@@ -67,13 +42,4 @@ const Garden = {
     if (R.give.treat) Items.add('treat', R.give.treat); if (R.give.coins) Economy.addCoins(R.give.coins); Save.schedule(); return { ok: true, give: R.give }; },
   valid(g){ if (g == null) return true; return isObj(g) && Object.keys(g).every(k => ['beds', 'got', 'bag'].includes(k)) && (g.bag == null || (isObj(g.bag) && Object.entries(g.bag).every(([k, v]) => Object.prototype.hasOwnProperty.call(PLANTS, k) && isInt(v, 0, 9999)))) && Array.isArray(g.beds) && g.beds.length <= 6 && isInt(g.got || 0, 0, 1e7) && Object.keys(g.bag || {}).length <= 12
     && g.beds.every(b => b === null || (isObj(b) && Object.prototype.hasOwnProperty.call(PLANTS, b.p) && isNum(b.at, 0, 1e14) && isInt(b.w, 0, 1) && Object.keys(b).length === 3)); },
-};
-const TownDecor = {
-  st(){ if (!S) return null; if (!isObj(S.tdeco)) S.tdeco = { at: {} }; return S.tdeco; },
-  /** Поставить украшение на свободное место (за монеты). Можно убрать — монеты не возвращаются, но и ничего не теряется сверх этого. */
-  buy(id, spot){ const T = TDECOR[id], st = this.st(); if (!T || !Object.prototype.hasOwnProperty.call(TDECOR, id)) return { error:'Нет такого украшения.' };
-    if (!isInt(spot, 0, TDECOR_SPOTS.length - 1)) return { error:'Нет такого места.' }; if (st.at[spot]) return { error:'Место занято.' };
-    if (S.coins < T.price) return { error:`Нужно ${T.price} монет.` }; Economy.addCoins(-T.price); st.at[spot] = id; Save.schedule(); return { ok: true }; },
-  remove(spot){ const st = this.st(); if (!st.at[spot]) return { error:'Здесь пусто.' }; delete st.at[spot]; Save.schedule(); return { ok: true }; },
-  valid(t){ if (t == null) return true; return isObj(t) && Object.keys(t).every(k => k === 'at') && isObj(t.at) && Object.entries(t.at).every(([k, v]) => /^\d{1,2}$/.test(k) && +k < TDECOR_SPOTS.length && typeof v === 'string' && Object.prototype.hasOwnProperty.call(TDECOR, v)); },
 };

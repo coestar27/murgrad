@@ -17,7 +17,7 @@ const Dev = {
       H[0] = (H[0] + a) >>> 0; H[1] = (H[1] + bb) >>> 0; H[2] = (H[2] + c) >>> 0; H[3] = (H[3] + d) >>> 0; H[4] = (H[4] + e) >>> 0; H[5] = (H[5] + f) >>> 0; H[6] = (H[6] + g) >>> 0; H[7] = (H[7] + h) >>> 0; }
     return H.map(x => (x >>> 0).toString(16).padStart(8, '0')).join(''); },
   check(code){ const n = String(code || '').replace(/\s+/g, '').toUpperCase().replace(/Ё/g, 'Е').slice(0, 40); return !!n && this.sha256(n) === CONFIG.dev.hash; },
-  enable(code){ if (!this.check(code)) return { error:'Код не подошёл.' }; S.flags.dev = 1; this.unlockAll(); this.growAll(); Save.schedule(); return { ok:true }; },
+  enable(code){ if (!this.check(code)) return { error:'Код не подошёл.' }; S.flags.dev = 1; if (typeof Debug !== 'undefined' && Debug.loadTests) Debug.loadTests().catch(() => {}); this.unlockAll(); this.growAll(); Save.schedule(); return { ok:true }; },
   disable(){ S.flags.dev = 0; Holiday.force = null; Save.schedule(); return { ok:true }; },
   /** Дополнение 3: «Включить праздник сейчас / Выключить» — только в режиме разработчика и только до перезагрузки (в сохранение не пишется). */
   holiday(){ if (!this.on()) return null; Holiday.force = Holiday.force ? null : true; return !!Holiday.force; },

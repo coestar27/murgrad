@@ -31,13 +31,15 @@ Object.assign(UI, {
   playEnd(id, r, again){ let sh; if (r.rec) { Sound.play('fanfare'); FX.burst(innerWidth / 2, innerHeight / 3, 20); } else Sound.play('chime');
     sh = this.sheet(el('div', { class: 'title', text: r.rec ? 'Новый рекорд! 🏆' : 'Партия окончена' }), el('p', { style: 'font-weight:800;text-align:center', text: `Очки: ${r.score}. Рекорд: ${Play.st().best[id] || 0}.` }),
       el('p', { class: 'muted', style: 'text-align:center', text: [r.coins ? `+${r.coins} монет` : 'Монет в этот раз нет — но было весело.', r.task ? 'Задание дня выполнено!' : ''].filter(Boolean).join(' ') }),
+      r.cut ? el('p', { class: 'muted', style: 'text-align:center', text: `Сегодня эта игра уже принесла много монет — сверх ${BALANCE.daycap.full} за день идёт четверть (вместо ${r.base} — ${r.base - r.cut}). Завтра снова полная цена.` }) : null,
+      el('p', { class: 'muted', style: 'text-align:center', text: DayCap.text(id) + ' (эта игра)' }),
       el('div', { class: 'row' }, el('button', { class: 'btn', text: 'Ещё раз', onclick: () => { sh.close(); again(); } }), el('button', { class: 'btn alt', text: 'Во дворик', onclick: () => { sh.close(); this.openPlayground(); } }))); },
 
   /* ---------- Котопад ---------- */
   playDrop(){ let sh, D = this._dropD = Play.dropNew(), raf = 0, last = 0, acc = 0, aim = 150, cool = 0, ended = false; const els = new Map();
     const box = el('div', { class: 'dropbox' }), guide = el('div', { class: 'dguide' }), held = el('div', { class: 'dpiece held' }), line = el('div', { class: 'dline' });
     const score = el('b', { text: '0' }), nextEl = el('div', { class: 'dnext' }); box.append(line, guide, held);
-    let K = 0; const k = () => K || (K = box.clientWidth / D.W || 1); addEventListener('resize', () => { K = 0; }, { passive: true }); // ширину читаем один раз, а не каждый кадр
+    let K = 0; const k = () => K || (K = box.clientWidth / D.W || 1); addEventListener('resize', () => { K = 0; }, { passive: true, signal: this.winSignal() }); // ширину читаем один раз, а не каждый кадр
     const setPiece = (e, tier) => { const T = DROP_TIERS[tier]; e.innerHTML = PlayArt.kitty(T.c); e.style.width = e.style.height = (T.r * 2 * k()) + 'px'; };
     const showHeld = () => { setPiece(held, D.cur); const T = DROP_TIERS[D.cur], x = Math.max(T.r, Math.min(D.W - T.r, aim)); held.style.transform = `translate(${(x - T.r) * k()}px, ${4 * k()}px)`; guide.style.transform = `translateX(${x * k()}px)`;
       nextEl.innerHTML = PlayArt.kitty(DROP_TIERS[D.next].c); };
@@ -71,7 +73,7 @@ Object.assign(UI, {
     let sx = 0, sy = 0; grid.addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; });
     grid.addEventListener('pointerup', e => { const dx = e.clientX - sx, dy = e.clientY - sy; if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return; move(Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 0 : 1) : (dy < 0 ? 2 : 3)); });
     const key = e => { if (!document.body.contains(grid)) return removeEventListener('keydown', key); const m = { ArrowLeft: 0, ArrowRight: 1, ArrowUp: 2, ArrowDown: 3 }[e.key]; if (m != null){ e.preventDefault(); move(m); } };
-    addEventListener('keydown', key); draw();
+    addEventListener('keydown', key, { signal: this.winSignal() }); draw();
     sh = this.sheet(el('div', { class: 'title', text: '🧶 Котята 2048' }), el('div', { class: 'prow' }, el('span', {}, 'Очки: ', score), el('span', { class: 'muted', text: `Рекорд: ${Play.st().best.g2048 || 0}` })), grid,
       el('div', { class: 'row' }, ...[['←', 0], ['↑', 2], ['↓', 3], ['→', 1]].map(([t, d]) => el('button', { class: 'btn small alt', text: t, onclick: () => move(d) }))),
       el('details', { class: 'odds' }, el('summary', { text: 'Правила' }), el('div', { text: PLAY_GAMES.g2048.text + ' Проводи пальцем по полю (или нажимай стрелки).' }),

@@ -15,12 +15,21 @@ const Casino = {
     return list.length ? list[(rng() * list.length) | 0] : null; },
   /** Выдать приз: монеты, декор (если покупать уже нечего — монеты взамен), угощение, прокрут ещё раз, редкий гость или кота.
       Всегда возвращает понятный приз (дополнение 2: исправлена надпись «null»). */
-  give(p, rng){ if (p.coins){ Economy.addCoins(p.coins); return { coins: p.coins }; }
+  /** Правки 2.1: сколько мс ждать до следующего легендарного кота из казино (0 — можно выиграть). */
+  legWait(now = Date.now()){ const t = S && isObj(S.casino) ? S.casino.legAt : null; return isInt(t, 0, now + 864e5) ? Math.max(0, t + CONFIG.casino.legDays * 864e5 - now) : 0; },
+  legDaysLeft(now = Date.now()){ return Math.ceil(this.legWait(now) / 864e5); },
+  /** Честная строка для игрока. */
+  legText(now = Date.now()){ const d = this.legDaysLeft(now); return d ? `Легендарный кот: уже был на этой неделе — снова через ${d} ${plural(d, 'день', 'дня', 'дней')}.` : 'Легендарный кот: можно выиграть.'; },
+  give(p, rng, src = 'slot'){ if (p.coins){ Economy.addCoins(p.coins); return { coins: p.coins }; }
     if (p.decor){ const id = this.decorPrize(rng); if (!id){ const n = CONFIG.casino.decorFallback; Economy.addCoins(n); return { coins: n, decorFull: true }; }
       S.decor.owned[id] = (S.decor.owned[id] || 0) + 1; return { decor: id }; }
     if (p.treat){ Items.add('treat', p.treat); return { treat: p.treat }; }
     if (p.again){ S.casino.again = (S.casino.again || 0) + 1; return { again: true }; }
     if (p.guest){ return { guest: Strays.rareGuest() }; }
+    if (p.cat === 'legendary'){ if (this.legWait()){ // правки 2.1: предел — приз-замена не дороже ~40 (слот) / ~60 (колесо)
+        if (src === 'wheel'){ const n = CONFIG.casino.legWheelCoins; Economy.addCoins(n); return { coins: n, legSub: true }; }
+        return { ...this.give({ decor: true }, rng), legSub: true }; }
+      S.casino.legAt = Date.now(); }
     if (p.cat){ const cat = this.makeCat(p.cat, rng); const where = Wait.add(cat, 'casino'); Album.add('casino', cat, `${cat.name} выигран в казино «Мурлюкс».`); return { cat, where }; }
     return {}; },
   pay(price, free){ if (free === 'again') S.casino.again = Math.max(0, (S.casino.again || 0) - 1); else if (free) S.casino.free = this.today(); else Economy.addCoins(-price);
@@ -45,7 +54,7 @@ const Casino = {
   /** free: true — бесплатный прокрут дня, 'again' — накопленный «Ещё раз!», false — за монеты. */
   spinWheel(free = false, rng = Math.random){ const C = CONFIG.casino; if (free === 'again' && !this.againLeft()) free = false; if (free === true && !this.freeLeft()) free = false;
     const e = this.check(C.wheelPrice, free); if (e) return e; this.pay(C.wheelPrice, free);
-    const sec = this.wheelPick(rng), prize = this.give(this.secPrize(sec), rng);
+    const sec = this.wheelPick(rng), prize = this.give(this.secPrize(sec), rng, 'wheel');
     Save.schedule(); return { sec, prize, free }; },
   reelPick(rng = Math.random){ return pickWeighted(CONFIG.casino.reel, rng); },
   /** Слот 3×3 (дополнение 2): grid — 9 символов по строкам (барабан = столбец). Платит каждая выигрышная линия;
@@ -65,7 +74,8 @@ const Casino = {
       if (p.free){ S.casino.slotFree = Math.min(999, this.slotFreeLeft() + p.free); prize.free = p.free; }
       for (let i = 0; i < p.decor; i++){ const d = this.give({ decor: true }, rng); if (d.decor) (prize.decors = prize.decors || []).push(d.decor); else prize.coins += d.coins; }
       if (prize.decors) prize.decor = prize.decors[0];
-      if (p.cat){ const c = this.give({ cat: p.cat }, rng); prize.cat = c.cat; prize.where = c.where; } }
+      if (p.cat){ const c = this.give({ cat: p.cat }, rng, 'slot'); if (c.legSub){ prize.legSub = true; if (c.decor){ (prize.decors = prize.decors || []).push(c.decor); prize.decor = prize.decors[0]; } else prize.coins += c.coins || 0; }
+        else { prize.cat = c.cat; prize.where = c.where; } } }
     Save.schedule(); return { grid, reels: [grid[3], grid[4], grid[5]], prize, free }; },
 };
 

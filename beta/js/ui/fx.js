@@ -7,39 +7,50 @@ const Ease = {
   /** Затухающая «пружинка» вокруг нуля: 0 → ±1 → 0. Для сжатия/растяжения. */
   jelly: t => Math.exp(-5 * t) * Math.sin(t * 17),
 };
+/* Правки 3.2: «жизнь в покое» котов — через CSS. Дыхание и хвост — CSS-анимации transform со своей задержкой у каждого кота (--cd);
+   моргание и ушко — короткий класс по таймеру; коты за краем экрана не анимируются (IntersectionObserver, класс .vis).
+   Живые — только большие коты (карточка, праздник рождения, окно скрещивания, сцены); в списках коты стоят спокойно.
+   Цикл requestAnimationFrame работает, только пока есть задачи Anim.add, и сам засыпает. */
 const Anim = {
-  items: [], tasks: new Set(),
-  /** Подключить «жизнь в покое» к блоку с котом (svgBox делает это сам). */
-  register(box){
-    const g = box.querySelector('.breath'); if (!g) return;
-    const now = performance.now();
-    this.items.push({ box, g, b: box.querySelector('.blink'), tail: box.querySelector('.tail'), ear: box.querySelector('.ear-r'),
-      ph: Math.random() * 6.28, nextBlink: now + 1000 + Math.random() * 4000, blinkEnd: 0,
-      nextEar: now + 2000 + Math.random() * 6000, earT: -1, vis: true, visAt: 0 });
+  tasks: new Set(), boxes: new Set(), running: false, io: null, blinkT: 0,
+  ALIVE: /(^|\s)(big|cel|brvart|bxart|nscat|raceart|gcat|tcat|alive)(\s|$)/,
+  /** Подключить кота к «жизни в покое» (svgBox делает это сам). Списочные коты (art, pa …) остаются спокойными. */
+  register(box, force){
+    if (!box || !box.querySelector('.breath') || !(force || this.ALIVE.test(box.className))) return;
+    box.classList.add('alive'); box.style.setProperty('--cd', `${(-Math.random() * 9).toFixed(2)}s`);
+    this.boxes.add(box);
+    if (typeof IntersectionObserver === 'function'){
+      if (!this.io) this.io = new IntersectionObserver(es => { for (const e of es) e.target.classList.toggle('vis', e.isIntersecting); if (es.some(e => e.isIntersecting)) this.wake(); });
+      this.io.observe(box);
+    } else box.classList.add('vis');
+    this.wake();
   },
-  add(fn){ this.tasks.add(fn); },
+  /** Сколько котов сейчас «живут» (подключены и видны). */
+  live(){ let n = 0; for (const b of this.boxes){ if (!b.isConnected){ if (this.io) this.io.unobserve(b); this.boxes.delete(b); continue; } if (b.classList.contains('vis')) n++; } return n; }, // .vis ставит IntersectionObserver — без замеров раскладки в цикле
+  /** Моргание и ушко: раз в ~0.9 с одному случайному видимому коту — класс на 150/300 мс. Нет видимых котов или вкладка скрыта — таймер спит. */
+  wake(){ if (!this.blinkT) this.blinkT = setTimeout(() => this.blinkStep(), 900); },
+  blinkStep(){
+    this.blinkT = 0; if (document.hidden) return;
+    const vis = [...this.boxes].filter(b => b.isConnected && b.classList.contains('vis'));
+    if (!vis.length){ this.live(); return; }
+    const b = vis[(Math.random() * vis.length) | 0], ear = Math.random() < .3, cls = ear ? 'ear' : 'blk';
+    if (!b.classList.contains(cls)){ b.classList.add(cls); setTimeout(() => b.classList.remove(cls), ear ? 300 : 150); }
+    this.blinkT = setTimeout(() => this.blinkStep(), Math.max(350, 2600 / vis.length + Math.random() * 900));
+  },
+  /** Задача на каждый кадр: fn(t) → false, чтобы снять. Будит цикл, если он спал. */
+  add(fn){ this.tasks.add(fn); this.kick(); },
+  /** Запустить цикл, если он спит и есть задачи (одна цепочка кадров, без двойного запуска). */
+  kick(){ if (!this.running && this.tasks.size){ this.running = true; requestAnimationFrame(tt => this.tick(tt)); } },
+  ticks: 0, // счётчик кадров цикла — для замеров (экран разработчика, самопроверки)
   tick(t){
-    this.items = this.items.filter(it => it.box.isConnected);
-    for (const it of this.items){
-      if (t > it.visAt){ it.vis = it.box.getClientRects().length > 0; it.visAt = t + 500; } // скрытые экраны не анимируем
-      if (!it.vis) continue;
-      const s = 1 + 0.02 * Math.sin(t / 700 + it.ph);
-      it.g.setAttribute('transform', `translate(100 190) scale(${(2 - s).toFixed(4)} ${s.toFixed(4)}) translate(-100 -190)`);
-      if (it.tail){ const a = 4 * Math.sin(t / 900 + it.ph) + 1.5 * Math.sin(t / 340 + it.ph * 2);
-        it.tail.setAttribute('transform', `rotate(${a.toFixed(2)} 132 178)`); }
-      if (it.ear){
-        if (t > it.nextEar){ it.earT = t; it.nextEar = t + 3000 + Math.random() * 7000; }
-        if (it.earT >= 0){ const k = (t - it.earT) / 280;
-          if (k >= 1){ it.ear.removeAttribute('transform'); it.earT = -1; }
-          else it.ear.setAttribute('transform', `rotate(${(-13 * Math.sin(Math.PI * k)).toFixed(2)} 80 62)`); }
-      }
-      if (it.b){ if (t > it.nextBlink){ it.b.style.display = ''; it.blinkEnd = t + 130; it.nextBlink = t + 2500 + Math.random() * 5000; }
-        else if (it.blinkEnd && t > it.blinkEnd){ it.b.style.display = 'none'; it.blinkEnd = 0; } }
-    }
+    if (!this.tasks.size){ this.running = false; return; } // нечего делать — цикл засыпает до следующего Anim.add
+    this.running = true; this.ticks++;
     for (const f of this.tasks){ let r; try { r = f(t); } catch (e) { console.error(e); r = false; } if (r === false) this.tasks.delete(f); }
+    if (!this.tasks.size){ this.running = false; return; }
     requestAnimationFrame(tt => this.tick(tt));
   },
 };
+document.addEventListener('visibilitychange', () => { if (!document.hidden && Anim.boxes.size) Anim.wake(); });
 
 const Juice = {
   /** Твин: fn(e, k) каждый кадр, e — после кривой, k — линейное время 0…1. Возвращает промис. */

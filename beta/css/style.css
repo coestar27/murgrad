@@ -1,4 +1,4 @@
-﻿/* Тема: все цвета интерфейса — CSS-переменные. Время суток = смена набора переменных (этап 6). */
+/* Тема: все цвета интерфейса — CSS-переменные. Время суток = смена набора переменных (этап 6). */
 :root{
   --bg:#EEE9F6; --ink:#2E2340; --outline:#2B1F35;
   --orange:#F08A4B; --violet:#5B4BC4; --mint:#3FA885; --pink:#E86A86; --yellow:#F5C04A;
@@ -73,7 +73,7 @@ nav.bottom svg{width:28px;height:28px}
 textarea{width:100%;min-height:90px;border:3px solid var(--outline);border-radius:12px;padding:8px;font:inherit;font-size:13px;background:var(--card);color:var(--ink)}
 #toast{width:max-content;max-width:min(86vw,340px);text-align:center;line-height:1.3;box-shadow:0 4px 14px rgba(43,31,53,.25);position:fixed;left:50%;bottom:calc(var(--nav-h) + 10px);transform:translateX(-50%) translateY(20px);opacity:0;z-index:20;background:var(--outline);color:#fff;padding:9px 16px;border-radius:14px;font-size:14px;transition:.25s;pointer-events:none;max-width:90vw;text-align:center}
 #toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
-body:has(.sheet-bg) #toast{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 10px)}
+#toast.top{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 10px)} /* правки 5: класс .top ставит UI.toast, если открыто окно (вместо :has для iOS < 15.4) */
 #debug pre{white-space:pre-wrap;font-size:12px;background:var(--card);border:2px solid var(--soft);border-radius:10px;padding:8px;max-height:50vh;overflow:auto}
 .hidden{display:none!important}
 .slot.click{cursor:pointer;box-shadow:0 2px 0 var(--outline)}
@@ -237,6 +237,16 @@ input.name{font:inherit;font-size:18px;border:3px solid var(--outline);border-ra
 .sprite .think{animation:think 5s ease-in-out infinite}
 @keyframes think{0%,40%{opacity:0}50%,90%{opacity:1}100%{opacity:0}}
 @keyframes workbob{0%,100%{transform:none}50%{transform:translateY(-4%) rotate(-3deg)}}
+/* правки 3.2: «жизнь в покое» больших котов — CSS вместо JS. --cd — своя задержка у каждого кота; .vis — кот виден на экране;
+   .blk / .ear — короткий класс от таймера Anim (моргнуть, дёрнуть ушком). Коты в списках (без .alive) стоят спокойно. */
+.alive.vis .breath{transform-box:view-box;transform-origin:100px 190px;animation:cbreath 4.4s ease-in-out var(--cd,0s) infinite alternate}
+@keyframes cbreath{from{transform:scale(1.02,.98)}to{transform:scale(.98,1.02)}}
+.alive.vis .tail{transform-box:view-box;transform-origin:132px 178px;animation:ctail 5.6s ease-in-out var(--cd,0s) infinite}
+@keyframes ctail{0%,100%{transform:rotate(-4deg)}22%{transform:rotate(1deg)}30%{transform:rotate(-.5deg)}55%{transform:rotate(5deg)}78%{transform:rotate(0deg)}}
+.alive.blk .blink{display:inline!important}
+.alive.ear .ear-r{transform-box:view-box;transform-origin:80px 62px;animation:cear .28s ease-in-out}
+@keyframes cear{0%,100%{transform:none}50%{transform:rotate(-13deg)}}
+@media (prefers-reduced-motion:reduce){ .alive.vis .breath,.alive.vis .tail{animation:none} }
 .townmap .owner{font:900 10px Nunito,system-ui,sans-serif;fill:#E86A86;stroke:#fff;stroke-width:3px;paint-order:stroke;pointer-events:none}
 .tsign{display:inline-block;margin:6px 0 0;padding:4px 12px;background:#F3E6CC;border:3px solid var(--outline);border-radius:10px;font-weight:800;font-size:14px;color:#2E2340}
 .zz{font:900 13px Nunito,system-ui,sans-serif;fill:#5B4BC4;stroke:#fff;stroke-width:3px;paint-order:stroke;animation:zz 3s ease-in-out infinite;transform-box:fill-box}
@@ -264,7 +274,7 @@ input.name{font:inherit;font-size:18px;border:3px solid var(--outline);border-ra
 .townmap .tstack{position:relative;width:1440px;height:780px}
 .townmap .tstack>svg,.townmap .tsheet>svg{position:absolute;left:0;top:0}
 /* волна 2: карта ×2 из листов. Лист вне экрана не рисуется (visibility) и не анимируется */
-.townmap .tsheet{position:absolute;overflow:hidden;contain:layout paint}
+.townmap .tsheet{position:absolute;overflow:hidden;contain:layout paint;content-visibility:auto} /* правки 3.3: лист вне экрана браузер не раскладывает */
 .townmap .tsheet.off{visibility:hidden}
 .townmap .tsheet.off *{animation-play-state:paused !important}
 /* виньетка — один слой поверх окна карты (без шва между листами), сила — по фазе суток */
@@ -422,6 +432,9 @@ body.hid *,body.hid *::before,body.hid *::after{animation-play-state:paused !imp
 .townmap .bld{cursor:pointer}
 .townmap .bang{transform-box:fill-box;transform-origin:50% 100%;animation:bang 1.1s ease-in-out infinite alternate}
 @keyframes bang{0%{transform:scale(1)}100%{transform:scale(1.25) translateY(-2px)}}
+/* правки 3.1: спокойные котики города (на работе, бродяжки, спящие без «z») — без своих анимаций */
+.townmap .sprite.still .br,.townmap .sprite.still .pose,.townmap .sprite.still .hop,.townmap .sprite .think,.townmap .sprite .tail{animation:none}
+.townmap .sprite.still:not(.zzon) .zz{display:none}
 .townmap .boat{animation:boat 4s ease-in-out infinite}
 @keyframes boat{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(3px) rotate(1.5deg)}}
 .townmap .smoke{transform-box:fill-box;animation:smoke 4s ease-out infinite}
@@ -436,6 +449,16 @@ body.eco .townmap .rain i{animation-duration:1.1s}
 .coll input[type=search],.coll select{font:inherit;font-size:14px;border:3px solid var(--outline);border-radius:12px;padding:5px 8px;background:var(--card);color:var(--ink);min-width:0}
 .coll input[type=search]{flex:1 1 140px}
 .coll .chip.on{background:var(--violet);color:#fff}
+/* правки 5: строка поиска + кнопка «Фильтры», сами фильтры — в раскрывающейся панели */
+.coll.collq{flex-wrap:nowrap}
+.coll .collfb{flex:0 0 auto;font-weight:900}
+.collf{background:var(--card);border:3px solid var(--outline);border-radius:16px;padding:6px 8px;margin:0 0 10px}
+.collf .coll{margin:4px 0}
+/* правки 5: цвет места в команде (выбор кота, портрет, старт на поле) */
+.tcol{display:inline-block;width:16px;height:16px;border-radius:50%;border:3px solid var(--outline);vertical-align:-1px;margin-right:8px}
+.hdr .pa{position:relative}
+.hdr .pa .tcol{position:absolute;right:-2px;bottom:-2px;margin:0}
+.tcolnote{font-size:13px;font-weight:700;margin-top:2px}
 .limit{background:var(--yellow);border:3px solid var(--outline);border-radius:14px;padding:6px 10px;font-size:13px;margin:6px 0}
 /* дополнение 1 */
 .daybar{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:-4px 0 8px}
@@ -816,3 +839,159 @@ svg.exh.sil{opacity:.7}
 .labbox .row{align-items:center;justify-content:space-between;flex-wrap:nowrap;gap:8px}.labbox .row span{font-size:13px}
 /* Ядро 11 */ .labsel{display:flex;gap:6px;align-items:center;margin-top:6px}.labsel select{flex:1;min-width:0}
 .labt{min-width:0}.labsel select{max-width:100%}
+/* Пункт 1: начальный экран */
+.title-scr{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:28px 18px 34px;gap:14px;overflow:hidden;transition:opacity .35s}
+.title-scr.out{opacity:0;pointer-events:none}.tbg{position:absolute;inset:0;z-index:-1}.tbg svg{width:100%;height:100%;display:block}
+.tlogo{font:900 52px/1 Nunito,system-ui,sans-serif;color:#2B1F35;background:#FFF8EE;border:4px solid #2B1F35;border-radius:24px;padding:10px 20px;margin-bottom:auto;margin-top:8vh;box-shadow:0 6px 0 #2B1F35;position:relative}
+.tlogo b{color:#7A5CE0}.tlogo .betatag{position:absolute;right:-14px;top:-14px;font-size:13px}
+.tcats{display:flex;gap:6px;align-items:flex-end;justify-content:center}.tcat{width:104px;animation:tbob 2.6s ease-in-out infinite}.tcat svg{width:100%;height:auto;display:block}
+@keyframes tbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.tstar{animation:ttw 2.4s ease-in-out infinite}@keyframes ttw{50%{opacity:.3}}
+.tpanel{width:100%;max-width:380px;background:#FFF8EE;border:4px solid #2B1F35;border-radius:24px;padding:16px;display:flex;flex-direction:column;gap:10px;align-items:stretch;text-align:center;box-shadow:0 6px 0 #2B1F35;color:#2B1F35}
+.tpanel .btn{width:100%}.tgo{font-size:20px;padding:14px}.tsub{font-size:14px;color:#5E4F70}.tq{font:900 22px/1.2 Nunito,system-ui,sans-serif}
+.tmode{display:flex;flex-direction:column;gap:3px;text-align:left;background:#fff;border:3px solid #2B1F35;border-radius:16px;padding:12px 14px;font:inherit;color:inherit;cursor:pointer}
+.tmode b{font-size:18px}.tmode span{font-size:13px;color:#5E4F70}.tmode:hover,.tmode:focus-visible{background:#F1EAFF}
+.tpanel input.name{font-size:16px;padding:10px;border:3px solid #2B1F35;border-radius:12px;width:100%}
+body.titled{overflow:hidden}
+@media (prefers-reduced-motion:reduce){.tcat,.tstar{animation:none}}
+.celebrate .lvlrows{margin:6px 0;padding:0 0 0 18px;text-align:left;font-size:15px;max-height:40vh;overflow:auto}.celebrate .lvlrows li{margin:3px 0}
+/* Пункт 6: барабан ровно на 3 клетки (рамка 3px — border-box) */
+.s3 .reel{height:168px}
+/* Пункт 7: новое колесо */
+.wheelbox.v2 svg{width:min(320px,86vw)}
+.wheelbox.v2 .wheel{transform-box:view-box;transform-origin:160px 160px;will-change:transform}
+.wheelbox.v2 .wflap{transform-box:view-box;transform-origin:160px 8px}
+.wheelbox.v2 .wbulb{animation:wbulb 1.4s linear infinite}
+.wheelbox.v2.spinning .wbulb{animation-duration:.42s}
+@keyframes wbulb{0%,100%{opacity:1}50%{opacity:.25}}
+.wheelbox.v2 .wflash{opacity:0;pointer-events:none}
+.wheelbox.v2 .wflash.on{animation:wflash .45s ease-in-out 4 alternate}
+@keyframes wflash{to{opacity:.55}}
+@keyframes wtw{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.55) rotate(25deg);opacity:.35}}
+.wheelbox.v2 .twinkle{animation:wtw 1.8s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+body.eco .wheelbox.v2 .wbulb{animation:none}
+@media (prefers-reduced-motion:reduce){.wheelbox.v2 .wbulb,.wheelbox.v2 .twinkle{animation:none}}
+/* Пункт 8: кот на шкафу — позы (только transform/opacity) */
+.crashbox .cpose{transform-box:fill-box;transform-origin:50% 100%}
+.crashbox.climb .cpose{animation:cpull .5s ease-in-out infinite alternate}
+@keyframes cpull{0%{transform:translateY(0) scale(1,1) rotate(-4deg)}100%{transform:translateY(-4px) scale(.96,1.06) rotate(4deg)}}
+.crashbox.climb.high .ccat-in{animation:cbal 1.1s ease-in-out infinite alternate}
+@keyframes cbal{0%{transform:rotate(-8deg)}100%{transform:rotate(8deg)}}
+.crashbox .ccat-in{transform-box:fill-box;transform-origin:50% 100%}
+.crashbox .cwow{opacity:0;transform-box:fill-box;transform-origin:0 100%}
+.crashbox.fall .cwow{animation:cwow 1.1s ease-out forwards}
+@keyframes cwow{0%{opacity:0;transform:scale(.4)}15%{opacity:1;transform:scale(1.15)}30%,70%{opacity:1;transform:scale(1)}100%{opacity:0}}
+.crashbox.fall .ccat{transition:transform .75s cubic-bezier(.5,0,.8,.6);transform:translate(172px,270px) !important}
+.crashbox.fall .cpose{animation:cland .5s .75s ease-out}
+@keyframes cland{0%{transform:scale(1.25,.75)}60%{transform:scale(.92,1.08)}100%{transform:scale(1,1)}}
+.crashbox .catpick,.catpick{display:block;margin:6px auto;max-width:260px;font:inherit;font-size:14px;padding:8px 10px;border:2.5px solid var(--outline);border-radius:12px;background:var(--card);color:var(--ink);min-height:40px}
+@media (prefers-reduced-motion:reduce){.crashbox.climb .cpose,.crashbox.climb.high .ccat-in,.crashbox.fall .cpose{animation:none}}
+/* Пункт 9: стол «Мурджека» — деревянный борт с золотой окантовкой, сукно с фактурой и затемнением к краям, свет лампы */
+.jtable.v2{padding:9px;border:3px solid var(--outline);border-radius:26px;background:repeating-linear-gradient(100deg,rgba(94,58,26,.18) 0 3px,transparent 3px 11px),linear-gradient(#B07A48,#8A5A2E);box-shadow:0 5px 0 rgba(43,31,53,.35),inset 0 2px 0 #E7B985}
+.jtable.v2 .jfelt{position:relative;border-radius:18px;padding:0 6px 6px;overflow:hidden;box-shadow:inset 0 0 0 2px #F5C04A,inset 0 0 26px rgba(10,40,30,.55);
+  background:radial-gradient(ellipse 70% 40% at 50% 0%,rgba(255,236,170,.32),transparent 70%),repeating-linear-gradient(45deg,rgba(255,255,255,.035) 0 2px,transparent 2px 4px),repeating-linear-gradient(-45deg,rgba(0,0,0,.035) 0 2px,transparent 2px 4px),radial-gradient(ellipse at 50% 45%,#3FA885 0%,#2D7F64 62%,#1F5A47 100%)}
+.jtable.v2 .jdealer svg{margin:0 auto -4px}
+.jshoebox{position:absolute;right:2px;top:150px;width:58px;pointer-events:none}.jshoebox svg{display:block;width:100%}
+.jbottom{display:flex;align-items:center;justify-content:center;gap:6px}
+.jchipbox{width:58px}.jchipbox svg{display:block;width:100%}
+.jarcbox svg{display:block;width:100%;max-width:300px;margin:-4px auto 0}
+.jtable.v2 .jburn{right:16px;top:154px}
+.crashbox.fall .ccat-in{animation:cflip .75s ease-in forwards}@keyframes cflip{0%{transform:rotate(0)}55%{transform:rotate(200deg) scale(.92)}100%{transform:rotate(360deg)}}.crashbox.fall .ccat{transform:translate(172px,264px) !important}
+
+/* Пункт 11: дом в разрезе и переходы в комнату */
+.house{position:relative;border-radius:18px;overflow:hidden;border:3px solid #2B1F35;box-shadow:0 4px 0 rgba(43,31,53,.18);background:#BFE3F5}
+.house svg.hs{display:block;width:100%;height:auto;touch-action:manipulation}
+.house svg.hsbg{position:absolute;left:0;top:0;height:100%;pointer-events:none}
+.house svg.hsfg{position:relative}
+.house .hroom{cursor:pointer}
+.house .hroom:hover,.house .hroom:focus{fill-opacity:.12}
+.house.zoomout{animation:hzoomout .45s ease-out}
+.room.zoomin{animation:hzoomin .45s ease-out}
+@keyframes hzoomin{from{transform:scale(.3);opacity:.2}to{transform:none;opacity:1}}
+@keyframes hzoomout{from{transform:scale(1.25);opacity:.3}to{transform:none;opacity:1}}
+.roomnav .hback{white-space:nowrap}
+.rm .steam{transform-box:fill-box;transform-origin:50% 100%;animation:steamUp 3.6s ease-in-out infinite}
+@keyframes steamUp{0%{transform:translateY(6px);opacity:0}40%{opacity:.5}100%{transform:translateY(-14px);opacity:0}}
+@media (prefers-reduced-motion:reduce){ .house.zoomout,.room.zoomin,.rm .steam{animation:none} }
+body.eco .rm .steam{animation:none}
+
+/* Пункт 13: удобство чтения — контраст серых подписей (≥ 4.5:1 на сиреневом), крупный текст, кнопки фильтров не ниже 40 px */
+:root{ --muted:#655A7E; }
+:root[data-time="night"]{ --muted:#C3BAD9; }
+.coll .chip,.chips .chip,.coll select,.tabs .btn{min-height:40px}
+.coll .chip,.chips .chip{display:inline-flex;align-items:center;justify-content:center;padding:4px 12px}
+body.bigtext{font-size:18px}
+body.bigtext .muted,body.bigtext .order .who,body.bigtext .shop .it .d,body.bigtext .genes td.gn,body.bigtext .prev,body.bigtext .cdxe .k,body.bigtext .sheet .sub{font-size:15.5px}
+body.bigtext p,body.bigtext li,body.bigtext .order .txt,body.bigtext .setrow,body.bigtext .box{font-size:17px}
+body.bigtext .chip{font-size:15px}
+body.bigtext .btn{font-size:17px}
+body.bigtext .btn.small{font-size:15.5px}
+body.bigtext nav.bottom button{font-size:13.5px}
+body.bigtext .card .nm{font-size:15px} body.bigtext .card .rar{font-size:13px}
+body.bigtext h2{font-size:24px} body.bigtext h3{font-size:19px}
+body.bigtext .toast{font-size:17px}
+:root{ --r-common:#6E6488; } /* пункт 13: белый текст на бейдже «Обычный» — контраст 5.4:1 */
+
+/* Пункт 15: «Город» — занятия сеткой значков; нижнее меню на 5 вкладок */
+#scr-town .w3list.tgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#scr-town .tgrid .w3row{flex-direction:column;justify-content:flex-start;text-align:center;gap:3px;padding:8px 4px 7px;min-height:92px;border-radius:14px}
+#scr-town .tgrid .w3i{font-size:28px;line-height:1.1}
+#scr-town .tgrid .w3t{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0}
+#scr-town .tgrid .w3t b{font-size:12.5px;line-height:1.15}
+#scr-town .tgrid .w3t .muted{font-size:11px;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#scr-town .tgrid .newtag{margin:2px 0 0}
+nav.bottom button span{font-size:11.5px;white-space:nowrap}
+#scr-town .tgrid .w3row{position:relative} #scr-town .tgrid .newtag{position:absolute;top:-7px;right:-4px;margin:0}
+/* Пункт 17: кнопка-подгрузка в конце списка котов */ .grid > .collmore{grid-column:1/-1;justify-self:center;margin:4px 0 8px}
+
+/* Пункт 20: «Доска заданий» — пробковая доска с булавкой */
+.boardcard{position:relative;display:flex;gap:10px;align-items:center;width:100%;text-align:left;margin:10px 0 6px;padding:12px 12px 12px 14px;border:3px solid var(--outline);border-radius:16px;
+  background:repeating-linear-gradient(45deg,rgba(255,255,255,.07) 0 6px,rgba(0,0,0,.035) 6px 12px),linear-gradient(#E3B77E,#CF9A5C);box-shadow:0 3px 0 var(--outline);color:#2B1F35;font:inherit;cursor:pointer}
+.boardcard:active{transform:translateY(2px);box-shadow:0 1px 0 var(--outline)}
+.boardcard .bi{font-size:30px;line-height:1;background:#FFF8E6;border:2px solid var(--outline);border-radius:10px;padding:6px;transform:rotate(-4deg)}
+.boardcard .bt{display:flex;flex-direction:column;gap:2px;min-width:0;background:#FFF8E6;border:2px solid var(--outline);border-radius:10px;padding:6px 9px;flex:1;transform:rotate(.6deg)}
+.boardcard .bt small{color:#5A4E6E;font-size:12.5px;line-height:1.3}
+.boardcard .bpin{position:absolute;top:-7px;left:50%;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:#E2453C;border:2px solid var(--outline);box-shadow:inset -2px -2px 0 rgba(0,0,0,.18)}
+.boardcard.hasnew .bpin{background:#FF7BAC}
+.boardsheet .btabs .chip{position:relative}
+.chip.dot::after{content:'';position:absolute;top:-3px;right:-3px;width:10px;height:10px;border-radius:50%;background:#FF7BAC;border:2px solid var(--outline)}
+.boardsheet .bbody{display:flex;flex-direction:column;gap:8px;margin:6px 0}
+.boardsheet .bempty{text-align:center;padding:14px 0}
+body.night .boardcard .bt,body.night .boardcard .bi{background:#FFF8E6;color:#2B1F35}
+
+/* пункт 21: «Кошачья команда» */
+.order.teamcard{border-color:#3FA885}
+.order.teamcard .who{color:#2E7D62;font-weight:800}
+.lvrow.locked{opacity:.6}
+.bfoot{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.pz .hdr.three{flex-wrap:wrap;gap:4px} .pz .hdr.three svg{width:38px} .pz .hdr.three > div:last-child{flex:1 1 100%}
+/* пункт 22: «Ночные дела» */
+.order.nightcard{border-color:#5B4BC4} .order.nightcard .who{color:#5B4BC4;font-weight:800} .order.nightcard.n-morning,.order.nightcard.n-sunset{border-color:#F08A4B} .order.nightcard.n-morning .who,.order.nightcard.n-sunset .who{color:#C0602A}
+.nightlater summary{cursor:pointer;font-weight:800} .nightlater > div{margin-top:4px;font-size:13px}
+.nwrap{position:relative} .nscene svg{width:100%;height:auto;display:block} .nwrap .nscat{position:absolute;left:50%;bottom:4%;width:30%;transform:translateX(-50%)} .nwrap .nscat svg{width:100%;height:auto}
+/* пункт 23: «Происшествия» */
+.order.inccard{border-color:#E86A86} .order.inccard .who{color:#C2456A;font-weight:800}
+.tspr.incident{cursor:pointer} .tspr.incident .ibob{animation:ibob 1.6s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 100%} .tspr.incident.ping .ibob{animation:iping .4s ease-in-out 4 alternate}
+@keyframes ibob{from{transform:translateY(0)}to{transform:translateY(-4px)}} @keyframes iping{from{transform:scale(1)}to{transform:scale(1.35)}}
+@media (prefers-reduced-motion: reduce){.tspr.incident .ibob{animation:none}} body.eco .tspr.incident .ibob{animation:none}
+/* пункт 24: «Комната для гостя» */
+.order.guestcard{border-color:#F08A4B} .order.guestcard .who{color:#C0602A;font-weight:800}
+.gwish{margin:4px 0 6px;padding-left:18px;font-size:14px} .gwish.live{list-style:none;padding-left:2px} .gwish.live li{margin:3px 0;color:var(--muted)} .gwish.live li.ok{color:#2E7D62;font-weight:800}
+.groom{border:3px solid var(--outline);border-radius:16px;overflow:hidden;margin:6px 0;background:#fff} .gst .groom{max-width:none;width:100%} /* правки 5: комната гостя — во всю ширину */ .groom svg{display:block;width:100%;height:auto;touch-action:none} .groom .gi{cursor:grab}
+/* правки 6: долгие траты — проекты, отделка, украшения салона */
+.projpic{border:3px solid var(--outline);border-radius:14px;overflow:hidden;margin:6px 0;background:var(--card)} .projpic svg{display:block;width:100%;height:auto;max-height:240px}
+.order.projcard{border-color:#8C7FE0} .order.projcard .who{color:#5B4BC4;font-weight:800} .projbtns{flex-wrap:wrap;gap:6px}
+.chip.shopc{border-style:dashed;opacity:.9} .lvrow.done span:first-child{color:#2E7D62}
+.townmap .proj{cursor:pointer}
+.gpal{display:flex;gap:6px;overflow-x:auto;padding:6px 2px 8px;-webkit-overflow-scrolling:touch} .gpi{flex:0 0 74px;border:2px solid var(--outline);border-radius:12px;background:var(--card);padding:4px 2px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer} .gpi svg{width:54px;height:54px} .gpi span{font-size:10.5px;line-height:1.1;text-align:center}
+/* пункт 25: «Тайные следы» */
+.order.tracecard{border-color:#3FA885} .order.tracecard .who{color:#2E7D62;font-weight:800}
+.tstreet{border:3px solid var(--outline);border-radius:16px;overflow:hidden;margin:6px 0} .tstreet svg{display:block;width:100%;height:auto} .tstreet .tclue{cursor:pointer}
+.tsus{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin:6px 0} .tsc{background:var(--card);border:2px solid var(--outline);border-radius:14px;padding:6px;text-align:center} .tsc.off{opacity:.5} .tsc .tsa svg{width:72px;height:72px} .tsc .nm{font-weight:800;font-size:13px;margin:2px 0 4px}
+.tsc .tsa{cursor:zoom-in} .tsc .tlook{font-size:11px;line-height:1.25;margin-bottom:4px}
+/* пункт 26: «Поручения» */
+.order.errcard{border-color:#C98F5E} .order.errcard .who{color:#8A5A3C;font-weight:800} .phhunt{border-top:2px dashed var(--line,#E2D2B4);padding-top:6px}
+.mugrid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;max-width:300px;margin:8px auto} .mutile{aspect-ratio:1;padding:0;border:2px solid var(--outline);border-radius:8px;background:#F3E6CC;overflow:hidden;transition:transform .18s ease;cursor:pointer} .mutile svg{display:block;width:100%;height:100%} .mugrid.done .mutile{border-color:#3FA885}
+@media (prefers-reduced-motion: reduce){.mutile{transition:none}}
+/* пункт 27: «Долгая игра» */
+.order.friendcard{border-color:#F5C04A} .order.friendcard .who{color:#B07B1B;font-weight:800} .order.seasoncard{border-color:#F08A4B} .order.seasoncard .who{color:#C0602A;font-weight:800}

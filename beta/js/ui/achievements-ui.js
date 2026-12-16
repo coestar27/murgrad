@@ -1,3 +1,4 @@
+/* Достижения, «Новая династия», продвинутая генетика — экраны. Пункт 19: вынесено из ui/wave6-ui.js без изменений поведения. */
 /* Этап 6 (ночь 16.12): экраны волны 6 — достижения и титулы, «Новая династия», переключатель продвинутой генетики. */
 Object.assign(UI, {
   /** Дополнительные строки листа «Уровень династии». */
@@ -5,7 +6,7 @@ Object.assign(UI, {
     if (fresh.length) setTimeout(() => { Sound.play('fanfare'); this.toast(`Новые достижения: ${fresh.length}! +${fresh.reduce((a, x) => a + x.coins, 0)} монет`); }, 300);
     const crest = el('div', { class: 'w6crest' }); crest.innerHTML = Prestige.crest(pr, 56);
     const adv = el('input', { type: 'checkbox' }); adv.checked = Adv.on();
-    adv.addEventListener('change', () => { Adv.set(adv.checked); Sound.play('tap'); this.toast(adv.checked ? 'Продвинутая генетика включена: у котов есть пол.' : 'Обычная генетика. Ничего не потеряно.'); this.refresh(); });
+    adv.addEventListener('change', () => { Adv.set(adv.checked); Sound.play('tap'); this.toast(adv.checked ? 'Продвинутая генетика включена: у котов есть пол.' + (Adv.lastFix ? ` Чтобы была пара, ${Adv.lastFix.name} — ${Adv.word(Adv.lastFix)}.` : '') : 'Обычная генетика. Ничего не потеряно.'); this.refresh(); });
     return [el('h3', { text: 'Достижения и титулы' }),
       el('div', { class: 'box w6me' }, crest, el('div', {}, el('b', { text: (S.playerName || 'Ты') + (t ? ` — ${t}` : '') }), el('div', { class: 'muted', text: `Достижений: ${got} из ${total}${pr ? ` · новых династий: ${pr}` : ''}` }))),
       el('div', { class: 'row' }, el('button', { class: 'btn small', text: 'Все достижения', onclick: () => this.openAch() })),

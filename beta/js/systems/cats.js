@@ -12,13 +12,13 @@ const Cats = {
     S.cats[cat.id] = cat; Save.schedule(); return cat; },
   /** Пенсия (по желанию игрока): кот живёт в кресле у окна или на чердаке, не занимает спального места,
       не скрещивается и не ходит на заказы, иногда даёт советы. Вернуть можно в любой момент, если есть место. */
-  retire(cat){ if (!cat || !(cat.home === 'house' || cat.home === 'town')) return { error:'Этого кота нельзя отправить на пенсию.' };
+  retire(cat){ if (!cat || !(cat.home === 'house' || cat.home === 'town')) return { error:'Этого кота нельзя отправить на пенсию.' }; const bz = this.busyError(cat); if (bz) return bz;
     if (cat.home === 'town') Town.collect(); cat.home = 'retired'; cat.job = null; Album.add('retire', cat); Save.schedule(); return { ok:true }; },
   unretire(cat){ if (!cat || cat.home !== 'retired') return { error:'Кот не на пенсии.' };
     if (Places.free() < 1) return { error:'Дома нет свободного спального места.' };
     cat.home = 'house'; cat.room = Places.pickRoom(); Save.schedule(); return { ok:true }; },
   /** Перенести кота в другую комнату (нужно свободное место в комнате). */
-  moveRoom(cat, r){ if (!cat || cat.home !== 'house' || !Places.openRooms().includes(r)) return { error:'Сюда нельзя.' };
+  moveRoom(cat, r){ if (!cat || cat.home !== 'house' || !Places.openRooms().includes(r)) return { error:'Сюда нельзя.' }; const bz = this.busyError(cat); if (bz) return bz;
     if (Places.roomOf(cat) === r) return { ok:true }; if (Places.roomFree(r) < 1) return { error:`В комнате «${ROOMS[r].name}» нет свободного спального места.` };
     cat.room = r; Save.schedule(); return { ok:true }; },
   groomed(cat){ return !!(cat.groomed && cat.groomed > Date.now()); },
@@ -37,6 +37,13 @@ const Cats = {
     for (const c of this.list()) if ((c.home === 'house' || c.home === 'town') && this.isGrown(c)) this.grow(c, 'dy'); Save.schedule(); return true; },
   /** Пенсионеры поднимают настроение дома: небольшой бонус к монетам за заказы. */
   retiredMood(){ const n = S ? this.list().filter(c => c.home === 'retired').length : 0; return Math.min(CONFIG.retiredMood.max, n * CONFIG.retiredMood.each); },
+  /* Правки по проверке 1.1: одна общая проверка «кот занят». Каждый модуль сам регистрирует свою причину через Cats.addBusy(fn),
+     fn(cat) → '' (свободен) или короткая причина («в экспедиции», «в гостях у жителя»…). Чужие функции не перехватываются. */
+  _busy: [],
+  addBusy(fn){ if (typeof fn === 'function') this._busy.push(fn); },
+  busy(cat){ if (!cat || !S) return ''; for (const f of this._busy){ let r = ''; try { r = f(cat) || ''; } catch (e) { r = ''; } if (r) return String(r); } return ''; },
+  /** Вежливый отказ для занятого кота: { error } или null, если кот свободен. */
+  busyError(cat){ const r = this.busy(cat); return r ? { error: `${cat.name} сейчас ${r}. Подожди, пока вернётся.` } : null; },
   get(id){ return S.cats[id] || null; },
   list(){ return Object.values(S.cats); },
   pheno(cat){ return Genetics.phenotypeOf(cat.g); },
@@ -96,7 +103,7 @@ const Rooms = {
 /* Уход (дополнение 1): по желанию, никаких наказаний. Даёт блеск «Ухоженный», бонус монет за заказ и запись в альбоме. */
 const Groom = {
   finish(cat, done, acc){ if (!cat || done.length < GROOM.need) return { error:`Сделай хотя бы ${GROOM.need} процедуры.` };
-    cat.groomed = Date.now() + GROOM.hours * 3600e3; if (acc && GROOM.acc[acc]){ if (acc === 'none') delete cat.acc; else cat.acc = acc; }
+    cat.groomed = Date.now() + GROOM.hours * 3600e3; if (acc && GROOM.acc[acc] && (typeof AccShop === 'undefined' || AccShop.owned(acc))){ if (acc === 'none') delete cat.acc; else cat.acc = acc; } // правки 6: некупленное украшение не надевается
     Album.add('groom', cat, done.map(t => GROOM.tools[t].name.toLowerCase()).join(', ')); Save.schedule(); return { ok:true }; },
   bonus(cats){ return (cats.some(c => c && Cats.groomed(c)) ? GROOM.bonus : 0) + Cats.retiredMood() + Dynasty.care() + (typeof Decor !== 'undefined' && Decor.setCare ? Decor.setCare() : 0); }, // волна 1: + собранные наборы декора
 };

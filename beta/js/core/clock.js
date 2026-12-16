@@ -13,7 +13,7 @@ const Gfx = {
   eco(){ return this.mode() === 'eco'; },
   maxParticles(){ return this.eco() ? 16 : 40; },
   set(m){ if (!S) return this.mode(); if (this.MODES.includes(m)) S.settings.gfx = m; else delete S.settings.gfx; Save.schedule(); this.apply(); return this.mode(); },
-  apply(){ if (typeof document !== 'undefined' && document.body) document.body.classList.toggle('eco', this.eco()); },
+  apply(){ if (typeof document !== 'undefined' && document.body){ document.body.classList.toggle('eco', this.eco()); document.body.classList.toggle('bigtext', !!(S && S.settings && S.settings.bigText === true)); } }, // пункт 13: и «Крупный текст»
   /** Пауза всех CSS-анимаций, пока вкладка скрыта (JS-анимации на requestAnimationFrame браузер и так останавливает). */
   watch(){ const f = () => document.body.classList.toggle('hid', document.hidden); document.addEventListener('visibilitychange', f); f();
     if (typeof matchMedia === 'function'){ const q = matchMedia('(prefers-reduced-motion: reduce)'); (q.addEventListener ? q.addEventListener('change', () => this.apply()) : q.addListener && q.addListener(() => this.apply())); }

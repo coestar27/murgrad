@@ -88,7 +88,9 @@ const Fishing = {
     Save.schedule(); return { first }; },
   count(){ return Object.values(S.fish.bag).reduce((n, x) => n + x, 0); },
   sell(id, n = 1){ const have = S.fish.bag[id] || 0; n = Math.min(n, have); if (!FISH[id] || n < 1) return { error:'Такой рыбы нет в ведёрке.' };
-    S.fish.bag[id] = have - n; if (!S.fish.bag[id]) delete S.fish.bag[id]; const c = n * FISH[id].price; Economy.addCoins(c); Save.schedule(); return { coins: c }; },
+    S.fish.bag[id] = have - n; if (!S.fish.bag[id]) delete S.fish.bag[id]; const c = n * FISH[id].price, pay = typeof DayCap !== 'undefined' ? DayCap.take('fish', c) : c; Economy.addCoins(pay); Save.schedule(); return { coins: pay, full: c }; }, // правки 2.2: лавка за день платит полную цену за первые 150 монет
+  /** Сколько лавка заплатит за всё ведёрко сейчас (правки 2.2). */
+  quoteAll(){ const raw = Object.entries(S.fish.bag).reduce((n, [id, k]) => n + (FISH[id] ? k * FISH[id].price : 0), 0); return { raw, pay: typeof DayCap !== 'undefined' ? DayCap.quote('fish', raw) : raw }; },
   sellAll(){ let c = 0; for (const id of Object.keys(S.fish.bag)) c += this.sell(id, S.fish.bag[id]).coins || 0; return { coins: c }; },
   /** Угостить кота рыбкой: блеск «Ухоженный», как от угощения. Без наказаний. */
   feed(cat, id){ if (!cat || !(S.fish.bag[id] > 0)) return { error:'Такой рыбы нет в ведёрке.' };

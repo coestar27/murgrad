@@ -22,9 +22,9 @@ const Play = {
   /** Конец партии: рекорд, монеты (с потолком), опыт династии за новый рекорд, задание дня. */
   finish(game, score){ const p = this.st(), B = this.B(); if (!PLAY_GAMES[game] || !isNum(score, 0, 1e9)) return { error:'Нет такой игры.' };
     score = Math.floor(score); const rec = score > (p.best[game] || 0); if (rec) p.best[game] = score; p.n[game] = (p.n[game] || 0) + 1;
-    let coins = Math.min(B.cap[game], Math.floor(score / B.per[game])); const t = this.task(); let task = false;
-    if (t.g === game && !t.done && score >= t.need){ p.task = { d: t.d, done: 1 }; coins += B.task; task = true; }
-    if (coins) Economy.addCoins(coins); if (rec && score > 0) Dynasty.add('game'); Save.schedule(); return { score, rec, coins, task }; },
+    const base = Math.min(B.cap[game], Math.floor(score / B.per[game])); let coins = DayCap.take(game, base); const cut = base - coins, t = this.task(); let task = false; // правки 2.2: дневной предел игры
+    if (t.g === game && !t.done && score >= t.need){ p.task = { d: t.d, done: 1 }; coins += B.task; task = true; } // задание дня не урезается
+    if (coins) Economy.addCoins(coins); if (rec && score > 0) Dynasty.add('game'); Save.schedule(); return { score, rec, coins, task, cut, base }; },
   /** Задание дня (по желанию): одна игра и цель; ничего не сгорает, серий нет. */
   task(day = Casino.today()){ const p = this.st(), ids = Object.keys(PLAY_GAMES), h = W3.hash(day + 'play'), g = ids[h % ids.length];
     const need = { drop:600, g2048:1500, sort:1 }[g]; return { d: day, g, need, done: p.task.d === day && p.task.done ? 1 : 0 }; },
@@ -84,6 +84,7 @@ const Play = {
     const high = D.bodies.some(b => D.t - b.born > 1.2 && b.y - b.r < D.top); D.warn = high ? D.warn + dt : 0; if (D.warn > 2 || D.bodies.some(b => b.y + b.r < 0 && D.t - b.born > .5)) D.over = true;
     return out; },
   /** Проверка поля S.play в сохранении. */
+  /* (правки 2.2: дневной предел — объект DayCap ниже, поле S.daycap) */
   valid(p){ if (p == null) return true; if (!isObj(p)) return false; const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
     return Object.keys(p).every(k => ['best', 'n', 'sortLv', 'friends', 'task'].includes(k))
       && (p.best == null || (isObj(p.best) && Object.entries(p.best).every(([k, v]) => own(PLAY_GAMES, k) && isInt(v, 0, 1e9))))
@@ -99,4 +100,23 @@ const Play = {
     if (!isObj(o) || Object.keys(o).some(k => !['n', 'b'].includes(k)) || typeof o.n !== 'string' || !isObj(o.b)) return { error:'Код повреждён.' };
     const b = {}; for (const [k, v] of Object.entries(o.b)){ if (!Object.prototype.hasOwnProperty.call(PLAY_GAMES, k) || !isNum(v, 0, 1e9)) return { error:'Код повреждён.' }; b[k] = Math.floor(v); }
     const name = sanitizeText(o.n, 24) || 'Друг', p = this.st(); p.friends = [{ name, b }, ...p.friends.filter(f => f.name !== name)].slice(0, 8); Save.schedule(); return { name, b }; },
+};
+
+/* Правки 2.2: мягкий дневной предел монет для мини-игр и рыбной лавки. Необязательное поле S.daycap = { d: 'ГГГГ-М-Д', g: { игра: монет }, fish: монет }.
+   День — по реальной дате (Casino.today), переключатель суток его не сбрасывает. Все числа — в BALANCE.daycap. */
+const DayCap = {
+  B(){ return BALANCE.daycap; },
+  st(day = Casino.today()){ if (!isObj(S.daycap) || S.daycap.d !== day) S.daycap = { d: day, g: {}, fish: 0 }; if (!isObj(S.daycap.g)) S.daycap.g = {}; return S.daycap; },
+  used(key){ const s = this.st(); return Math.max(0, key === 'fish' ? s.fish || 0 : s.g[key] || 0); },
+  left(key){ return Math.max(0, this.B().full - this.used(key)); },
+  /** Сколько заплатят за coins монет сейчас (ничего не записывает). */
+  quote(key, coins){ coins = Math.max(0, Math.floor(coins || 0)); if (!coins) return 0; const full = Math.min(this.left(key), coins), rest = coins - full;
+    return full + (rest ? Math.max(1, Math.floor(rest * this.B().rest)) : 0); },
+  /** Засчитать coins монет и вернуть, сколько выплатить. */
+  take(key, coins){ const pay = this.quote(key, coins), s = this.st(), n = Math.max(0, Math.floor(coins || 0));
+    if (key === 'fish') s.fish = Math.min(1e6, (s.fish || 0) + n); else s.g[key] = Math.min(1e6, (s.g[key] || 0) + n); return pay; },
+  text(key){ const F = this.B().full; return `Сегодня по полной цене: ${Math.min(F, this.used(key))} из ${F}`; },
+  valid(v){ if (v == null) return true; const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+    return isObj(v) && Object.keys(v).every(k => ['d', 'g', 'fish'].includes(k)) && typeof v.d === 'string' && v.d.length <= 12 && (v.fish == null || isInt(v.fish, 0, 1e6))
+      && (v.g == null || (isObj(v.g) && Object.entries(v.g).every(([k, n]) => own(PLAY_GAMES, k) && isInt(n, 0, 1e6)))); },
 };

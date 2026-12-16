@@ -57,7 +57,7 @@ const TOWN_EAST = {
     // край карты: опушка сверху и справа (проходы там, где уходят дороги)
     g += TOWN_MAP.fringe('top', [[716, 1066], [1094, 1444]]) + TOWN_MAP.fringe('right', [[-4, 196], [227, 421], [452, 648]]);
     return g; },
-  /** Жители районов — звери-горожане (как Сова Петровна и Капитан Чайкин). kind — вид, coat — одежда. Ноги в точке (x, y), рост ~38.
+  /** Жители районов — звери-горожане (как Сова Ухоух и Альбатрос-капитан). kind — вид, coat — одежда. Ноги в точке (x, y), рост ~38.
       Рисунок: контактная тень, хвост, одежда с объёмом (тень сбоку), голова с бликом, мордочка. */
   FIG: { hamster:{ fur:'#E8B070', light:'#F6DDB4', coat:'#E86A86' }, squirrel:{ fur:'#D9773A', light:'#F2C49A', coat:'#5B4BC4' }, bird:{ fur:'#3D4C8C', light:'#FFFFFF', coat:'#8FC9E8' },
     duck:{ fur:'#FFFFFF', light:'#FFF6D8', coat:'#F5C04A' }, raccoon:{ fur:'#9A93A3', light:'#E8E4EC', coat:'#3FA885' }, seal:{ fur:'#8FA3B8', light:'#D8E2EC', coat:'#2F4A7A' },
@@ -146,7 +146,7 @@ const TOWN_EAST = {
       p.base += tent(840, 52, 74, '#5B4BC4', '#C9C1F2', 'Шарики', '');
       // шарики на ниточках (живой слой: покачиваются)
       p.live += [[858, 30, '#E86A86'], [872, 22, '#F5C04A'], [886, 30, '#8FC9E8'], [900, 24, '#3FA885']].map(([bx, by, c], i) => `<g class="balloon" style="transform-origin:${bx}px ${by + 40}px;animation-delay:${(i * .6).toFixed(1)}s"><path d="M${bx} ${by + 9} Q${bx + 3} ${by + 24} ${bx} ${by + 40}" stroke="${O}" stroke-width="1.2" fill="none"/><ellipse cx="${bx}" cy="${by}" rx="7" ry="9" fill="${c}" ${st(2)}/><ellipse cx="${bx - 2.5}" cy="${by - 3}" rx="2" ry="3" fill="#FFFFFF" opacity=".6"/></g>`).join('');
-      p.base += res('Торговец Хомяков', 787, 140) + res('Шарница Ласточкина', 877, 122, true);
+      p.base += res('Хомяк Пончик', 787, 140) + res('Ласточка Чирик', 877, 122, true);
       // карусель: помост, столб, купол с фестонами и полосами; лошадки качаются (живой слой)
       { const cx = 990, cy = 150, R = 50; p.base += `<g class="tobj carousel" data-o="carousel">${Art.contact(cx, cy + 10, R + 10, 9)}<ellipse cx="${cx}" cy="${cy}" rx="${R}" ry="13" fill="#C98A4B" ${st()}/><ellipse cx="${cx}" cy="${cy - 4}" rx="${R}" ry="12" fill="#F6E3B8" ${st()}/>` +
           `<rect x="${cx - 4}" y="${cy - 78}" width="8" height="74" fill="#F5C04A" ${st(2.2)}/><path d="M${cx - 44} ${cy - 66} V${cy - 6} M${cx + 44} ${cy - 66} V${cy - 6} M${cx - 18} ${cy - 70} V${cy - 2} M${cx + 18} ${cy - 70} V${cy - 2}" stroke="#E3C27A" stroke-width="3"/>` +
@@ -156,7 +156,7 @@ const TOWN_EAST = {
           `<circle cx="${cx}" cy="${cy - 108}" r="4" fill="#F5C04A" ${st(2)}/></g>`;
         p.live += [[-30, 0, '#FFFFFF'], [0, 1.2, '#F2A3B5'], [30, .6, '#8FC9E8']].map(([dx, dl, c]) => `<g class="horse" style="animation-delay:${dl}s"><path d="M${cx + dx - 10} ${cy - 26} q4 -12 12 -10 l6 -6 q4 2 2 8 q-2 10 -12 10 h-6 z" fill="${c}" ${st(2)}/><path d="M${cx + dx - 6} ${cy - 18} v8 M${cx + dx + 4} ${cy - 18} v8" ${st(2.2)}/><path d="M${cx + dx + 7} ${cy - 37} q-5 3 -6 9" stroke="#F5C04A" stroke-width="3" fill="none"/></g>`).join('') +
           `<path class="flag" style="transform-origin:${cx}px ${cy - 112}px" d="M${cx} ${cy - 112} v-12 l12 4 l-12 4" fill="#5B4BC4" ${st(1.6)}/>`;
-        p.base += res('Карусельщица Белкина', cx - 64, cy + 6); }
+        p.base += res('Белка Юла', cx - 64, cy + 6); }
       // гирлянды флажков над площадью и лампочки (ночью мерцают — слой света)
       // каждая гирлянда натянута между двумя столбами с тенью (ничего не висит в воздухе)
       p.base += [[752, 40], [836, 30], [922, 30], [1052, 44], [830, 128], [928, 128]].map(([x, y]) => `${Art.contact(x + 3, y + 30, 6, 2)}<path d="M${x} ${y + 30} V${y - 3}" stroke="${O}" stroke-width="5.4" stroke-linecap="round"/><path d="M${x} ${y + 29} V${y - 2}" stroke="#C98A4B" stroke-width="3" stroke-linecap="round"/><circle cx="${x}" cy="${y - 4}" r="2.6" fill="#F5C04A" ${st(1.2)}/>`).join('');
@@ -192,7 +192,7 @@ const TOWN_EAST = {
         // табличка на столбике у двери
         p.base += `<path d="M${x + w + 18} ${y + h + 2} V${y + h - 18}" stroke="#8A5A2E" stroke-width="4"/><rect x="${x + w - 2}" y="${y + h - 40}" width="64" height="24" rx="4" fill="#E9D2A8" ${st(2.2)}/>` +
           `<text x="${x + w + 30}" y="${y + h - 30}" text-anchor="middle" font-family="Nunito, system-ui, sans-serif" font-weight="900" font-size="7.5" fill="${O}">Тайна старого</text><text x="${x + w + 30}" y="${y + h - 21}" text-anchor="middle" font-family="Nunito, system-ui, sans-serif" font-weight="900" font-size="7.5" fill="${O}">Мурграда</text>`; }
-      p.base += res('Историк Кротов', 1214, 186) + res('Пастух Барашкин', 1380, 182, true);
+      p.base += res('Крот Копуша', 1214, 186) + res('Барашек Кудряш', 1380, 182, true);
       // овечки пасутся (живой слой: жуют и покачиваются)
       p.live += [[1345, 166], [1420, 128]].map(([sx, sy], i) => `<g class="graze" style="animation-delay:${i * 1.7}s">${Art.contact(sx, sy + 2, 12, 3)}${[[-6, -8], [0, -11], [6, -8], [-3, -4], [4, -4]].map(([a, b]) => `<circle cx="${sx + a}" cy="${sy + b}" r="5" fill="#FFFFFF" ${st(1.6)}/>`).join('')}<ellipse cx="${sx + 11}" cy="${sy - 7}" rx="4" ry="5" fill="#4A3B44" ${st(1.4)}/><path d="M${sx - 5} ${sy - 2} v4 M${sx + 5} ${sy - 2} v4" ${st(2)}/></g>`).join('');
       p.base += pine(1118, 60, 13) + pine(1146, 36, 11) + pine(1424, 40, 12) + pine(1212, 84, 9);
@@ -222,14 +222,14 @@ const TOWN_EAST = {
       // мостик через ручей
       p.base += `<g>${Art.contact(1034, 356, 26, 4)}<path d="M1010 356 Q1034 330 1058 356" fill="none" stroke="#C98A4B" stroke-width="10"/><path d="M1010 356 Q1034 330 1058 356" fill="none" ${st(2)}/><path d="M1010 340 Q1034 318 1058 340" fill="none" stroke="#8A5A2E" stroke-width="3"/>` +
         `<path d="M1016 350 V337 M1026 342 V326 M1034 340 V323 M1042 342 V326 M1052 350 V337" stroke="#8A5A2E" stroke-width="2.5"/></g>`;
-      p.base += bench(774, 270) + bench(980, 406) + bench(820, 410) + res('Художник Енотов', 1008, 280, true) +
+      p.base += bench(774, 270) + bench(980, 406) + bench(820, 410) + res('Енот Шнырь', 1008, 280, true) +
         // мольберт художника
         `<g>${Art.contact(990, 282, 10, 3)}<path d="M984 282 l6 -26 l6 26 M990 256 v26" ${st(2)}/><rect x="980" y="258" width="20" height="16" rx="1.5" fill="#FFFFFF" ${st(2)}/><path d="M983 270 q6 -8 14 -2" stroke="#8FC9E8" stroke-width="3" fill="none"/><circle cx="986" cy="263" r="2" fill="#F5C04A"/></g>` +
-        res('Уточка Кряквина', 772, 372);
+        res('Утка Кряк-Кряк', 772, 372);
       // утки плавают туда-обратно (живой слой: transform), рябь расходится кругами
       p.live += [[860, 312, 0, ''], [930, 342, 4, ' d2'], [948, 349, 4.6, ' d2 small']].map(([x, y, dl, cls]) => `<g class="duck${cls}" style="animation-delay:-${dl}s;transform-origin:${x}px ${y}px"><ellipse cx="${x + 2}" cy="${y + 2}" rx="15" ry="4.5" fill="none" stroke="#FFFFFF" stroke-width="1.4" opacity=".55"/>${Art.contact(x + 2, y + 2, 11, 3)}<path d="M${x - 9} ${y} q0 -8 10 -7 h4 q2 -7 8 -5 q4 2 2 6 l5 1 l-5 2 q0 6 -9 7 q-12 1 -15 -4 z" fill="#FFFFFF" ${st(1.8)}/><circle cx="${x + 13}" cy="${y - 9}" r="1" fill="${O}"/><path d="M${x - 4} ${y - 3} q4 -3 8 0" stroke="#D8D2E0" stroke-width="1.6" fill="none"/></g>`).join('') +
         [[880, 336], [940, 316], [836, 336]].map(([x, y], i) => `<ellipse class="ripple" style="animation-delay:${(i * 1.3).toFixed(1)}s;transform-origin:${x}px ${y}px" cx="${x}" cy="${y}" rx="12" ry="4" fill="none" stroke="#FFFFFF" stroke-width="1.6"/>`).join('') +
-        [[800, 300], [960, 360]].map(([x, y], i) => `<path class="glint" style="animation-delay:${(i * .9).toFixed(1)}s" d="M${x} ${y} q8 -4 16 0" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" opacity=".7"/>`).join('');
+        `<g class="glint">${[[800, 300], [960, 360]].map(([x, y]) => `<path d="M${x} ${y} q8 -4 16 0" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" opacity=".7"/>`).join('')}</g>`; // правки 3.1: одна анимация на группу
       // ива у воды и деревья вокруг
       p.base += `<g class="cast-t">${Art.contact(974, 304, 28, 7)}</g>${Art.contact(967, 302, 10, 3)}<path d="M967 302 V266 M967 280 l-8 -8 M967 276 l9 -7" stroke="${O}" stroke-width="7" stroke-linecap="round"/><path d="M967 301 V267 M967 280 l-8 -8 M967 276 l9 -7" stroke="#8A5A2E" stroke-width="4" stroke-linecap="round"/>`;
       // ива: купол кроны и свисающие до воды ветви-пряди (контур + зелень + светлые пряди)
@@ -281,7 +281,7 @@ const TOWN_EAST = {
       // бельё на верёвке между двумя столбиками (качается на ветру) — можно потрогать
       p.live += `<g class="tobj laundry" data-o="laundry"><path d="M1336 272 Q1358 282 1380 272" stroke="${O}" stroke-width="1.6" fill="none"/>` + [[1342, '#E86A86', 10], [1355, '#8FC9E8', 9], [1367, '#F5C04A', 8]].map(([x, c, w], i) =>
         `<g class="cloth" style="transform-origin:${x + w / 2}px 277px;animation-delay:${(i * .4).toFixed(1)}s"><rect x="${x}" y="276" width="${w}" height="${12 - i}" rx="1.5" fill="${c}" ${st(1.4)}/><path d="M${x + 2} 276 v-2 M${x + w - 2} 276 v-2" stroke="${O}" stroke-width="1.2"/></g>`).join('') + '</g>';
-      p.base += res('Тётушка Гусева', 1126, 420) + res('Изобретатель Бобров', 1330, 418, true) +
+      p.base += res('Гусыня Гагуша', 1126, 420) + res('Бобр Грызь', 1330, 418, true) +
         `<g>${Art.contact(1312, 418, 12, 3)}<path d="M1302 418 v-10 h20 v10" fill="#8C7FE0" ${st(2)}/><circle cx="1312" cy="402" r="6" fill="#F5C04A" ${st(2)}/><path d="M1312 396 v-4 M1312 408 v4 M1306 402 h-4 M1318 402 h4" ${st(1.6)}/></g>`;
       T(p, 1428, 318, 9); lamp(p, 1104, 248); }
 
@@ -309,7 +309,7 @@ const TOWN_EAST = {
       p.base += [[780, 662], [850, 662], [1000, 662]].map(([x, y]) => `<ellipse cx="${x}" cy="${y + 8}" rx="9" ry="3" fill="none" stroke="#FFFFFF" stroke-width="1.6" opacity=".7"/><rect x="${x - 4}" y="${y - 18}" width="8" height="26" rx="2" fill="#8A5A2E" ${st(2)}/>`).join('');
       p.live += gull(780, 644) + gull(1000, 644, ' look');
       p.live += [[820, 520, 0], [1020, 490, 3.5]].map(([x, y, d]) => `<g class="fly" style="animation-delay:-${d}s"><path d="M${x - 12} ${y} q6 -7 12 0 q6 -7 12 0" stroke="${O}" stroke-width="2.4" fill="none" stroke-linecap="round"/></g>`).join('');
-      p.base += res('Рыбачка Выдрина', 1040, 640);
+      p.base += res('Выдра Плюх', 1040, 640);
       // тележка с мороженым под зонтиком и деревья у дороги
       p.base += `<g>${Art.contact(980, 540, 26, 5)}<rect x="958" y="508" width="44" height="28" rx="4" fill="#FFFFFF" ${st()}/><rect x="958" y="508" width="44" height="28" rx="4" fill="url(#aStripeV)" pointer-events="none"/>` + Art.side(958, 508, 44, 28, 4, .8) +
         `<circle cx="966" cy="538" r="6" fill="#8A5A2E" ${st(2)}/><circle cx="994" cy="538" r="6" fill="#8A5A2E" ${st(2)}/><path d="M980 508 V472" ${st(2.4)}/>` +
@@ -353,7 +353,7 @@ const TOWN_EAST = {
           `<rect x="${x}" y="${y + 2}" width="${w}" height="7" fill="url(#aAO)" pointer-events="none"/><path d="M${x + w - 3} ${y + 3} V${y + h - 3} q0 3 3 3" stroke="#9AA3B5" stroke-width="3" fill="none"/>` +
           `<rect x="${x + 2}" y="${y + 14}" width="5" height="16" rx="1" fill="#8FC9E8" ${st(1.4)}/><rect x="${x + 23}" y="${y + 14}" width="5" height="16" rx="1" fill="#8FC9E8" ${st(1.4)}/>` +
           `<path d="M${x + 51} ${y + 32} h-3 v3" ${st(1.3)} fill="none"/><rect x="${x + 45.5}" y="${y + 35}" width="5" height="7" rx="1.5" fill="#FFE08A" ${st(1.3)}/>` + (ny ? `<path d="M${x - 6} ${y + 2} L${x + w / 2} ${y - 22} L${x + w + 6} ${y + 2} l-5 5 q-${w / 2} -8 -${w + 2} 0 z" fill="#FFFFFF" ${st(1.4)}/>` : ''); }
-      p.base += res('Смотритель маяка Тюленев', 1340, 650);
+      p.base += res('Тюлень Бульк', 1340, 650);
       // фруктовый сад и цветочное поле у дорожки
       // огород с лейкой и садовый сарай — на земле у домика смотрителя; к сараю ведёт протоптанная тропинка
       p.base += `<path d="M1205 488 Q1196 520 1194 562" stroke="#E2D2AE" stroke-width="7" fill="none" stroke-linecap="round" opacity=".9"/>` + Art.garden(1252, 474, 3, 66) + Art.shed(1188, 458) + Art.bed(1104, 586, 30, 14, 2);
@@ -372,7 +372,7 @@ const TOWN_EAST = {
         `<path d="M1222 742 l18 -30" stroke="#8A5A2E" stroke-width="2.5"/><path d="M1240 712 q6 22 2 44" stroke="${O}" stroke-width="1" fill="none"/><circle cx="1242" cy="758" r="3" fill="#E86A86" ${st(1.2)}/>` + sign(1199, 750, 56, 'Рыбалка', '#FFF8E6', 9.5) + '</g>';
       // море востока: пена, блики, лодки
       p.live += `<path d="M720 674 Q760 666 800 674 T880 674 T960 674 T1040 674 T1120 674 T1200 674 T1280 674 T1360 674 T1440 674" stroke="#fff" stroke-width="3" fill="none" opacity=".55" class="foam"/>` +
-        [[760, 740], [900, 712], [1060, 754], [1260, 744], [1420, 760]].map(([wx, wy], i) => `<path class="glint" style="animation-delay:${(i * .8).toFixed(1)}s" d="M${wx} ${wy} q8 -4 16 0" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round" opacity=".7"/>`).join('') +
+        TOWN_MAP.glints([[760, 740], [900, 712], [1060, 754], [1260, 744], [1420, 760]].map(([wx, wy]) => `<path d="M${wx} ${wy} q8 -4 16 0" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round" opacity=".7"/>`)) + // правки 3.1
         [[960, 716, '#3FA885', .6], [1290, 760, '#E86A86', 2.1]].map(([bx, by, c, o]) => `<g class="tobj boat" data-o="boat" style="animation-delay:${o}s"><ellipse cx="${bx + 26}" cy="${by + 15}" rx="36" ry="6" fill="none" stroke="#FFFFFF" stroke-width="1.8" opacity=".55"/><path d="M${bx + 7} ${by + 15} H${bx + 45} L${bx + 40} ${by + 26} H${bx + 12} Z" fill="${c}" opacity=".25"/><path d="M${bx + 26} ${by + 18} V${by + 40} L${bx + 40} ${by + 22} Z" fill="#FFFFFF" opacity=".18"/><path d="M${bx} ${by} H${bx + 52} L${bx + 45} ${by + 14} H${bx + 7} Z" fill="${c}" ${st()}/><path d="M${bx + 26} ${by - 2} V${by - 34} L${bx + 46} ${by - 6} Z" fill="#fff" ${st(2.4)}/><path d="M${bx + 26} ${by - 2} V${by - 36}" ${st(3)}/></g>`).join('');
       p.live += `<g class="fly" style="animation-delay:-6s"><path d="M1236 600 q6 -7 12 0 q6 -7 12 0" stroke="${O}" stroke-width="2.4" fill="none" stroke-linecap="round"/></g>`;
       lamp(p, 1104, 646); lamp(p, 1240, 646); }
@@ -389,11 +389,11 @@ const TOWN_EAST = {
   /** Случайные сценки (волна 2): где происходят и что пишется по нажатию. Награда — City.sceneReward (не больше 5 в сутки). */
   SCENES: {
     pigeon:{ at:[330, 214], text:'Кот гонялся за голубем. Голубь победил, а кот делает вид, что так и задумано.' },
-    apples:{ at:[800, 182], text:'Хомяков рассыпал яблоки! Ты помог их собрать — он сияет.' },
+    apples:{ at:[800, 182], text:'Хомяк Пончик рассыпал яблоки! Ты помог их собрать — он сияет.' },
     boat:{ at:[850, 352], text:'Дети пускают бумажный кораблик. Он доплыл до кувшинки — ура!' },
-    balloon:{ at:[930, 120], text:'Шарик улетел! Ласточкина тут же надула новый — ещё лучше.' },
+    balloon:{ at:[930, 120], text:'Шарик улетел! Ласточка Чирик тут же надула новый — ещё лучше.' },
     nut:{ at:[1210, 150], text:'Белка спрятала орех под камень. Ты никому не скажешь.' },
-    fish:{ at:[960, 604], text:'Чайка стащила рыбку у Выдриной. Выдрина смеётся: «Делиться надо!»' },
+    fish:{ at:[960, 604], text:'Чайка стащила рыбку у выдры Плюх. Выдра Плюх смеётся: «Делиться надо!»' },
     kite:{ at:[1170, 566], text:'Воздушный змей поймал ветер! Все задрали головы.' } },
   /** Рисунок сценки (в своей маленькой картинке, начало координат — точка сценки). Движение — только CSS transform. */
   sceneArt(id){ const O = THEME.outline, st = (w = 2) => `stroke="${O}" stroke-width="${w}" stroke-linejoin="round"`;
@@ -417,7 +417,7 @@ const TOWN_EAST = {
       for (const p of mine) if (p.light) for (const k of Object.keys(L)) if (p.light[k]) L[k].push(...p.light[k]);
       const open = cls => `<svg class="${cls}" viewBox="${X} ${Y} ${W} ${H}" width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg">`;
       out.push({ id, box, light: L,
-        base: open('tbase') + this.ground(box, ny) + mine.map(p => p.base || '').join('') + '</svg>',
+        base: open('tbase') + this.ground(box, ny) + mine.map(p => p.base || '').join('') + (typeof ProjArt !== 'undefined' ? ProjArt.sheet(box, ny, L) : '') + '</svg>', // правки 6: городские проекты
         live: open('tlive') + mine.map(p => p.live || '').join('') + '</svg>' }); }
     return { sheets: out, top: parts.map(p => p.top || '').join('') }; },
 };

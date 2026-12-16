@@ -4,7 +4,7 @@ const Orders = {
   manual(type){ return ORDERS.filter(o => o.type === type && !this.done(o.id) && this.bOpen(o.building) && (!o.level || this.levelOpen(o.level))); },
   /** Сложный уровень открывается, когда пройдены все обычные уровни его здания. */
   levelOpen(id){ const L = LEVELS[id]; if (!L || !L.hard || Dev.on()) return true;
-    return Object.keys(LEVELS).filter(k => LEVELS[k].building === L.building && !LEVELS[k].hard && !LEVELS[k].rule).every(k => S.puzzles[k]); },
+    return Object.keys(LEVELS).filter(k => LEVELS[k].building === L.building && !LEVELS[k].hard && !LEVELS[k].rule && !LEVELS[k].team).every(k => S.puzzles[k]); },
   /** Заказ от закрытого здания ждёт, пока здание не откроется. */
   bOpen(name){ const b = Object.keys(BUILDINGS).find(k => BUILDINGS[k] === name); return !b || Town.isOpen(b); },
   /** Открытые заказы: по CONFIG.ordersVisible каждого типа; пустые места занимает генератор. В обучении — только первые два. */
@@ -61,9 +61,13 @@ const Orders = {
     for (const o of this.visible().filter(o => o.type === 'breed')){
       const k = cats.find(c => c.home !== 'guest' && this.matches(c, o.need)); if (!k) continue;
       const reward = o.reward != null ? o.reward : CONFIG.rewards.breedOrder;
-      this.complete(o, reward, k.name); Cats.grow(k, 'od'); const gift = o.gift ? this.giveGift(o.gift) : null; out.push({ o, k, reward, gift });
-      setTimeout(() => UI.toast(`Заказ выполнен: ${k.name} — то, что нужно! +${reward}${gift ? '. ' + this.giftText(gift) : ''}`), delay); }
+      this.complete(o, reward, k.name); Cats.grow(k, 'od'); const gift = o.gift ? this.giveGift(o.gift) : null; out.push({ o, k, reward, gift }); }
+    // правки 5: несколько заказов сразу — один тост «Выполнено заказов: 3, +75 монет»
+    const msg = this.breedToast(out); if (msg) setTimeout(() => UI.toast(msg), delay);
     return out; },
+  breedToast(out){ if (!out.length) return ''; const gifts = out.filter(x => x.gift).map(x => this.giftText(x.gift)).join('. ');
+    if (out.length === 1){ const { k, reward } = out[0]; return `Заказ выполнен: ${k.name} — то, что нужно! +${reward}${gifts ? '. ' + gifts : ''}`; }
+    const sum = out.reduce((a, x) => a + x.reward, 0); return `Выполнено заказов: ${out.length}, +${sum} ${plural(sum, 'монета', 'монеты', 'монет')}${gifts ? '. ' + gifts : ''}`; },
   /** Итог головоломки. ctx: { levelId, catIds, orderId?, weekly? }.
       Ручной заказ — монеты за звёзды и переезд котов на работу; генератор — фиксированная награда; заказ недели — раз в неделю. */
   finishPuzzle(ctx, stars){
@@ -76,7 +80,7 @@ const Orders = {
       if (order.id.startsWith('gen_')){ coins = order.reward; kind = 'gen'; this.complete(order, 0, (Cats.get(catIds[0]) || {}).name); }
       else { coins = CONFIG.rewards.stars[stars]; kind = 'order'; this.complete(order, 0); Town.collect(); // касса города — до прихода новых работников
         // кот остаётся работать в здании, если там есть свободное рабочее место (дополнение 1)
-        for (const id of catIds){ const cat = Cats.get(id); if (cat && (cat.home === 'house' || (cat.home === 'town' && !cat.job)) && Places.freeAt(L.building) > 0){ cat.home = 'town'; cat.job = L.building; moved.push(cat);
+        for (const id of catIds){ const cat = Cats.get(id); if (cat && !Cats.busy(cat) && (cat.home === 'house' || (cat.home === 'town' && !cat.job)) && Places.freeAt(L.building) > 0){ cat.home = 'town'; cat.job = L.building; moved.push(cat);
           Album.add('work', cat, `${cat.name} выполнил заказ и остался работать: ${BUILDINGS[L.building]}.`); } } }
       if (order.gift) gift = this.giveGift(order.gift); }
     else if (ctx.weekly && Weekly.current() === levelId && !Weekly.done()){ coins = CONFIG.rewardsMore.weird; kind = 'weekly'; S.weekly = { w: Weekly.week(), done: 1 }; }

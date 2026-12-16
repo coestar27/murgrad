@@ -8,11 +8,16 @@ const ROOM_STYLE = {
   attic:   { pattern:'aBoards', floor:'wide',    fA:'#CFA77A', fB:'#BD9468', board:'#8A5A2E', view:'roofs', lamps:[[92, 22, 'bulb'], [270, 22, 'bulb']] },
   playroom:{ pattern:'aStripeV',rail:'#F5C04A',  floor:'mat',    fA:'#F3E6CC', fB:'#8FC9E8', board:'#E86A86', curtain:'#5B4BC4', view:'hills', lamps:[[236, 18, 'star']] },
   garden:  { pattern:null,      floor:'tiles',   fA:'#E3C9A6', fB:'#D4B48D', board:'#7A9A5A', view:'garden', lamps:[[60, 8, 'lantern'], [300, 8, 'lantern']] },
+  // пункт 11: новые комнаты
+  study:   { pattern:'aStripeV',wains:'#8A5A3C', floor:'wide',   fA:'#B9875A', fB:'#A47448', board:'#6E4A2E', curtain:'#3FA885', view:'town',  lamps:[[178, 4, 'pendant']] },
+  spa:     { pattern:'aDots',   tiles:'#C6E6EB', floor:'tiles',  fA:'#EAF4F6', fB:'#D2E6EA', board:'#8FC9E8', view:'hills', lamps:[[90, 4, 'bulb']] },
+  workshop:{ pattern:'aBrick',  rail:'#C98A4B',  floor:'wide',   fA:'#C9A27A', fB:'#B48D66', board:'#8A5A2E', view:'roofs', lamps:[[204, 0, 'bulb']] },
+  observatory:{ pattern:'aStarsP', rail:'#5B4BC4', floor:'wide', fA:'#8A6248', fB:'#76523C', board:'#3A2E5A', view:'night', lamps:[[100, 16, 'star'], [262, 16, 'star']] },
 };
 const RoomArt = {
   _c: new Map(),
-  bg(r, phase, items){ const m = this.mask(r, (items || []).filter(p => Decor.kind(p.i) === 'wall')), k = r + '|' + phase + '|' + m; let v = this._c.get(k);
-    if (!v){ if (this._c.size > 48) this._c.clear(); v = this.build(r, phase, m); this._c.set(k, v); } return v; },
+  bg(r, phase, items){ const fl = typeof Finish !== 'undefined' ? Finish.lv(r) : 0, m = this.mask(r, (items || []).filter(p => Decor.kind(p.i) === 'wall'), fl), k = r + '|' + phase + '|' + m + '|' + fl; let v = this._c.get(k);
+    if (!v){ if (this._c.size > 48) this._c.clear(); v = this.build(r, phase, m, fl); this._c.set(k, v); } return v; }, // правки 6: + уровень отделки
   SKY: { morning:['#FFD7A8', '#FFE9C4', '#FFF4DE'], day:['#9FD3F0', '#C4E6F7', '#E6F5FC'], sunset:['#E97A63', '#F7A979', '#FFD3A1'], night:['#221D4A', '#2F2A55', '#4A4580'] },
   st(w = 3){ return `stroke="${THEME.outline}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"`; },
   /** Небо и вид за окном (полосами — без градиентов с id), солнце/луна, облако. clip — путь окна. */
@@ -86,7 +91,9 @@ const RoomArt = {
     return s; },
   /** Мебель и детали на стенах — у каждой комнаты свои. Возвращает список кусков [x0, y0, x1, y1, svg]: кусок прячется, если на его место повесить свой настенный предмет
       (без рамки — рисуется всегда). */
-  details(r, phase){ const B = (x0, y0, x1, y1, s) => [x0, y0, x1, y1, s], st = this.st.bind(this), O = THEME.outline, night = phase === 'night', A = Art;
+  // правки 6: детали комнаты + настенные вещи отделки (рамки, полочка — с 2-го уровня). Они тоже прячутся под своим настенным декором (mask)
+  details(r, phase, fl = 0){ const P = this.details0(r, phase); return fl >= 2 ? P.concat(this.finishWall(r, phase, P)) : P; },
+  details0(r, phase){ const B = (x0, y0, x1, y1, s) => [x0, y0, x1, y1, s], st = this.st.bind(this), O = THEME.outline, night = phase === 'night', A = Art;
     const shelf = (x, y, w) => `<rect x="${x}" y="${y}" width="${w}" height="7" rx="3" fill="#C98A4B" ${st()}/>` + A.top(`M${x} ${y} h${w} v7 h-${w} z`) + A.contact(x + w / 2, y + 9, w / 2, 3, .5);
     const frame = (x, y, w, h, inner) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="#FFF8E6" ${st()}/>${inner}` + A.side(x, y, w, h, 4, .5) + A.contact(x + w / 2, y + h + 4, w / 2, 3, .45);
     if (r === 'living') return [B(30, 22, 86, 70, frame(34, 26, 48, 38, `<rect x="39" y="31" width="38" height="28" rx="2" fill="#BFE3F5"/><path d="M43 47 q10 -10 22 0 q-12 10 -22 0 z M65 47 l8 -6 v12 z" fill="#F08A4B" ${st(2)}/>`)), B(254, 16, 340, 64,
@@ -117,11 +124,25 @@ const RoomArt = {
     if (r === 'garden') return [[28, 84], [120, 74], [246, 80], [334, 76]].map(([x, y]) => B(x - 18, y - 40, x + 18, 104, `<path d="M${x} 104 C${x - 18} ${y} ${x - 10} ${y - 30} ${x} ${y - 36} C${x + 10} ${y - 30} ${x + 18} ${y} ${x} 104" fill="${night ? '#2E7A60' : '#3FA885'}" ${st(2.5)}/>` +
         `<path d="M${x} 102 V${y - 28}" stroke="${night ? '#24604B' : '#2E8A6C'}" stroke-width="2"/><circle cx="${x + 4}" cy="${y - 14}" r="4" fill="#E86A86" ${st(1.5)}/>`)).concat(
       [100, 260].map(x => B(x - 14, 0, x + 14, 54, `<path d="M${x} 0 V18" stroke="${O}" stroke-width="1.6"/><path d="M${x - 12} 18 h24 l-4 14 h-16 z" fill="#F08A4B" ${st(2.2)}/><path d="M${x - 10} 30 q-4 12 -2 22 M${x} 32 q0 10 2 20 M${x + 9} 30 q5 10 3 18" stroke="#3FA885" stroke-width="3" fill="none" stroke-linecap="round"/>`)));
+    if (r === 'study'){ const books = (x, y, w, s) => { let o = ''; for (let i = 0, X = x + 3; X < x + w - 8; i++){ const bw = 7 + (i * 3 + s) % 4, h = 15 + (i * 5 + s) % 7; o += `<rect x="${X}" y="${y - h}" width="${bw}" height="${h}" rx="1" fill="${['#E86A86', '#5B4BC4', '#3FA885', '#F5C04A', '#8FC9E8', '#F08A4B'][(i + s) % 6]}" ${st(1.4)}/>`; X += bw + 1; } return o + shelf(x, y, w); };
+      return [B(16, 6, 124, 104, `<rect x="18" y="8" width="104" height="96" fill="#7A4E2E" ${st()}/>` + A.side(18, 8, 104, 96, 0, .8) + [36, 66, 96].map((y, i) => books(22, y, 96, i)).join('')),
+        B(146, 36, 210, 86, frame(150, 40, 56, 42, `<path d="M155 61 H201 M178 45 V77" ${st(1.6)}/><circle cx="166" cy="52" r="4" fill="#F08A4B" ${st(1.2)}/><circle cx="190" cy="52" r="4" fill="#A79FB5" ${st(1.2)}/><circle cx="166" cy="70" r="4" fill="#A79FB5" ${st(1.2)}/><circle cx="190" cy="70" r="4" fill="#F08A4B" ${st(1.2)}/>`)),
+        B(318, 14, 350, 46, `<circle cx="334" cy="30" r="13" fill="#FFFDF6" ${st(2.5)}/><path d="M334 22 V30 L339 33" ${st(2)}/>`)]; }
+    if (r === 'spa') return [B(24, 24, 128, 72, `<path d="M28 30 H124" stroke="#8C82A3" stroke-width="4" stroke-linecap="round"/>` + [[36, '#F2A3B5'], [66, '#8FC9E8'], [96, '#BFE3A8']].map(([x, c]) => `<path d="M${x} 30 v30 q0 5 5 5 h14 q5 0 5 -5 v-30" fill="${c}" ${st(2.2)}/><path d="M${x + 4} 54 h16" stroke="#fff" stroke-width="2" opacity=".7"/>` + A.side(x, 30, 24, 35, 4, .5)).join('')),
+      B(236, 18, 338, 52, shelf(240, 44, 94) + [0, 1, 2, 3, 4].map(i => `<path d="M${250 + i * 17} 44 v-12 q0 -4 4 -5 v-4 h3 v4 q4 1 4 5 v12 z" fill="${['#F2A3B5', '#8FC9E8', '#F5C04A', '#BFE3A8', '#C9B8F0'][i]}" ${st(1.6)}/>`).join('')),
+      B(0, 0, 0, 0, [70, 180, 300].map((x, i) => `<path class="steam" d="M${x} 100 q-6 -10 0 -20 q6 -10 0 -20" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".45" style="animation-delay:${i * .8}s"/>`).join(''))];
+    if (r === 'workshop') return [B(146, 16, 264, 80, `<rect x="150" y="20" width="110" height="56" rx="4" fill="#D9B68A" ${st()}/>` + A.side(150, 20, 110, 56, 4, .5) + Array.from({ length: 30 }, (_, i) => `<circle cx="${158 + (i % 10) * 10.4}" cy="${28 + Math.floor(i / 10) * 18}" r="1.3" fill="${A.dark('#D9B68A', .4)}"/>`).join('') +
+        `<path d="M164 34 v30 M156 34 h16 v8 h-16 z" fill="#8C82A3" ${st(2)}/><path d="M188 32 h26 l-4 22 h-18 z" fill="#C9C2D6" ${st(2)}/><path d="M190 38 h20 M190 44 h18" stroke="${O}" stroke-width="1.2"/>` +
+        `<circle cx="232" cy="44" r="11" fill="#E86A86" ${st(2)}/><path d="M224 40 q8 6 16 0 M223 47 q9 5 18 0" stroke="#fff" stroke-width="1.4" fill="none" opacity=".7"/><path d="M243 48 q6 10 2 22" stroke="#E86A86" stroke-width="2" fill="none"/>`),
+      B(276, 26, 348, 74, shelf(280, 64, 64) + [[284, '#F5C04A'], [306, '#8FC9E8'], [326, '#E86A86']].map(([x, c], i) => `<rect x="${x}" y="${64 - 16 - i * 2}" width="16" height="${16 + i * 2}" rx="2" fill="${c}" ${st(1.8)}/>` + A.side(x, 64 - 16 - i * 2, 16, 16 + i * 2, 2, .5)).join(''))];
+    if (r === 'observatory') return [B(18, 26, 90, 86, frame(22, 30, 64, 50, `<rect x="27" y="35" width="54" height="40" rx="2" fill="#2F2A55"/><path d="M34 62 L44 46 L58 52 L70 40 L76 58" stroke="#FFF1C9" stroke-width="1.2" fill="none" opacity=".8"/>` + [[34, 62], [44, 46], [58, 52], [70, 40], [76, 58]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.8" fill="#FFF1C9"/>`).join(''))),
+      B(270, 30, 352, 104, A.contact(300, 104, 26, 4) + `<path d="M296 104 l6 -30 l6 30 M288 104 l14 -30 l14 30" fill="none" stroke="#8A5A2E" stroke-width="3.4" stroke-linecap="round"/>` +
+        `<g transform="rotate(-44 302 74)"><rect x="276" y="66" width="62" height="16" rx="6" fill="#5B7FB8" ${st(2.5)}/><rect x="334" y="62" width="12" height="24" rx="4" fill="#F5C04A" ${st(2.2)}/><rect x="268" y="69" width="10" height="10" rx="3" fill="#8C82A3" ${st(2)}/><path d="M282 70 h48" stroke="#fff" stroke-width="2" opacity=".45"/></g><circle cx="302" cy="74" r="4" fill="#F5C04A" ${st(1.6)}/>`)];
     return []; },
   /** Какие куски стены спрятать: битовая маска по настенным предметам комнаты (кусок прячется, если предмет его задевает). */
-  mask(r, items){ const P = this.details(r, 'day'); let m = 0; for (const p of items || []){ const b = Decor.box(p.i, p.x, p.y);
+  mask(r, items, fl = 0){ const P = this.details(r, 'day', fl); let m = 0; for (const p of items || []){ const b = Decor.box(p.i, p.x, p.y);
       P.forEach((q, k) => { if (q[2] > q[0] && b.x0 < q[2] && q[0] < b.x1 && b.y0 < q[3] && q[1] < b.y1) m |= 1 << k; }); } return m; },
-  build(r, phase, m = 0){ const R = ROOMS[r], st = ROOM_STYLE[r] || ROOM_STYLE.living, O = THEME.outline, W = ROOM_WIN[r], s3 = this.st.bind(this), P = Art.PHASE[phase] || Art.PHASE.day, night = phase === 'night';
+  build(r, phase, m = 0, fl = 0){ const R = ROOMS[r], st = ROOM_STYLE[r] || ROOM_STYLE.living, O = THEME.outline, W = ROOM_WIN[r], s3 = this.st.bind(this), P = Art.PHASE[phase] || Art.PHASE.day, night = phase === 'night';
     let wall = r === 'garden' ? '' : `<rect width="360" height="104" fill="${R.wall}"/>`;
     if (st.pattern) wall += `<rect width="360" height="104" fill="url(#${st.pattern})"/>`;
     if (st.tiles) wall += `<rect y="56" width="360" height="48" fill="${st.tiles}"/><rect y="56" width="360" height="48" fill="url(#aTiles)"/><path d="M0 56 H360" stroke="${Art.dark(st.tiles, .25)}" stroke-width="2.5"/>`;
@@ -136,8 +157,17 @@ const RoomArt = {
     else if (r === 'attic'){ const [wx, wy, ww] = W, cx = wx + ww / 2, cy = wy + ww / 2, rr = ww / 2;
       wall += `<circle cx="${cx}" cy="${cy}" r="${rr + 7}" fill="#FFFDF6" ${s3(3)}/><clipPath id="atticWin"><circle cx="${cx}" cy="${cy}" r="${rr}"/></clipPath><g clip-path="url(#atticWin)">${this.view(wx, wy, ww, ww, phase, 'roofs')}</g>` +
         `<circle cx="${cx}" cy="${cy}" r="${rr}" fill="none" ${s3(4)}/><path d="M${cx} ${wy} V${wy + ww} M${wx} ${cy} H${wx + ww}" stroke="${O}" stroke-width="3"/><path d="M${cx - 18} ${cy - 10} q8 -12 20 -12" stroke="#fff" stroke-width="3" fill="none" opacity=".4"/>`; }
-    else wall += this.win(W[0], W[1], W[2], W[3], phase, st.view, st.curtain);
-    wall += this.details(r, phase).filter((q, k) => !(m & (1 << k))).map(q => q[4]).join('');
+    else if (r === 'observatory'){ const [wx, wy, ww, wh] = W, arch = `M${wx} ${wy + wh} V${wy + 34} A${ww / 2} 34 0 0 1 ${wx + ww} ${wy + 34} V${wy + wh} Z`, lit = night || phase === 'sunset';
+      wall += `<path d="M${wx - 8} ${wy + wh + 4} V${wy + 34} A${ww / 2 + 8} 42 0 0 1 ${wx + ww + 8} ${wy + 34} V${wy + wh + 4} Z" fill="#C9C2D6" ${s3(3)}/>` + Art.side(wx - 8, wy - 8, ww + 16, wh + 12, 8, .6) +
+        `<clipPath id="obsWin"><path d="${arch}"/></clipPath><g clip-path="url(#obsWin)">${this.view(wx, wy, ww, wh, phase, 'night')}` +
+        (lit ? Array.from({ length: 22 }, (_, i) => { const x = wx + 6 + (i * 37 % 108), y = wy + 6 + (i * 23 % 54); return `<circle cx="${x}" cy="${y}" r="${i % 4 ? 1 : 1.7}" fill="#fff" opacity="${night ? .95 : .5}"/>`; }).join('') +
+          (night ? `<path d="M${wx + 20} ${wy + 46} L${wx + 34} ${wy + 30} L${wx + 52} ${wy + 36} L${wx + 66} ${wy + 22} M${wx + 52} ${wy + 36} L${wx + 58} ${wy + 54}" stroke="#FFF1C9" stroke-width="1.2" fill="none" opacity=".75"/>` +
+            [[20, 46], [34, 30], [52, 36], [66, 22], [58, 54]].map(([x, y]) => `<circle cx="${wx + x}" cy="${wy + y}" r="2.2" fill="#FFF1C9"/>`).join('') + Art.glow(wx + 40, wy + 36, 40, 'Cool', .5) : '') : '') +
+        `</g><path d="${arch}" fill="none" ${s3(4)}/><path d="M${wx + ww / 2} ${wy} V${wy + wh} M${wx} ${wy + 50} H${wx + ww} M${wx + ww * .2} ${wy + 12} L${wx + ww / 2} ${wy + 50} L${wx + ww * .8} ${wy + 12}" stroke="${O}" stroke-width="2.6" fill="none"/>` +
+        `<rect x="${wx - 12}" y="${wy + wh + 2}" width="${ww + 24}" height="8" rx="3" fill="#C9C2D6" ${s3(2.5)}/>` + Art.top(`M${wx - 12} ${wy + wh + 2} h${ww + 24} v8 h-${ww + 24} z`); }
+    else wall += this.win(W[0], W[1], W[2], W[3], phase, st.view, st.curtain || (fl ? this.fcol(r).cur : undefined)) + (fl ? this.tieback(W) : ''); // правки 6: отделка — шторы с подхватами
+    wall += this.details(r, phase, fl).filter((q, k) => !(m & (1 << k))).map(q => q[4]).join('');
+    if (fl >= 3 && r !== 'garden' && r !== 'attic') wall += this.moulding(); // правки 6: лепнина под потолком
     // глубина: тень под потолком, затемнённые углы, карниз
     wall += `<rect width="360" height="104" fill="url(#aWall)"/><rect width="26" height="113" fill="url(#aCorner)"/><rect x="334" width="26" height="113" fill="url(#aCorner)" transform="matrix(-1 0 0 1 694 0)"/>`;
     if (r !== 'garden' && r !== 'attic') wall += `<rect width="360" height="5" fill="#FFFDF6" ${s3(2)}/><rect y="5" width="360" height="6" fill="url(#aAO)"/>`;
@@ -146,6 +176,60 @@ const RoomArt = {
       sun = `<path d="M${wx} ${b} H${wx + ww} L${wx + ww + sh + 40} ${fy} H${wx + sh} Z" fill="url(#aBeam)" opacity="${(P.sunO * .5 * k).toFixed(2)}"/>` +
         `<path d="M${wx + sh * .6} ${fy - 50} H${wx + ww + sh} L${wx + ww + sh + 36} ${fy + 12} H${wx + sh + 14} Z" fill="${P.sun}" opacity="${(P.sunO * .45).toFixed(2)}"/>`; }
     const board = `<rect y="104" width="360" height="9" fill="${st.board}" ${s3()}/><path d="M2 106.5 H358" stroke="#fff" stroke-width="1.6" opacity=".4"/>`;
-    const lamps = (st.lamps || []).map(([x, y, k]) => this.lamp(x, y, k, phase)).join('');
-    return wall + board + this.floor(r, st) + sun + lamps + `<rect y="113" width="22" height="157" fill="url(#aCorner)"/><rect x="338" y="113" width="22" height="157" fill="url(#aCorner)" transform="matrix(-1 0 0 1 698 0)"/>`; },
+    const pend0 = fl >= 3 ? (st.lamps || []).find(l => l[2] === 'pendant') : null; // правки 6: на 3-м уровне отделки эту лампу заменяет люстра
+    const lamps = (st.lamps || []).filter(l => l !== pend0).map(([x, y, k]) => this.lamp(x, y, k, phase)).join('');
+    return wall + board + this.floor(r, st) + (fl ? this.finishFloor(r, phase, fl) : '') + sun + lamps + (fl >= 2 ? this.finishTop(r, phase, fl) : '') +
+      `<rect y="113" width="22" height="157" fill="url(#aCorner)"/><rect x="338" y="113" width="22" height="157" fill="url(#aCorner)" transform="matrix(-1 0 0 1 698 0)"/>`; },
+  /* ===== Правки 6: отделка комнат — общие куски, цвета из палитры комнаты. 1 «Уют»: шторы с подхватами, коврик, тёплый свет;
+     2 «Тепло»: рамки и полочка на свободной стене, гирлянда-огоньки на карнизе; 3 «Красота»: лепнина, люстра, растения в кадках, блестящий пол. ===== */
+  fcol(r){ const R = ROOMS[r], st = ROOM_STYLE[r] || {}, c = st.curtain || Art.mix(R.wall, '#E86A86', .45); return { cur: c, rug: Art.mix(c, '#FFFFFF', .12), rug2: Art.mix(st.board || '#C98A4B', '#FFFFFF', .3), wood: st.board || '#C98A4B' }; },
+  tieback(W){ const [x, y, w, h] = W, yy = y + h * .58, st = this.st(1.6); return `<rect x="${x - 20}" y="${yy}" width="13" height="5" rx="2.5" fill="#F5C04A" ${st}/><rect x="${x + w + 7}" y="${yy}" width="13" height="5" rx="2.5" fill="#F5C04A" ${st}/>` +
+    `<path d="M${x - 14} ${yy + 5} v6 M${x + w + 14} ${yy + 5} v6" stroke="#F5C04A" stroke-width="2.4" stroke-linecap="round"/><circle cx="${x - 14}" cy="${yy + 12}" r="2.2" fill="#F5C04A" ${st}/><circle cx="${x + w + 14}" cy="${yy + 12}" r="2.2" fill="#F5C04A" ${st}/>`; },
+  /** Рамки и полочка — на свободных местах стены (мимо окна, ламп и своих деталей комнаты). */
+  finishWall(r, phase, P){ if (r === 'garden' || r === 'attic') return []; const W = ROOM_WIN[r], st = ROOM_STYLE[r] || {}, s3 = this.st.bind(this), A = Art, C = this.fcol(r), out = [];
+    const busy = P.filter(q => q[2] > q[0]).map(q => q.slice(0, 4)); if (W) busy.push([W[0] - 22, W[1] - 14, W[0] + W[2] + 22, W[1] + W[3] + 12]);
+    for (const [lx, ly] of st.lamps || []) busy.push([lx - 12, 0, lx + 12, ly + 22]);
+    const yMax = 100; // стены у комнат плотные: рамки можно вешать и на панели/плитку ниже середины
+    const free = (x0, y0, x1, y1) => x0 >= 6 && x1 <= 354 && y0 >= 12 && y1 <= yMax && !busy.some(b => x0 < b[2] + 3 && b[0] - 3 < x1 && y0 < b[3] + 3 && b[1] - 3 < y1);
+    const place = (w, h, mk) => { for (let y = 14; y + h <= yMax; y += 4) for (let i = 0; i < 120; i++){ const x = Math.round(180 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 3 - w / 2);
+        if (free(x, y, x + w, y + h)){ busy.push([x, y, x + w, y + h]); out.push([x, y, x + w, y + h, mk(x, y)]); return true; } } return false; };
+    const frame = (x, y, w, h, inner) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="${C.wood}" ${s3(2.4)}/><rect x="${x + 4}" y="${y + 4}" width="${w - 8}" height="${h - 8}" rx="1.5" fill="#FFF8E6"/>${inner}<rect x="${x + 4}" y="${y + 4}" width="${w - 8}" height="${h - 8}" rx="1.5" fill="none" ${s3(1.4)}/>` +
+      A.side(x, y, w, h, 3, .45) + A.rim(`M${x + 3} ${y + 2.5} h${w - 6}`, 1.4, .5) + A.contact(x + w / 2, y + h + 4, w / 2, 2.6, .4);
+    const pic = (x, y) => frame(x, y, 28, 24, `<path d="M${x + 4} ${y + 16} q6 -6 10 -2 q5 -5 10 0 v4 h-20 z" fill="#BFE3A8"/><path d="M${x + 10} ${y + 18} q-1 -5 2.5 -6.5 l1 -3 l1.6 2.4 l1.6 -2.4 l1 3 q3.5 1.5 2.5 6.5 z" fill="${C.cur}" stroke="${THEME.outline}" stroke-width="1.1"/><circle cx="${x + 21}" cy="${y + 9}" r="2.4" fill="#F5C04A"/>`);
+    const heart = (x, y) => frame(x, y, 22, 22, `<path d="M${x + 11} ${y + 16.5} C${x + 5} ${y + 12.5} ${x + 6.5} ${y + 6.5} ${x + 11} ${y + 9.5} C${x + 15.5} ${y + 6.5} ${x + 17} ${y + 12.5} ${x + 11} ${y + 16.5} Z" fill="#E86A86" stroke="${THEME.outline}" stroke-width="1.1"/>`);
+    const shelf = (x, y) => { const sy = y + 15; return `<rect x="${x}" y="${sy}" width="44" height="5" rx="2" fill="${C.wood}" ${s3(2)}/>` + A.top(`M${x} ${sy} h44 v5 h-44 z`) + A.contact(x + 22, sy + 7, 22, 2.4, .45) +
+      `<path d="M${x + 4} ${sy} l1.6 -7 h8 l1.6 7 z" fill="#C9693F" ${s3(1.6)}/><path d="M${x + 9.5} ${sy - 7} q-5 -5 -2.5 -9 M${x + 9.5} ${sy - 7} q4 -4 2.5 -8 M${x + 9.5} ${sy - 7} v-7" stroke="#3FA885" stroke-width="2.2" fill="none" stroke-linecap="round"/>` +
+      ['#8FC9E8', '#F5C04A', '#E86A86'].map((c, i) => `<rect x="${x + 22 + i * 5.5}" y="${sy - 11 + (i % 2) * 2}" width="5" height="${11 - (i % 2) * 2}" rx="1.2" fill="${c}" ${s3(1.2)}/>`).join('') + `<circle cx="${x + 39}" cy="${sy - 3.5}" r="3.2" fill="#FFFDF6" ${s3(1.4)}/>`; };
+    if (!place(28, 24, pic)) place(22, 22, heart); place(44, 20, shelf); place(22, 22, heart);
+    return out; },
+  /** Коврик (1+), блестящий пол и растения в кадках (3). Лежат на полу — под котами и декором. */
+  finishFloor(r, phase, fl){ const C = this.fcol(r), s3 = this.st.bind(this), A = Art, night = phase === 'night'; let s = '';
+    const cx = 180, cy = 214, rx = 96, ry = 26;
+    s += A.contact(cx, cy + 4, rx + 4, ry * .45, .35) + `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${C.rug}" ${s3(2.6)}/><ellipse cx="${cx}" cy="${cy}" rx="${rx - 10}" ry="${ry - 6}" fill="none" stroke="${C.rug2}" stroke-width="4"/>` +
+      `<ellipse cx="${cx}" cy="${cy}" rx="${rx - 24}" ry="${ry - 12}" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-dasharray="5 5" opacity=".6"/><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="url(#aCarpet)" opacity=".5"/>` +
+      Array.from({ length: 13 }, (_, i) => { const a = Math.PI * (.08 + .84 * i / 12), x = cx - Math.cos(a) * rx, y = cy + Math.sin(a) * ry; return `<path d="M${x.toFixed(1)} ${y.toFixed(1)} l${(-Math.cos(a) * 4).toFixed(1)} ${(Math.sin(a) * 5).toFixed(1)}" stroke="${C.rug2}" stroke-width="1.8" stroke-linecap="round"/>`; }).join('');
+    s += A.glow(cx, 150, 150, 'Warm', night ? .35 : .18); // тёплый свет
+    if (fl >= 3){ s += `<path d="M58 113 H112 L64 270 H6 Z" fill="#FFFFFF" opacity=".09"/><path d="M128 113 H146 L110 270 H86 Z" fill="#FFFFFF" opacity=".07"/>`; // блестящий пол
+      for (const [px, flip] of [[28, 1], [332, -1]]){ const py = 140; s += A.contact(px, py + 2, 16, 4, .7) + `<path d="M${px - 11} ${py - 18} h22 l-3 18 h-16 z" fill="#C9693F" ${s3(2.4)}/><rect x="${px - 13}" y="${py - 22}" width="26" height="6" rx="2.5" fill="#D9824F" ${s3(2.2)}/>` +
+          A.side(px - 11, py - 18, 22, 18, 2, .6) + [[-8, -52, -1], [0, -62, 0], [8, -50, 1], [-12, -38, -1], [12, -36, 1]].map(([dx, dy, d]) => `<path d="M${px} ${py - 22} Q${px + dx * .4} ${py - 22 + dy * .5} ${px + dx * flip} ${py + dy}" stroke="#2E8A6C" stroke-width="2" fill="none"/>` +
+            `<path d="M${px + dx * flip} ${py + dy} q${(6 * d * flip) || 4} 6 ${(2 * d * flip) || 0} 14 q${(-7 * d * flip) || -4} -4 ${(-2 * d * flip) || 0} -14 z" fill="${d ? '#3FA885' : '#5DBB8A'}" ${s3(1.6)}/>`).join(''); } }
+    return s; },
+  /** Гирлянда-огоньки на карнизе (2+) и люстра (3). Вечером и ночью светятся. */
+  finishTop(r, phase, fl){ const W = ROOM_WIN[r], st = ROOM_STYLE[r] || {}, s3 = this.st.bind(this), O = THEME.outline, A = Art, on = phase === 'night' || phase === 'sunset', k = phase === 'night' ? 1 : .6; let s = '';
+    const span = W && r !== 'attic' && r !== 'observatory' && r !== 'garden' ? [W[0] - 24, W[1] - 22, W[0] + W[2] + 24] : [24, 12, 336], [x1, y1, x2] = span, n = Math.max(5, Math.round((x2 - x1) / 18));
+    s += `<path d="M${x1} ${y1} Q${(x1 + x2) / 2} ${y1 + 16} ${x2} ${y1}" fill="none" stroke="${O}" stroke-width="1.4"/>`;
+    for (let i = 1; i < n; i++){ const t = i / n, x = x1 + (x2 - x1) * t, y = y1 + 16 * 2 * t * (1 - t) + 3, c = ['#E86A86', '#F5C04A', '#8FC9E8', '#BFE3A8'][i % 4];
+      s += `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="2.2" ry="3" fill="${on ? '#FFE59A' : c}" stroke="${O}" stroke-width="1"/>` + (on ? A.glow(x, y, 9, 'Warm', .8 * k) : ''); }
+    // люстра — вместо обычной подвесной лампы комнаты (на её месте); если лампы нет — там, где нет окна
+    if (fl >= 3){ const pend = (st.lamps || []).find(l => l[2] === 'pendant'), used = (st.lamps || []).map(l => l[0]), wx = W ? [W[0] - 24, W[0] + W[2] + 24] : [0, 0];
+      const cx = pend ? pend[0] : [180, 130, 230, 90, 270, 60, 300].find(x => used.every(u => Math.abs(u - x) > 46) && (x < wx[0] || x > wx[1])) || 180, cy = pend ? Math.max(26, pend[1] + 10) : 30;
+      s += `<ellipse cx="${cx}" cy="5" rx="12" ry="3.4" fill="#FFFDF6" ${s3(1.6)}/><path d="M${cx} 5 V${cy - 6}" stroke="${O}" stroke-width="2"/>` +
+        `<path d="M${cx - 22} ${cy + 2} Q${cx} ${cy + 16} ${cx + 22} ${cy + 2}" fill="none" stroke="${O}" stroke-width="4.6" stroke-linecap="round"/><path d="M${cx - 22} ${cy + 2} Q${cx} ${cy + 16} ${cx + 22} ${cy + 2}" fill="none" stroke="#F5C04A" stroke-width="2.4" stroke-linecap="round"/>` +
+        `<ellipse cx="${cx}" cy="${cy}" rx="7" ry="9" fill="#F5C04A" ${s3(2)}/>` + A.rim(`M${cx - 3} ${cy - 5} q-1 4 0 8`, 1.4, .7) +
+        [-22, -11, 0, 11, 22].map((dx, i) => { const by = cy + 2 + 14 * (1 - (dx / 22) ** 2) * .5 - (i === 2 ? 14 : 0); return `<rect x="${cx + dx - 2.5}" y="${by - 7}" width="5" height="7" rx="1.5" fill="#FFFDF6" ${s3(1.2)}/><path d="M${cx + dx} ${by - 7} q-2 -3 0 -6 q2 3 0 6" fill="${on ? '#FFD36B' : '#FFE9A8'}" stroke="${O}" stroke-width=".9"/>`; }).join('') +
+        `<path d="M${cx - 6} ${cy + 9} l-3 8 M${cx + 6} ${cy + 9} l3 8 M${cx} ${cy + 9} v10" stroke="#C9E4F5" stroke-width="2" stroke-linecap="round"/><circle cx="${cx}" cy="${cy + 20}" r="2.2" fill="#C9E4F5" ${s3(1)}/>`;
+      if (on) s += A.glow(cx, cy, 110, 'Warm', .85 * k) + A.glow(cx, cy, 30, 'Warm', k) + A.glow(cx, 200, 90, 'Warm', .35 * k); }
+    return s; },
+  moulding(){ const s3 = this.st.bind(this); let d = ''; for (let x = 4; x < 360; x += 9) d += `M${x} 13 h5 v4 h-5 z `;
+    return `<rect y="4" width="360" height="9" fill="#FFFDF6" ${s3(2)}/><path d="${d}" fill="#FFFDF6" stroke="#2B1F35" stroke-width="1" stroke-opacity=".45"/><path d="M0 7 H360" stroke="#E8DCC6" stroke-width="1.6"/><rect y="17" width="360" height="6" fill="url(#aAO)"/>`; },
 };

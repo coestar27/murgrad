@@ -102,10 +102,10 @@ const Town = {
     if (S.coins < L.coins) return { error:`Нужно ${L.coins} монет.` };
     Economy.addCoins(-L.coins); S.town.open = [...(S.town.open || []), b]; Save.schedule(); return { ok:true }; },
   /** Переселить в Мурград: кот получает рабочее место в здании (если есть свободное) и иногда присылает открытки; его можно позвать домой. */
-  moveToTown(cat, prefer){ if (!cat || cat.home !== 'house') return { error:'Этот кот и так не дома.' };
+  moveToTown(cat, prefer){ if (!cat || cat.home !== 'house') return { error:'Этот кот и так не дома.' }; const bz = Cats.busyError(cat); if (bz) return bz;
     const b = Places.pickBuilding(prefer); if (!b) return { error:'В городе нет свободных рабочих мест. Открой новое здание или выполни заказ.' };
     Town.collect(); cat.home = 'town'; cat.job = b; Album.add('work', cat, `${cat.name} переехал в Мурград и работает: ${BUILDINGS[b]}.`); Save.schedule(); return { ok:true, job:b }; },
-  callHome(cat){ if (!cat || cat.home !== 'town') return { error:'Кот и так дома.' };
+  callHome(cat){ if (!cat || cat.home !== 'town') return { error:'Кот и так дома.' }; const bz = Cats.busyError(cat); if (bz) return bz;
     if (Places.free() < 1) return { error:'Дома нет свободного спального места. Купи лежанку или открой новую комнату.' };
     Town.collect(); cat.home = 'house'; cat.job = null; cat.room = Places.pickRoom(); Save.schedule(); return { ok:true }; },
 };

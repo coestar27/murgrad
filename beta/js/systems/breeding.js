@@ -4,11 +4,12 @@
     ветеринар, блокнот гипотез, честный предпросмотр пары, родословная)
    ===================================================================== */
 const Breeding = {
-  canBreed(cat){ return !!cat && (cat.home === 'house' || cat.home === 'guest' || cat.home === 'town') && Cats.isGrown(cat); },
+  canBreed(cat){ return !!cat && (cat.home === 'house' || cat.home === 'guest' || cat.home === 'town') && Cats.isGrown(cat) && !Cats.busy(cat); }, // правки 1.1: занятый кот (экспедиция, гости) не скрещивается
   tutorialActive(){ return S.flags.tutorial < TUTORIAL.done; },
   /** Скрещивание: помёт по настоящим генотипам. Выход: котята, раскрытые тайны, первые проявления (для праздника). */
   breed(aId, bId){
     const A = Cats.get(aId), B = Cats.get(bId);
+    const busy = A && A !== B && (Cats.busyError(A) || (B && Cats.busyError(B))); if (busy) return busy;
     if (!A || !B || A === B || !this.canBreed(A) || !this.canBreed(B)) return null;
     if (!Places.canBreed()) return { error: Places.noRoomText };
     const R = Math.random, tut = this.tutorialActive(), friends = Rel.kind(A, B) === 'friends', now = Date.now();

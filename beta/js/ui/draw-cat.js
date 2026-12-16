@@ -111,15 +111,15 @@ function drawCat(ph, seed, opts = {}){
     out.push(`<ellipse cx="${x}" cy="${EY}" rx="9" ry="10.5" ${st(ec, 3)}/>`);
     if (E === 'iris') out.push(`<path d="M${x - 7} ${EY + 3} Q${x} ${EY + 11} ${x + 7} ${EY + 3}" fill="none" stroke="${i ? '#C9F2FF' : '#FFE7A8'}" stroke-width="3" opacity=".9"/><path d="M${x - 6} ${EY - 4} Q${x} ${EY - 10} ${x + 6} ${EY - 4}" fill="none" stroke="#F2A3D9" stroke-width="2" opacity=".75"/>`);
     if (E === 'starpupil' || (opts.myth && MYTHS[opts.myth].starEyes)) out.push(star4(px, EY + 1, 6.2, O));
-    else out.push(`<ellipse cx="${px.toFixed(1)}" cy="${EY + 1}" rx="3.6" ry="7" fill="${O}"/>`);
-    out.push(E === 'glint' ? star4(px + 2.8, EY - 3.6, 4.2, '#fff') : `<circle cx="${(px + 2.6).toFixed(1)}" cy="${EY - 3.5}" r="2.4" fill="#fff"/>`);
+    else out.push(`<ellipse cx="${px.toFixed(1)}" cy="${EY + 1 - (expr === 'proud' ? 2 : 0)}" rx="3.6" ry="7" fill="${O}"/>`); // гордый — «подбородок вверх»: взгляд чуть выше
+    out.push(E === 'glint' ? star4(px + 2.8, EY - 3.6, 4.2, '#fff') : `<circle cx="${(px + 2.6).toFixed(1)}" cy="${EY - 3.5 - (expr === 'proud' ? 2 : 0)}" r="2.4" fill="#fff"/>`);
   });
-  // веки по характеру
-  const lid = { proud:[-3, -3], sleepy:[2, 2], busy:[-6, -6], sly:[-1, -6] }[expr];
-  if (lid) EX.forEach((x, i) => {
-    const eL = EY + (i ? lid[1] : lid[0]), eR = EY + (i ? lid[0] : lid[1]);
-    out.push(`<path d="M${x - 11} ${eL} Q${x} ${EY - 27} ${x + 11} ${eR} Z" fill="${col.base}"/><path d="M${x - 10} ${eL} L${x + 10} ${eR}" stroke="${O}" stroke-width="3" stroke-linecap="round"/>`);
-  });
+  // веки по характеру (пункт 12: дружелюбнее). Опущенные веки — только у сонного; хитрый щурит один глаз;
+  // деловой — мягкий сосредоточенный прищур дугой (не прямая «хмурая» линия); гордый — без век, смотрит чуть вверх и улыбается.
+  const lidLine = (x, eL, eR) => `<path d="M${x - 11} ${eL} Q${x} ${EY - 27} ${x + 11} ${eR} Z" fill="${col.base}"/><path d="M${x - 10} ${eL} L${x + 10} ${eR}" stroke="${O}" stroke-width="3" stroke-linecap="round"/>`;
+  if (expr === 'sleepy') EX.forEach(x => out.push(lidLine(x, EY + 2, EY + 2)));
+  if (expr === 'sly') out.push(lidLine(EX[1], EY - 1, EY + 2)); // один глаз прищурен
+  if (expr === 'busy') EX.forEach(x => out.push(`<path d="M${x - 11} ${EY - 5} Q${x} ${EY - 12} ${x + 11} ${EY - 5} L${x + 11} ${EY - 15} L${x - 11} ${EY - 15} Z" fill="${col.base}"/><path d="M${x - 10} ${EY - 5} Q${x} ${EY - 11.5} ${x + 10} ${EY - 5}" fill="none" stroke="${O}" stroke-width="3" stroke-linecap="round"/>`));
   // моргание (скрыто, включается анимацией)
   out.push(`<g class="blink" style="display:none">` + EX.map(x => `<ellipse cx="${x}" cy="${EY}" rx="11" ry="12.5" fill="${col.base}"/><path d="M${x - 9} ${EY + 1} Q${x} ${EY + 6} ${x + 9} ${EY + 1}" fill="none" stroke="${O}" stroke-width="3" stroke-linecap="round"/>`).join('') + `</g>`);
   if (fx && fx.eye === 'mark') out.push(`<circle cx="100" cy="62" r="13" fill="${THEME.mint}" opacity=".28"/>` + [0, 1, 2, 3, 4, 5].map(k => { const a = k * Math.PI / 3 - Math.PI / 2;
@@ -129,6 +129,8 @@ function drawCat(ph, seed, opts = {}){
   // нос, рот, усы
   out.push(`<path d="M95 95 Q100 93 105 95 L100 100 Z" ${st(THEME.pink, 2.6)}/>`);
   if (expr === 'flop') out.push(`<path d="M90 102 Q100 117 110 102 Q100 106 90 102 Z" ${st(THEME.pink, 3)}/>`);
+  else if (expr === 'proud') out.push(`<path d="M100 100 Q100 106 95 106 Q91 106 89 100.5 M100 100 Q100 106 105 106 Q109 106 111 100.5" fill="none" stroke="${O}" stroke-width="3" stroke-linecap="round"/>`); // лёгкая улыбка
+  else if (expr === 'sly') out.push(`<path d="M100 100 Q100 105 95 105 Q92 105 91 102 M100 100 Q101 104.5 106 104 Q110 103 112 98.5" fill="none" stroke="${O}" stroke-width="3" stroke-linecap="round"/>`); // ухмылка набок
   else out.push(`<path d="M100 100 Q100 105 95 105 Q92 105 91 102 M100 100 Q100 105 105 105 Q108 105 109 102" fill="none" stroke="${O}" stroke-width="3" stroke-linecap="round"/>`);
   if (ph.mouth === 'fang') out.push(`<path d="M91.5 103 L94 113 L98 104.5 Z" ${st(THEME.white, 2.4)}/>`);
   if (expr === 'tongue') out.push(`<path d="M97 104 Q97 112 101 112 Q105 112 104 104 Z" ${st(THEME.pink, 2.4)}/>`);
@@ -140,6 +142,24 @@ function drawCat(ph, seed, opts = {}){
   const ACC = opts.acc && GROOM.acc[opts.acc];
   if (ACC && opts.acc.startsWith('collar')) out.push(`<path d="M74 119 Q100 132 126 119" fill="none" stroke="${O}" stroke-width="10" stroke-linecap="round"/><path d="M74 119 Q100 132 126 119" fill="none" stroke="${ACC.c}" stroke-width="5" stroke-linecap="round"/>` +
     (opts.acc === 'collar_gold' ? `<circle cx="100" cy="131" r="5" fill="${GOLD}" ${st(GOLD, 2.4)}/>` : ''));
+  // правки 6: украшения салона (kind). Шея — ниже подбородка (голова кончается на y≈121); узор, глаза, уши и хвост не закрываются
+  if (ACC && ACC.kind && ACC.kind !== 'wreath' && ACC.kind !== 'clip'){ const K = ACC.kind, c = ACC.c, c2 = ACC.c2 || '#FFFFFF', neck = 'M76 119 Q100 132 124 119';
+    const q = t => [(1 - t) * (1 - t) * 78 + 2 * (1 - t) * t * 100 + t * t * 122, (1 - t) * (1 - t) * 119 + 2 * (1 - t) * t * 134 + t * t * 119]; // точки на шее
+    if (K === 'scarf') out.push(`<path d="${neck}" fill="none" stroke="${O}" stroke-width="13" stroke-linecap="round"/><path d="${neck}" fill="none" stroke="${c}" stroke-width="8" stroke-linecap="round"/>` +
+      `<path d="M84 121 l2 7 M96 124 l1 7 M108 124 l-1 7 M118 121 l-2 7" stroke="${c2}" stroke-width="2.6" stroke-linecap="round"/><path d="M88 125 L82 150 L93 151 L97 127 Z" ${st(c, 3)}/>` +
+      `<path d="M84 136 h9 M83 143 h9" stroke="${c2}" stroke-width="2.4"/><path d="M82 151 v4 M86 151 v5 M90 151 v4" stroke="${O}" stroke-width="2.2" stroke-linecap="round"/>`);
+    if (K === 'bandana') out.push(`<path d="M76 119 Q100 130 124 119 L101 147 Q100 149 99 147 Z" ${st(c, 3)}/><path d="M80 121 Q100 130 120 121" fill="none" stroke="#fff" stroke-width="2" opacity=".35"/>` +
+      [[91, 127], [106, 127], [99, 137], [113, 123], [86, 123]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.1" fill="${c2}"/>`).join(''));
+    if (K === 'tie') out.push(`<path d="${neck}" fill="none" stroke="${O}" stroke-width="5.5" stroke-linecap="round"/><path d="${neck}" fill="none" stroke="${c}" stroke-width="2.6" stroke-linecap="round"/>` +
+      `<path d="M100 128 L85 120 Q83 128 85 136 Z M100 128 L115 120 Q117 128 115 136 Z" ${st(c, 2.6)}/><path d="M88 124 l5 3 M112 124 l-5 3" stroke="#fff" stroke-width="1.6" opacity=".45"/><rect x="96" y="124" width="8" height="8" rx="2.5" ${st(c, 2.2)}/>`);
+    if (K === 'bell') out.push(`<path d="${neck}" fill="none" stroke="${O}" stroke-width="7" stroke-linecap="round"/><path d="${neck}" fill="none" stroke="${c}" stroke-width="4" stroke-linecap="round"/>` +
+      `<path d="M94.5 136 Q94 128 100 127.5 Q106 128 105.5 136 Z" ${st(GOLD, 2.2)}/><path d="M93 136 h14" ${st(GOLD, 2.2)}/><circle cx="100" cy="138.5" r="1.8" fill="${O}"/><path d="M97 130 q1.5 -1.5 3 -1.6" stroke="#fff" stroke-width="1.4" fill="none" opacity=".7"/>`);
+    if (K === 'medal'){ const heart = c !== GOLD; out.push(`<path d="M78 119 Q100 134 122 119" fill="none" stroke="${O}" stroke-width="3.4" stroke-linecap="round"/><path d="M78 119 Q100 134 122 119" fill="none" stroke="${GOLD}" stroke-width="1.6" stroke-dasharray="2.4 1.6" stroke-linecap="round"/>` +
+      (heart ? `<path d="M100 146 C88 138 92 129 100 134 C108 129 112 138 100 146 Z" ${st(c, 2.4)}/><path d="M95 135 q2 -2 4 -1" stroke="#fff" stroke-width="1.5" fill="none" opacity=".7"/>`
+        : `<path d="M100 129 l2.6 5.3 5.8 .8 -4.2 4.1 1 5.8 -5.2 -2.7 -5.2 2.7 1 -5.8 -4.2 -4.1 5.8 -.8 z" ${st(GOLD, 2.2)}/><circle cx="98" cy="135" r="1.1" fill="#fff" opacity=".8"/>`)); }
+    if (K === 'pearls') out.push(Array.from({ length: 11 }, (_, i) => { const [x, y] = q(i / 10), big = i === 5; return `<circle cx="${x.toFixed(1)}" cy="${(y + (big ? 2.5 : 0)).toFixed(1)}" r="${big ? 3.8 : 2.6}" fill="${c}" stroke="${O}" stroke-width="1.3"/><circle cx="${(x - .8).toFixed(1)}" cy="${(y - .9 + (big ? 2.5 : 0)).toFixed(1)}" r="${big ? 1.2 : .8}" fill="#fff"/>`; }).join(''));
+    if (K === 'daisy') out.push(`<path d="${neck}" fill="none" stroke="${O}" stroke-width="10" stroke-linecap="round"/><path d="${neck}" fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round"/>` +
+      [0, 1, 2, 3, 4, 5].map(i => { const a = i * Math.PI / 3; return `<ellipse cx="${(100 + Math.cos(a) * 5.5).toFixed(1)}" cy="${(131 + Math.sin(a) * 5.5).toFixed(1)}" rx="3.6" ry="2.4" transform="rotate(${i * 60} ${(100 + Math.cos(a) * 5.5).toFixed(1)} ${(131 + Math.sin(a) * 5.5).toFixed(1)})" ${st('#FFFFFF', 1.4)}/>`; }).join('') + `<circle cx="100" cy="131" r="3" ${st(GOLD, 1.4)}/>`); }
   // дополнение 3: праздничный наряд (только облик): шарфик на шее, колпачок на голове
   if (opts.hol === 'scarf') out.push(`<path d="M72 117 Q100 134 128 117" fill="none" stroke="${O}" stroke-width="14" stroke-linecap="round"/><path d="M72 117 Q100 134 128 117" fill="none" stroke="#E2453C" stroke-width="9" stroke-linecap="round"/>` +
     `<path d="M80 121 l4 8 M92 125 l3 8 M106 125 l-2 8 M118 121 l-4 8" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>` +
@@ -147,6 +167,12 @@ function drawCat(ph, seed, opts = {}){
   if (opts.hol === 'hat') out.push(`<g transform="translate(104 50) rotate(12)"><path d="M-34 0 Q-26 -40 4 -50 Q34 -58 50 -28 Q40 -36 30 -32 Q30 -14 34 0 Z" ${st('#E2453C', 3.6)}/>` +
     `<path d="M-24 -6 Q-16 -34 6 -42" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" opacity=".45"/>` +
     `<rect x="-40" y="-8" width="80" height="16" rx="8" ${st('#FFFFFF', 3.6)}/><circle cx="50" cy="-26" r="9" ${st('#FFFFFF', 3.2)}/></g>`);
+  // правки 6: венок — над макушкой между ушами (выше «М» на лбу, не заходит на уши); заколка — у основания правого уха, не у глаза
+  if (ACC && ACC.kind === 'wreath') out.push(`<path d="M88 45 Q100 31 112 45" fill="none" stroke="${O}" stroke-width="6" stroke-linecap="round"/><path d="M88 45 Q100 31 112 45" fill="none" stroke="#3FA885" stroke-width="3" stroke-linecap="round"/>` +
+    [[90.5, 41.5, ACC.c], [95, 37.5, ACC.c2], [100, 36, ACC.c], [105, 37.5, ACC.c2], [109.5, 41.5, ACC.c]].map(([x, y, c]) => `<circle cx="${x}" cy="${y}" r="3.3" ${st(c, 1.6)}/><circle cx="${x}" cy="${y}" r="1" fill="${c === GOLD ? '#E2453C' : GOLD}"/>`).join('') +
+    `<path d="M92.6 38.6 l1.2 -3.2 M107.4 38.6 l-1.2 -3.2" stroke="#2E8A6C" stroke-width="2" stroke-linecap="round"/>`);
+  if (ACC && ACC.kind === 'clip') out.push(ACC.c === GOLD ? `<path d="M136 72 l1.6 3.3 3.6 .5 -2.6 2.5 .6 3.6 -3.2 -1.7 -3.2 1.7 .6 -3.6 -2.6 -2.5 3.6 -.5 z" ${st(GOLD, 1.8)}/>`
+    : `<circle cx="134.5" cy="78" r="3.4" ${st(ACC.c, 1.6)}/><circle cx="138.5" cy="77.5" r="3.2" ${st(ACC.c, 1.6)}/><path d="M136 74.5 q1 -4 4 -4.5 q-1 3 -4 4.5" fill="#3FA885" stroke="${O}" stroke-width="1.2"/><circle cx="133.5" cy="77" r=".9" fill="#fff"/>`);
   if (ACC && opts.acc.startsWith('bow')) out.push(`<g transform="translate(122 52) rotate(18)"><path d="M0 0 L-13 -8 L-13 8 Z M0 0 L13 -8 L13 8 Z" ${st(ACC.c, 2.6)}/><circle r="4" ${st(ACC.c, 2.4)}/></g>`);
   if (opts.groomed) for (let i = 0; i < 3; i++){ const a = -0.4 + i * 1.3, x = 100 + Math.cos(a) * 62, y = 120 + Math.sin(a) * 50;
     out.push(`<g class="twinkle" style="animation-delay:${(i * .5).toFixed(1)}s">${star4(x, y, 5.5, '#FFFFFF', 1.6, '#8FC9E8')}</g>`); }

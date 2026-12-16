@@ -1,278 +1,8 @@
-/* =====================================================================
-   13. ИНИЦИАЛИЗАЦИЯ И ОТЛАДОЧНЫЕ ИНСТРУМЕНТЫ
-   Отладка: 5 касаний по логотипу или адрес с #debug.
-   ===================================================================== */
-const Debug = {
-  /** Пульт этапа 3: прослушать все звуки и посмотреть эффекты. */
-  /** Голоса котов: прослушать каждую из 8 записей и голоса разных котов. Открывается и по адресу …index.html#voices. */
-  voicePanel(box){ Sound.unlock(); const sec = el('div', { class: 'box', id: 'voices', style: 'grid-column:1/-1' }, el('h3', { text: '🔊 Голоса котов' }),
-      el('p', { class: 'muted', text: 'Настоящие записи из папки sounds/. Голос кота — по seed: одна из 5 записей мяуканья и одна из 3 мурчания; высота зависит от размера и возраста (котята и маленькие выше, большие ниже) и чуть-чуть от самого кота.' }));
-    const st = el('p', { class: 'muted' }); sec.append(st); const upd = () => { st.textContent = CatVoice.ready() === 8 ? 'Загружено записей: 8 из 8.' :
-      `Загружено записей: ${CatVoice.ready()} из 8. ${location.protocol === 'file:' ? 'Файл открыт локально — записи не загружаются, будет тишина.' : 'Нет звука — проверь папку sounds/ рядом с index.html.'}`; };
-    upd(); setTimeout(upd, 1500);
-    const row = () => { const r = el('div', { class: 'row', style: 'flex-wrap:wrap;justify-content:flex-start;gap:6px;margin:4px 0' }); sec.append(r); return r; };
-    const btn = (r, t, f) => r.append(el('button', { class: 'btn small alt', text: t, onclick: () => { Sound.unlock(); Sound.lastAt = performance.now(); f(); upd(); } }));
-    sec.append(el('b', { text: 'Записи' })); const rm = row(); CAT_SOUNDS.meow.forEach((u, i) => btn(rm, `мяу ${i + 1}`, () => CatVoice.raw('meow', i)));
-    const rp = row(); CAT_SOUNDS.purr.forEach((u, i) => btn(rp, `мур ${i + 1}`, () => CatVoice.raw('purr', i))); btn(rp, '⏹ стоп', () => CatVoice.stop());
-    const desc = V => `запись мяу ${V.meow + 1}, мур ${V.purr + 1}, высота ×${V.rate.toFixed(2)}`;
-    const demo = [['Котёнок', Voice.make(101, 'normal', false)], ['Маленький кот', Voice.make(202, 'small', true)], ['Обычный кот', Voice.make(303, 'normal', true)], ['Большой кот', Voice.make(404, 'big', true)]];
-    sec.append(el('b', { text: 'Примеры голосов' }));
-    for (const [nm, V] of demo){ const r = row(); r.append(el('span', { style: 'min-width:120px;font-weight:800', text: nm }));
-      btn(r, 'мяу', () => { CatVoice.stopAll(); CatVoice.lastAny = -1e9; CatVoice.meow(V); }); btn(r, 'мур', () => { CatVoice.stop(); CatVoice.purr(V, 3); }); r.append(el('span', { class: 'muted', text: desc(V) })); }
-    const own = S ? Cats.list().filter(c => c.home !== 'retired' && !c.myth).slice(0, 8) : [];
-    if (own.length){ sec.append(el('b', { text: 'Твои коты' })); own.forEach(c => { const r = row(), V = Voice.of(c); r.append(el('span', { style: 'min-width:120px;font-weight:800', text: c.name }));
-      btn(r, 'мяу', () => { CatVoice.stopAll(); CatVoice.lastAny = -1e9; Sound.catMeow(c); }); btn(r, 'мур', () => { CatVoice.stop(); Sound.catPurr(c, 3); }); r.append(el('span', { class: 'muted', text: desc(V) })); }); }
-    box.append(sec); return sec; },
-  juice(box){
-    const row = el('div', { class: 'row' }), b = (t, f) => row.append(el('button', { class: 'btn small alt', text: t, onclick: e => { Sound.lastAt = performance.now(); f(e); } }));
-    Object.keys(SFX).forEach(n => b(n, () => Sound.play(n)));
-    Debug.voicePanel(box); b('дождь вкл/выкл', () => Ambient.rain(!Ambient.rainNodes));
-    b('сердечки', e => FX.hearts(e.clientX, e.clientY)); b('искры', e => FX.sparkle(e.clientX, e.clientY)); b('пыль', e => FX.dust(e.clientX, e.clientY));
-    b('+25 монет', () => Economy.addCoins(25)); b('праздник', () => FX.celebrate('Семейная тайна!', 'Проверка праздника.', 'big', UI.catArt(Cats.list()[0], 'cel')));
-    b('редкий', () => FX.celebrate('Редкий котёнок!', 'Проверка особого звука.', 'rare', null, 'Почему: проверка'));
-    b('легендарный', () => FX.celebrate('Легендарный котёнок!', 'Проверка особого звука.', 'legendary'));
-    box.replaceChildren(row);
-  },
-  render(){
-    const s = $('#scr-debug'), pre = el('pre', { text: 'Нажми «Запустить проверки».' }), gal = el('div', { class: 'grid' }), ta = el('textarea');
-    s.replaceChildren(el('h2', { text: 'Отладка' }),
-      el('button', { class: 'btn', text: 'Запустить проверки', onclick: () => { pre.textContent = Debug.runTests().join('\n'); } }),
-      el('button', { class: 'btn alt', text: 'Галерея 12 котов', onclick: () => Debug.gallery(gal) }),
-      el('button', { class: 'btn alt', text: 'Пример семьи', onclick: () => Debug.family(gal) }),
-      el('button', { class: 'btn alt', text: 'Новые окрасы', onclick: () => Debug.gallery2(gal) }),
-      el('button', { class: 'btn alt', text: 'Редкие и легендарные (А9)', onclick: () => Debug.galleryFx(gal) }),
-      el('button', { class: 'btn alt', text: 'Мифические + редкие + легендарные', onclick: () => Debug.galleryAll(gal) }),
-      el('button', { class: 'btn alt', text: 'Симуляция редкости', onclick: () => { const r = Debug.raritySim(3000, 1); delete r.scores; pre.textContent = JSON.stringify(r, null, 1); } }),
-      el('button', { class: 'btn alt', text: 'Звуки и эффекты', onclick: () => Debug.juice(gal) }),
-      el('button', { class: 'btn', text: '🔊 Голоса котов', onclick: () => { gal.replaceChildren(); Debug.voicePanel(gal); } }),
-      el('button', { class: 'btn alt', text: 'Код сохранения', onclick: () => { ta.value = Save.exportCode(); } }),
-      el('button', { class: 'btn alt', text: 'Импорт кода', onclick: () => { try {
-        const v = ta.value.trim();
-        if (v.startsWith('MUR1.')) { Social.acceptCat(v); UI.toast('Кот принят в гости!'); }
-        else { S = Save.importCode(v); UI.toast('Сохранение загружено'); }
-      } catch (e) { UI.toast(e instanceof CodeError ? e.message : 'Не получилось'); } } }),
-      el('button', { class: 'btn alt', text: 'Код первого кота', onclick: () => { const c = Cats.list()[0]; if (c) ta.value = CatCode.encode(c); } }),
-      el('button', { class: 'btn alt', text: 'Проверить свои данные', onclick: () => { Social._c = null; const C = Social.custom();
-        pre.textContent = `«Свои коты и пасхалки»: котов ${C.cats.length}, табличек ${C.signs.length}, особых заказов ${C.orders.length}.\n` + (C.errs.length ? 'Ошибки (эти записи пропущены):\n' + C.errs.join('\n') : 'Ошибок нет.'); } }),
-      ta, pre, gal);
-  },
-  /** Генотип по описанию: { color:'orange' } → гомозигота; { color:['black','orange'] } → как есть; остальное — дикий тип. */
-  geno(spec, R){ const g = Genetics.randomGenotype(R || mulberry32(1));
-    for (const gid of GENE_IDS){ const v = spec[gid]; if (v) g[gid] = Array.isArray(v) ? v.slice() : [v, v];
-      else if (GENES[gid].kind === 'trait') g[gid] = ['none', 'none'];
-      else { const top = ({ color:'black', pattern:'tabby' })[gid] || Genetics.alleleIds(gid).filter(a => !GENES[gid].alleles[a].mutant).sort((x, y) => GENES[gid].alleles[y].rank - GENES[gid].alleles[x].rank)[0]; g[gid] = [top, top]; } }
-    return g; },
-  /** Галерея для визуальной проверки: 12 существенно разных котов. */
-  GALLERY: [
-    { name:'Рыжик', char:'proud', seed:11, g:{ color:'orange', pattern:'tabby', ears:'pointy', eyes:'green', tail:'long', fur:'short' } },
-    { name:'Уголёк', char:'sly', seed:22, g:{ color:'black', pattern:'solid', eyes:'amber', paws:'socks', tail:'curly' } },
-    { name:'Зефир', char:'sleepy', seed:33, g:{ color:'cream', pattern:'solid', ears:'round', eyes:'blue', mouth:'puffy', fur:'long', size:'small', fluffy:'fluffy' } },
-    { name:'Профессор', char:'busy', seed:44, g:{ color:'gray', pattern:'spots', ears:'long', mouth:'whiskers', paws:'mittens', size:'big', tail:'bob' } },
-    { name:'Клякса', char:'goof', seed:55, g:{ color:['black','orange'], pattern:'patches', ears:'pointy', eyes:'amber', tail:'long' } },
-    { name:'Пломбир', char:'dreamer', seed:66, g:{ color:'gray', pattern:'tabby', ears:'round', eyes:'green', tail:'curly', fur:'long' } },
-    { name:'Лаванда', char:'klutz', seed:77, g:{ color:'lilac', pattern:'solid', ears:'pointy', eyes:'blue', fur:'rex', mouth:'puffy' } },
-    { name:'Булочка', char:'calm', seed:88, g:{ color:'orange', pattern:'swirl', ears:'round', eyes:'amber', paws:'beans', size:'small' } },
-    { name:'Сэр Усач', char:'proud', seed:99, g:{ color:'gray', pattern:'solid', ears:'tufted', eyes:'odd', mouth:'moustache', paws:'socks' } },
-    { name:'Пружинка', char:'goof', seed:111, g:{ color:'cream', pattern:'tabby', ears:'long', eyes:'green', tail:'spring', size:'small' } },
-    { name:'Оракул', char:'calm', seed:122, g:{ color:'lilac', pattern:'swirl', ears:'tufted', eyes:'third', fur:'long', tail:'long' } },
-    { name:'Шептун', char:'sly', seed:133, g:{ color:['black','orange'], pattern:'tabby', ears:'long', eyes:'third', quiet:'quiet', curious:'curious', mouth:'whiskers' } },
-  ],
-  /** Дополнение 1: галерея новых окрасов, узоров и мутаций (на одобрение). */
-  GALLERY2: [
-    { name:'Снежок', char:'proud', seed:301, g:{ color:'white', pattern:'solid', ears:'pointy', eyes:'blue', fur:'long', tail:'long' } },
-    { name:'Туча', char:'sleepy', seed:302, g:{ color:'smoke', pattern:'solid', ears:'round', eyes:'amber', fur:'long', size:'big' } },
-    { name:'Трюфель', char:'busy', seed:303, g:{ color:'chocolate', pattern:'tabby', ears:'pointy', eyes:'green', mouth:'whiskers' } },
-    { name:'Корица', char:'goof', seed:304, g:{ color:'cinnamon', pattern:'ticked', ears:'long', eyes:'amber', tail:'long', size:'small' } },
-    { name:'Сапфир', char:'calm', seed:305, g:{ color:'blue', pattern:'solid', ears:'round', eyes:'amber', mouth:'puffy', size:'big' } },
-    { name:'Ложечка', char:'sly', seed:306, g:{ color:'silver', pattern:'tabby', ears:'pointy', eyes:'green', paws:'socks' } },
-    { name:'Сиам', char:'proud', seed:307, g:{ color:'black', pattern:'point', ears:'pointy', eyes:'blue', tail:'long' } },
-    { name:'Мрамор', char:'klutz', seed:308, g:{ color:'orange', pattern:'marble', ears:'pointy', eyes:'green', tail:'curly' } },
-    { name:'Манишка', char:'dreamer', seed:309, g:{ color:'black', pattern:'bicolor', ears:'round', eyes:'amber', paws:'socks', tail:'bob' } },
-    { name:'Пастилка', char:'calm', seed:310, g:{ color:['blue', 'cream'], pattern:'patches', ears:'round', eyes:'green', fur:'long' } },
-    { name:'Апельсинка', char:'goof', seed:311, g:{ color:['chocolate', 'orange'], pattern:'solid', ears:'fold', eyes:'amber', size:'small' } },
-    { name:'Звездочка', char:'sly', seed:312, g:{ color:'golden', pattern:'bicolor', ears:'tufted', eyes:'odd', fur:'star', tail:'long' } },
-  ],
-  gallery2(box){ box.replaceChildren();
-    for (const d of this.GALLERY2){ const cat = Cats.make({ g: this.geno(d.g), name: d.name, seed: d.seed, char: d.char, quirk: 0 }), ph = Cats.pheno(cat);
-      box.append(this.card(cat, [phenoLabel('color', ph.color), phenoLabel('pattern', ph.pattern)].join(', ').toLowerCase() + (ph.fur === 'star' ? ', звёздный мех' : ''))); } },
-  /** Пример семьи: родители-носители рыжего и длинной шерсти, помёт из 4 по настоящему движку (зерно подобрано так, чтобы тайна раскрылась). */
-  FAMILY: { a:{ name:'Дымок', char:'calm', seed:201, g:{ color:['gray','orange'], pattern:['tabby','solid'], ears:['pointy','round'], eyes:['amber','green'], tail:['long','curly'], fur:['short','long'], paws:['socks','plain'] } },
-            b:{ name:'Ириска', char:'sly', seed:202, g:{ color:['gray','cream'], pattern:['solid','spots'], ears:['round','round'], eyes:['green','blue'], tail:['bob','curly'], fur:['short','long'], paws:['plain','mittens'] } } },
-  card(cat, sub){ const v = playerView(cat);
-    return el('div', { class: 'card' }, svgBox('art', drawCat(v.pheno, v.seed, { char: v.char, rarity: v.rarity.tier })),
-      el('div', { class: 'nm', text: cat.name }), el('div', { style: 'font-size:12px;color:var(--muted)', text: sub || CHARACTERS.find(c => c.id === v.char).name }),
-      el('div', { class: 'rar ' + v.rarity.tier, text: v.rarity.name })); },
-  gallery(box){
-    box.replaceChildren();
-    for (const d of this.GALLERY){ const cat = Cats.make({ g: this.geno(d.g), name: d.name, seed: d.seed, char: d.char, quirk: 0 });
-      const ph = Cats.pheno(cat), muts = GENE_IDS.filter(gid => Genetics.isVisibleMutation(gid, ph[gid])).map(gid => Genetics.phenoInfo(gid, ph[gid]).name);
-      box.append(this.card(cat, CHARACTERS.find(c => c.id === d.char).name + (muts.length ? ' · ' + muts.join(', ') : ''))); }
-  },
-  family(box){
-    box.replaceChildren();
-    const F = this.FAMILY, A = Cats.make({ g: this.geno(F.a.g), name: F.a.name, seed: F.a.seed, char: F.a.char, quirk: 0 }),
-      B = Cats.make({ g: this.geno(F.b.g), name: F.b.name, seed: F.b.seed, char: F.b.char, quirk: 1 });
-    let kids = [];
-    for (let z = 1; z < 500; z++){ const R = mulberry32(z); kids = [];
-      for (let i = 0; i < 4; i++){ const k = Genetics.makeKittenGenotype(A.g, B.g, R, 0); kids.push(k.g); }
-      const ph = kids.map(g => Genetics.phenotypeOf(g));
-      if (ph.filter(p => p.color === 'orange').length === 1 && ph.filter(p => p.fur === 'long').length === 1 && ph[0].fur !== 'long' && new Set(ph.map(p => p.ears + p.tail + p.pattern)).size === 4) break; }
-    const sub = cat => { const p = Cats.pheno(cat); return ['color', 'pattern', 'ears', 'tail', 'fur'].map(g => Genetics.phenoInfo(g, p[g]).name.toLowerCase()).join(', '); };
-    box.append(this.card(A, 'папа: ' + sub(A)), this.card(B, 'мама: ' + sub(B)));
-    box.append(el('div', { style: 'grid-column:1/-1;font-size:13px;color:var(--muted);text-align:center', text: 'Оба родителя серые и короткошёрстные, но тайно несут рыжий окрас и длинную шерсть. Помёт из 4 котят:' }));
-    const chars = ['goof', 'busy', 'proud', 'klutz'];
-    kids.forEach((g, i) => { const k = Cats.make({ g, name: 'Котёнок ' + (i + 1), seed: 300 + i, char: chars[i], quirk: 0 }); box.append(this.card(k, sub(k))); });
-  },
-  /** Дополнение 1: симуляция обычного разведения. Популяция из 12 «диких» котов, случайные пары, помёт по таблице,
-      котята с мутациями пополняют популяцию (старшие по кругу уходят в город). Возвращает доли уровней редкости,
-      долю котят без черт-действий и долю котят-пород. Редкость — только по фенотипу, как в игре. */
-  raritySim(N = 3000, seed = 7, runLen = 60){
-    const R = mulberry32(seed), tiers = { common:0, uncommon:0, rare:0, legendary:0 }, w1 = { common:0, uncommon:0, rare:0, legendary:0 };
-    let none = 0, breeds = 0, legBreeds = 0, n = 0, n1 = 0, scores = {};
-    while (n < N){ // одна «партия» игрока: 6 основателей, котята пополняют дом, раз в 15 котят приходят 2 бродяги
-      const pop = []; for (let i = 0; i < 6; i++) pop.push({ g: Genetics.wildGenotype(R), gen: 0 });
-      for (let k = 0; k < runLen && n < N; ){ const a = (R() * pop.length) | 0; let b = (R() * pop.length) | 0; if (a === b) b = (b + 1) % pop.length;
-        const L = Genetics.litterSize(R);
-        for (let j = 0; j < L && n < N; j++, k++){ const { g } = Genetics.makeKittenGenotype(pop[a].g, pop[b].g, R), ph = Genetics.phenotypeOf(g), r = rarityOf(ph);
-          tiers[r.tier]++; n++; scores[r.score] = (scores[r.score] || 0) + 1; if (!pop[a].gen && !pop[b].gen){ w1[r.tier]++; n1++; }
-          if (!Genetics.traitCount(g)) none++; const br = Genetics.breedOf(ph); if (br){ breeds++; if (br.legendary) legBreeds++; }
-          pop.push({ g, gen: 1 }); if (k % 15 === 14) pop.push({ g: Genetics.wildGenotype(R), gen: 0 }, { g: Genetics.wildGenotype(R), gen: 0 });
-          if (pop.length > 16) pop.splice((R() * pop.length) | 0, 1); } } }
-    const pc = (x, d = N) => +(x / d * 100).toFixed(2);
-    return { N, common: pc(tiers.common), uncommon: pc(tiers.uncommon), rare: pc(tiers.rare), legendary: pc(tiers.legendary),
-      noTraits: pc(none), breeds: pc(breeds), legendaryBreeds: pc(legBreeds),
-      wildParents: { n: n1, uncommon: pc(w1.uncommon, n1), rare: pc(w1.rare, n1), legendary: pc(w1.legendary, n1) }, scores }; },
-  /** Дополнение 2 (А9): галерея особого вида — 12 легендарных и 8 редких котов; у каждого свой набор эффектов. */
-  FXCATS: {
-    legendary: [
-      { name:'Звёздочка', char:'proud', seed:901, g:{ fur:'star', eyes:'blue', color:'white' } },
-      { name:'Двухвостка', char:'goof', seed:902, g:{ tail:'twin', color:'cream', fur:'long' } },
-      { name:'Звездочёт', char:'dreamer', seed:903, g:{ eyes:'third', pattern:'moon', color:'gray' } },
-      { name:'Рыжий король', char:'proud', seed:904, g:{ color:'orange', pattern:'solid', fur:'long', size:'big', strong:'strong' } },
-      { name:'Хранитель', char:'calm', seed:905, g:{ fluffy:'fluffy', curious:'curious', color:'cream', paws:'mittens', tail:'curly' } },
-      { name:'Странник', char:'sly', seed:906, g:{ quiet:'quiet', swim:'swim', color:'black', eyes:'blue', tail:'curly' } },
-      { name:'Пыль', char:'busy', seed:907, g:{ color:'silver', pattern:'ticked', eyes:'green', curious:'curious' } },
-      { name:'Лаванда', char:'sleepy', seed:908, g:{ color:'lilac', eyes:'odd', pattern:'spots' } },
-      { name:'Мохито', char:'klutz', seed:909, g:{ color:'mint', ears:'tufted', pattern:'tabby' } },
-      { name:'Самородок', char:'calm', seed:910, g:{ color:'golden', fur:'rex', pattern:'solid' } },
-      { name:'Улитка', char:'goof', seed:911, g:{ pattern:'swirl', mouth:'fang', color:'cinnamon' } },
-      { name:'Принц', char:'proud', seed:912, g:{ pattern:'point', eyes:'blue', paws:'beans', ears:'fold', color:'chocolate' } },
-    ],
-    rare: [
-      { name:'Сирень', char:'calm', seed:921, g:{ color:'lilac', eyes:'blue', pattern:'solid' } },
-      { name:'Пружинка', char:'goof', seed:922, g:{ tail:'spring', size:'small', color:'orange', pattern:'tabby' } },
-      { name:'Фрак', char:'proud', seed:923, g:{ color:'black', paws:'socks', pattern:'solid', mouth:'moustache' } },
-      { name:'Шептун', char:'sly', seed:924, g:{ quiet:'quiet', curious:'curious', ears:'long', eyes:'blue', pattern:'ticked', color:'gray' } },
-      { name:'Оракул', char:'dreamer', seed:925, g:{ color:'white', eyes:'odd', pattern:'bicolor' } },
-      { name:'Тюлень', char:'sleepy', seed:926, g:{ swim:'swim', fur:'short', ears:'round', strong:'strong', pattern:'marble', eyes:'blue', color:'gray' } },
-      { name:'Тенор', char:'busy', seed:927, g:{ loud:'loud', mouth:'whiskers', eyes:'green', color:'cinnamon', paws:'mittens' } },
-      { name:'Конвертик', char:'klutz', seed:928, g:{ ears:'fold', size:'big', color:'blue', pattern:'spots' } },
-    ],
-  },
-  fxCats(){ const mk = (d, i) => Cats.make({ g: this.geno(d.g, mulberry32(700 + i)), name: d.name, seed: d.seed, char: d.char, quirk: i % QUIRKS.length });
-    return { legendary: this.FXCATS.legendary.map(mk), rare: this.FXCATS.rare.map((d, i) => mk(d, i + 20)) }; },
-  fxSig(cat){ const ph = Cats.pheno(cat), fx = rareFx(ph, cat.seed, rarityOf(ph).tier); return fx ? ['aura', 'acc', 'eye', 'fur'].map(s => fx[s] || '-').join('|') : 'нет'; },
-  /** Мифический кот для показа (галерея, Котопедия): облик из MYTHS, остальные гены — дикий тип. */
-  mythSvg(id, uid){ const M = MYTHS[id], ph = { ...Genetics.phenotypeOf(this.geno(M.look, mulberry32(M.seed))), ...M.look };
-    return drawCat(ph, M.seed, { char: M.char, myth: id, rarity: 'mythic', uid }); },
-  /** Общая галерея на одобрение (Д2г + А9): 5 мифических, 12 легендарных, 8 редких. */
-  galleryAll(box){ const myth = MYTH_IDS.map(id => { const M = MYTHS[id];
-      return el('div', { class: 'card' }, svgBox('art', this.mythSvg(id, 'gm' + id)), el('div', { class: 'nm', text: M.name }),
-        el('div', { style: 'font-size:12px;color:var(--muted)', text: `${mythWhen(id).replace(/^./, s => s.toUpperCase())}. ${M.ability}` }), el('div', { class: 'rar mythic', text: 'Мифический' })); });
-    const tmp = el('div'); this.galleryFx(tmp);
-    box.replaceChildren(el('h3', { style: 'grid-column:1/-1', text: `${MYTH_IDS.length} мифических (за уровни 5, 10, 15, 20, 25, 50, зимний — за подарки под ёлкой, и три волны 3)` }), ...myth, ...tmp.childNodes); },
-  galleryFx(box){ const L = this.fxCats(), all = [...L.legendary, ...L.rare], sigs = all.map(c => this.fxSig(c));
-    const card = c => { const v = playerView(c), fx = rareFx(v.pheno, c.seed, v.rarity.tier);
-      return this.card(c, `${v.rarity.name}: ${rareFxNames(fx).join(', ') || '—'}`); };
-    box.replaceChildren(el('h3', { style: 'grid-column:1/-1', text: '12 легендарных' }), ...L.legendary.map(card), el('h3', { style: 'grid-column:1/-1', text: '8 редких' }), ...L.rare.map(card),
-      el('p', { style: 'grid-column:1/-1', class: 'muted', text: new Set(sigs).size === sigs.length ? 'Все наборы эффектов разные ✓' : 'Есть совпадения наборов!' })); },
-  /** Дополнение 2 (Б1): симуляция рыбалки «аккуратным игроком» (держит, когда центр зоны с учётом скорости ниже рыбы).
-      Возвращает долю поклёвок каждого вида, шанс вытащить рыбу и монеты в минуту (поклёвка + вываживание + 2 с на заброс). */
-  fishSim(N = 3000, seed = 31, cat = null, spot = 'port', ctx = 'all'){ /* этап 2: ctx 'all' — клюют все 30 рыб (для средних чисел), иначе { night, season } */ const R = mulberry32(seed), B = Fishing.bonus(cat), bites = {}, got = {}, tries = {}; let time = 0, coins = 0, leg = 0;
-    for (let i = 0; i < N; i++){ const id = Fishing.pick(R, B.leg, spot, ctx); bites[id] = (bites[id] || 0) + 1; if (FISH[id].tier === 'legendary') leg++;
-      time += Fishing.biteDelay(R, cat) + 2; const s = Fishing.start(id, cat, R); let r = null;
-      let hold = false, nx = 0; // «человеческая» реакция: решение раз в ~0,2 с, иногда с ошибкой
-      while (!r && s.t < 120){ if (s.t >= nx){ hold = (s.z + s.zh / 2 + s.v * .28 < s.f) !== (R() < .12); nx = s.t + .16 + R() * .1; } r = Fishing.step(s, 1 / 30, hold); }
-      time += s.t; tries[id] = (tries[id] || 0) + 1; if (r === 'caught'){ got[id] = (got[id] || 0) + 1; coins += FISH[id].price; } }
-    const catchRate = Object.fromEntries(FISH_IDS.map(id => [id, +((got[id] || 0) / (tries[id] || 1)).toFixed(2)]));
-    return { N, legendaryBite: leg / N, bites, catchRate, coinsPerMin: coins / (time / 60), stuck: 0 }; },
-  /** Этап 2: «Мурджек» по настоящей логике — игрок играет простую базовую стратегию. Возврат = выплаты / ставки. */
-  jackSim(N = 20000, seed = 7){ const R = mulberry32(seed), keep = S, uc = UI.updateCoins, ss = Save.schedule; S = newState(); S.coins = 1e9; UI.updateCoins = () => {}; Save.schedule = () => {}; let bet = 0, pay = 0; try {
-    for (let i = 0; i < N; i++){ const st = Casino.jackStart(10, R); bet += 10; if (st.end){ pay += st.end.pay; continue; }
-      let end = null; while (!end){ const r = S.casino.jack, t = Jack.total(r.p), soft = Jack.soft(r.p), d = Jack.val(r.d[0]);
-        if (r.p.length === 2 && !soft && (t === 11 || (t === 10 && d < 10) || (t === 9 && d >= 3 && d <= 6))){ bet += 10; end = Casino.jackDouble(R).end; break; }
-        const hit = soft ? t <= 17 || (t === 18 && d >= 9) : t <= 11 || (t === 12 && (d < 4 || d > 6)) || (t >= 13 && t <= 16 && d >= 7);
-        end = hit ? Casino.jackHit(R).end : Casino.jackStand(R).end; }
-      pay += end.pay; } } finally { S = keep; UI.updateCoins = uc; Save.schedule = ss; }
-    return { N, rtp: pay / bet }; },
-  /** Этап 2: «Кот на шкафу» — игрок всегда забирает на целевом множителе. Возврат = выплаты / ставки, у любой цели ≈ rtp. */
-  crashSim(N = 20000, seed = 9, target = 2){ const R = mulberry32(seed), keep = S, uc = UI.updateCoins, ss = Save.schedule; S = newState(); S.coins = 1e9; UI.updateCoins = () => {}; Save.schedule = () => {}; let pay = 0, hist = []; try {
-    for (let i = 0; i < N; i++){ Casino.crashStart(10, R); const at = S.casino.crash.at; hist.push(at); pay += at > target ? Casino.crashCash(target).pay : (Casino.crashFall(), 0); } } finally { S = keep; UI.updateCoins = uc; Save.schedule = ss; }
-    return { N, rtp: pay / (N * 10), max: hist.reduce((a, b) => Math.max(a, b), 0), instant: hist.filter(x => x < 1.01).length / N }; },  /** Дополнение 2: симуляция казино по настоящей логике выбора призов. Возврат — монеты + декор (по цене) + угощение (CONFIG.casino.treatValue);
-      «Ещё раз!» считается как ещё один прокрут (возврат = базовый / (1 − доля «Ещё раз!»)). */
-  /** Волна 0: симуляция опыта династии для трёх стилей игры (ожидаемые значения, без случайности).
-      Темп — действия за час игры; разовые источники (звёзды головоломок, открытия, рыбы, уровни «три в ряд», статьи) кончаются.
-      Возвращает часы игры до уровней 5/10/25/40/50, а для «10 минут в день» — ещё и дни. Debug.balanceSim() → таблица в консоль. */
-  STYLES: {
-    // этап 6: + выставки и экспедиции (за реальный день: их держат лимит и таймеры), рекорды мини-игр — за час игры
-    // Ядро 11: + мечты, раскрытые дела детектива и свои породы (за час игры); vet — проверок у ветеринара за час (для монет)
-    active:    { name:'Активный',       orders:7,   kittens:9,  fish:5, match:2,  guide:4, sessionMin:60, showsDay:3, tripsDay:5, games:2, dreams:.25, det:1,   breeds:.05, vet:1.5 },
-    collector: { name:'Коллекционер',   orders:3.5, kittens:20, fish:2, match:.5, guide:3, sessionMin:45, showsDay:2, tripsDay:3, games:.5, dreams:.4,  det:1.5, breeds:.15, vet:3 },
-    daily:     { name:'10 минут в день', orders:6,   kittens:10, fish:3, match:1,  guide:3, sessionMin:10, showsDay:1, tripsDay:2, games:.5, dreams:.2,  det:.8,  breeds:.05, vet:1 },
-  },
-  balanceSim(style, hours){ if (!style){ const t = {}; for (const k in this.STYLES) t[k] = this.balanceSim(k); console.table(t); return t; }
-    const P = this.STYLES[style], X = CONFIG.dynasty.xp, T = CONFIG.dynasty.levels, step = 1 / 60; // шаг — минута игры
-    const pool = { stars: Object.keys(LEVELS).length * 3, disc: Object.keys(BREEDS).length + GENE_IDS.reduce((n, g) => n + Object.values(GENES[g].alleles).filter(a => a.mutant).length, 0),
-      genes: GENE_IDS.reduce((n, g) => n + Object.keys(GENES[g].alleles).length, 0), fish: Object.keys(FISH).length, match: MATCH.levels.length, guide: GUIDE_IDS.length, story: typeof STORY !== 'undefined' ? STORY.length + 1 : 0, rec: 40, mybreed: BALANCE.core && BALANCE.core.breed ? BALANCE.core.breed.limit : 0 };
-    const left = { ...pool }, take = (k, want) => { const v = Math.min(left[k], want); left[k] -= v; return v; };
-    let xp = 0, h = 0; const at = {}, want = [5, 10, 25, 40, T.length], xpAt = [];
-    while (h < 400 && (hours ? xpAt.length < hours.length : xp < T[T.length - 1])){ h += step;
-      // этап 6: время на выставки (~1,5 мин), экспедиции (~1 мин) и мини-игры (~3 мин) уходит из времени на остальное
-      const busy = P.showsDay != null && (X.show || X.trip || X.game) ? Math.min(.6, (P.showsDay / (P.sessionMin / 60) * 1.5 + P.tripsDay / (P.sessionMin / 60) + P.games * 3) / 60) : 0, fr = 1 - busy;
-      const ord = P.orders * step * fr, kit = P.kittens * step * fr;
-      xp += ord * X.order + take('stars', ord * 2.4) * X.star + kit * X.birth;
-      // открытия: чем меньше неоткрытого, тем реже котёнок приносит новое (коллекционер ищет нарочно — чаще)
-      const pd = (style === 'collector' ? .1 : .05) * left.disc / pool.disc, pg = .25 * left.genes / pool.genes;
-      xp += take('disc', kit * pd) * X.discovery + take('genes', kit * pg) * X.gene;
-      xp += take('fish', P.fish * step * fr * .35 * left.fish / pool.fish) * X.fish + take('match', P.match * step * fr * .6) * X.matchLevel + take('guide', P.guide * step) * X.guide;
-      // этап 6: выставки и экспедиции — в реальный день (perH = в день / часов игры в день); сюжет — по главе за экспедицию; рекорды мини-игр редеют
-      if (P.showsDay != null){ const dayH = P.sessionMin / 60, tr = P.tripsDay / dayH * step;
-        xp += P.showsDay / dayH * step * (X.show || 0) + tr * (X.trip || 0) + take('story', tr * .35) * (X.story || 0) + take('rec', P.games * step * .5 * left.rec / pool.rec) * (X.game || 0); }
-      // Ядро 11: мечта (опыт), дела детектива (в среднем: 3 из 4 — котятами, часть — почти очевидные), свои породы (как открытие)
-      if (P.dreams != null) xp += P.dreams * step * fr * (X.dream || 0) + P.det * step * fr * (.75 * ((X.detective || 0) * .8) + .25 * (X.detectiveVet || 0)) + take('mybreed', P.breeds * step * fr) * (X.discovery || 0) * (BALANCE.core.breed.xp || 1);
-      for (const L of want) if (!at[L] && xp >= T[L - 1]) at[L] = +h.toFixed(1);
-      while (hours && xpAt.length < hours.length && h >= hours[xpAt.length] - 1e-9) xpAt.push(xp); }
-    if (hours) return xpAt;
-    const out = { стиль: P.name }; for (const L of want) out['ур.' + L + ', ч'] = at[L] || '>400';
-    out['опыт/ч в начале'] = Math.round(P.orders * (X.order + 2.4 * X.star) + P.kittens * X.birth);
-    if (P.sessionMin <= 10) for (const L of [10, 25, 50]) out['ур.' + L + ', дней'] = at[L] ? Math.ceil(at[L] * 60 / P.sessionMin) : '—';
-    return out; },
-  /** Ядро 11: оценка монет для трёх стилей (ожидаемые значения за час игры). Доход: заказы, выставки, экспедиции, рыбалка, мечты, награды за уровни,
-      коты-работники (копят по реальному времени, до 12 ч). Траты: постоянные (ветеринар, тихий уголок, угощения на ярмарке) и разовые
-      (комнаты, здания, лаборатория, декор дома и города). Возвращает, через сколько часов игры куплено всё разовое и сколько монет остаётся к 30 ч. */
-  coinSim(style){ if (!style){ const t = {}; for (const k in this.STYLES) t[k] = this.coinSim(k); console.table(t); return t; }
-    const P = this.STYLES[style], I = BALANCE.income, dayH = P.sessionMin / 60, L = BALANCE.core.lab, trip = Object.values(TRIP_LOCS).reduce((n, t) => n + t.coins, 0) / Object.keys(TRIP_LOCS).length;
-    const prize = BALANCE.w3.shows.prize.reduce((a, b) => a + b, 0) / BALANCE.w3.shows.prize.length, dreamC = BALANCE.core.dream.coins + BALANCE.core.dream.perTrait * 3;
-    const workers = 4, town = Math.min(24, I.town.maxHours) * I.town.coinsPerHour * workers / dayH; // за реальный день копится до 12 ч, в среднем 4 работника
-    const inc = { заказы: P.orders * 22, выставки: P.showsDay / dayH * prize, экспедиции: P.tripsDay / dayH * trip * .85, рыбалка: P.fish * 5, мечты: P.dreams * dreamC, уровни: 600 / 30, город: town };
-    const income = Object.values(inc).reduce((a, b) => a + b, 0), ex = P.vet / 3, adv = (L.advert.common + L.advert.uncommon + L.advert.rare) / 3, spendH = P.vet * CONFIG.vetPrice + ex * 10 * CONFIG.vetPrice * L.exam + P.kittens * .3 * L.corner + BALANCE.spend.fair.treat + P.dreams * 2 * adv + P.dreams * 3 * L.strays;
-    // по желанию и с пользой: проверки и полный осмотр (≈ треть от числа проверок), 2 объявления и 3 вызова бродяг на мечту
-    const once = Object.values(BALANCE.spend.rooms).reduce((a, b) => a + b, 0) + Object.values(BALANCE.spend.buildings).reduce((a, b) => a + b, 0) + L.map + Object.values(L.books).reduce((a, b) => a + b, 0)
-      + Object.values(L.upgrades).reduce((a, b) => a + b, 0) + (typeof DECOR !== 'undefined' ? Object.values(DECOR).reduce((n, d) => n + (d.price || 0), 0) : 0) + (typeof TDECOR !== 'undefined' ? Object.values(TDECOR).reduce((n, d) => n + (d.price || 0), 0) : 0);
-    const net = income - spendH, all = net > 0 ? +(once / net).toFixed(1) : '>400';
-    return { стиль: P.name, 'доход/ч': Math.round(income), 'из них город': Math.round(inc.город), 'траты/ч': Math.round(spendH), 'разовые траты': once, 'всё куплено к, ч': all, 'всё куплено к, дней': typeof all === 'number' ? Math.ceil(all / dayH) : '—', 'остаток к 30 ч': Math.round(Math.max(0, net * 30 - once)), 'объявлений на остаток': Math.floor(Math.max(0, net * 30 - once) / adv) }; },  casinoSim(N = 10000, seed = 2024){ const R = mulberry32(seed), C = CONFIG.casino, tot = C.wheel.reduce((n, x) => n + x.w, 0), cnt = {};
-    const decAvg = (() => { const l = Object.keys(DECOR).filter(id => !DECOR[id].ny && DECOR[id].price <= C.decorMaxPrice); return l.reduce((n, id) => n + DECOR[id].price, 0) / l.length; })();
-    let val = 0, again = 0; for (let i = 0; i < N; i++){ const x = Casino.wheelPick(R); cnt[x.id] = (cnt[x.id] || 0) + 1;
-      if (x.kind === 'coins') val += x.n; else if (x.kind === 'decor') val += decAvg; else if (x.kind === 'treat') val += C.treatValue * (x.n || 1); else if (x.kind === 'again') again++; }
-    const wheel = C.wheel.map(x => ({ id: x.id, got: (cnt[x.id] || 0) / N, want: x.w / tot }));
-    // слот: N оплаченных прокрутов, выпавшие бесплатные прокруты («три лапки») тут же доигрываются
-    let any = 0, jack = 0, coins = 0, dec = 0, spins = 0, freeGot = 0; for (let i = 0, fr = 0; i < N || fr > 0; i++){ if (i >= N) fr--; spins++;
-      const g = Array.from({ length: 9 }, () => Casino.reelPick(R)), p = Casino.slotPrize(g);
-      if (p){ any++; if (p.cat) jack++; coins += p.coins; dec += p.decor; if (p.free){ fr += p.free; freeGot += p.free; } } }
-    return { N, wheel, wheelLegendary: (cnt.legendary || 0) / N, wheelReturn: val / N / (1 - again / N) / C.wheelPrice,
-      slotAny: any / spins, slotJackpot: jack / spins, slotJackpotPerPaid: jack / N, slotReturn: coins / N / C.slotPrice, slotDecor: dec / N, slotFree: freeGot, slotSpins: spins }; },
-  /** Проверки этапа 1. Генетика (точный перебор, 1000+ симуляций) — этап 2. */
+/* Самопроверки Мурграда: Debug.runTests(). Игрокам не загружается (пункт 16): Debug.loadTests() подключает файл в режиме разработчика, на экране отладки и в tools/run-tests.ps1. */
+Object.assign(Debug, {
   runTests(){
+    // правки 1.3: на новой игре (начальный экран, котов нет) сначала начинаем игру, как кнопка «Пропустить»
+    if (typeof Title !== 'undefined' && S && !Object.keys(S.cats || {}).length) Title.skip();
     const out = [], ok = (cond, name) => out.push((cond ? 'OK   ' : 'FAIL ') + name);
     // 1. таблицы
     for (const gid of GENE_IDS){ const al = GENES[gid].alleles; const ranks = Object.values(al).map(a => a.rank);
@@ -429,7 +159,7 @@ const Debug = {
     // ===== ЭТАП 4: здания, заказы, генератор, бродячие коты, Котопедия =====
     { const sv = (L, a) => { const r = Puzzle.solve(L, a); return r ? r.moves : 999; }, PR = mulberry32(77);
       const T = { none:[], quiet:['sneak'], agile:['jump', 'knock'], fluffy:['smother'], curious:['search'], loud:['meow'], toasty:['smother', 'warm'], strong:['shove'], swim:['swim'] };
-      for (const [id, L] of Object.entries(LEVELS)){ const pair = !!L.pair, base = pair ? [[], []] : [];
+      for (const [id, L] of Object.entries(LEVELS)){ if (L.team) continue; /* командные задачи (пункт 21) проверяются отдельно */ const pair = !!L.pair, base = pair ? [[], []] : [];
         const n = sv(L, base); let bestM = 999, all = n < 999;
         for (const a of Object.values(T)) for (const b of pair ? [T.none, T.fluffy, T.loud] : [null]){ const m = sv(L, pair ? [a, b] : a); bestM = Math.min(bestM, m); if (m >= 999) all = false; }
         for (let i = 0; i < 12; i++){ const r = () => Genetics.actionsOf(Genetics.phenotypeOf(Genetics.randomGenotype(PR))); if (sv(L, pair ? [r(), r()] : r()) >= 999) all = false; }
@@ -609,7 +339,7 @@ const Debug = {
     // ===== ДОПОЛНЕНИЕ 1 · 7в: комнаты, пенсия, уход, альбом, декор =====
     { const keep = S; S = newState(); S.flags.tutorial = TUTORIAL.done;
       const mk = () => Cats.add(Cats.make({ g: Genetics.wildGenotype(mulberry32(randSeed())) }));
-      ok(ROOM_IDS.length === 6 && Places.openRooms().join() === 'living', '6 комнат, сначала открыта только Гостиная');
+      ok(ROOM_IDS.length === 10 && Places.openRooms().join() === 'living', '10 комнат (пункт 11: +4), сначала открыта только Гостиная');
       S.coins = 1000; ok(Rooms.open('bedroom').error && Places.total() === ROOMS.living.beds, 'Спальня закрыта, пока не выполнено 3 заказа');
       ORDERS.slice(0, 3).forEach(o => S.orders[o.id] = { at: 1 }); const c0 = S.coins, ro = Rooms.open('bedroom');
       ok(ro.ok && S.coins === c0 - ROOMS.bedroom.price && Places.total() === ROOMS.living.beds + ROOMS.bedroom.beds, 'Спальня открывается за монеты и заказы, даёт места');
@@ -664,7 +394,7 @@ const Debug = {
       ok(Math.abs(cs.wheelLegendary - .015) < .005 && cs.wheelReturn >= .7 && cs.wheelReturn <= .9, `колесо: легенда ${(cs.wheelLegendary * 100).toFixed(2)}%, возврат ${(cs.wheelReturn * 100).toFixed(0)}% цены`);
       ok(C.wheel.filter(x => x.kind === 'cat').length === 1 && C.wheel.find(x => x.kind === 'cat').tier === 'legendary' && C.wheel.length >= 7 && C.wheel.length <= 9, 'на колесе из котов — только легендарный, 6–8 других секторов');
       ok(Math.abs(cs.slotAny - Casino.slotOdds().any) < .02 && cs.slotAny >= .4 && cs.slotAny <= .6, `слот 3×3, ${N} прокрутов: выигрыш хоть на одной линии ${(cs.slotAny * 100).toFixed(1)}% (точно ${(Casino.slotOdds().any * 100).toFixed(1)}%)`);
-      ok(Math.abs(cs.slotJackpot - .03) < .007 && Math.abs(Casino.slotOdds().crown - .03) < .004, `слот: джекпот (три короны) ${(cs.slotJackpot * 100).toFixed(2)}% (точно ${(Casino.slotOdds().crown * 100).toFixed(2)}%), возврат монетами ${(cs.slotReturn * 100).toFixed(0)}%`);
+      ok(cs.slotJackpotPerPaid >= .013 && cs.slotJackpotPerPaid <= .017 && Math.abs(Casino.slotOdds().crown - .0145) < .003, `слот (правки 2.1): джекпот ${(cs.slotJackpotPerPaid * 100).toFixed(2)}% оплаченных, три короны (три короны) ${(cs.slotJackpot * 100).toFixed(2)}% (точно ${(Casino.slotOdds().crown * 100).toFixed(2)}%), возврат монетами ${(cs.slotReturn * 100).toFixed(0)}%`);
       ok(cs.slotReturn >= .82 && cs.slotReturn <= .93 && Casino.slotOdds().coinReturn >= .85 && Casino.slotOdds().coinReturn <= .9 && Casino.slotOdds().coinReturn < .95, `слот: возврат монетами ${(cs.slotReturn * 100).toFixed(1)}% по симуляции (точно ${(Casino.slotOdds().coinReturn * 100).toFixed(1)}%), не прибылен в среднем`);
       ok(cs.slotFree > 0 && C.line.paw.free === 3, `слот: «три лапки» — 3 бесплатных прокрута (выпало бесплатных: ${cs.slotFree} на ${N} оплаченных)`);
       { const k0 = S.coins; S.casino.slotFree = 1; const fs = Casino.spinSlot(mulberry32(3)); ok(!fs.error && fs.free && S.coins === k0 + ((fs.prize && fs.prize.coins) || 0) && Casino.slotFreeLeft() === ((fs.prize && fs.prize.free) || 0), 'слот: бесплатный прокрут не снимает ставку'); S.casino.slotFree = 0; }
@@ -1007,7 +737,7 @@ const Debug = {
       const cnt = s => (s.match(/<(rect|path|circle|ellipse|g|polygon|line|clipPath)\b/g) || []).length;
       ok(new Set(bgs).size === ids.length && ids.every((r, i) => bgs[i] !== night[i]), 'Волна 1: все комнаты нарисованы по-разному, днём и ночью — разный свет');
       ok(bgs.concat(night).every(s => !/<filter|filter=|feGaussian|feTurbulence/.test(s) && cnt(s) < 260), 'Волна 1: фон комнаты без SVG-фильтров и не больше 260 элементов (самый большой: ' + Math.max(...bgs.concat(night).map(cnt)) + ')');
-      ok(RoomArt.bg('kitchen', 'day') === RoomArt.bg('kitchen', 'day') && RoomArt._c.has('kitchen|day|0'), 'Волна 1: фон комнаты строится один раз и берётся из кеша');
+      ok(RoomArt.bg('kitchen', 'day') === RoomArt.bg('kitchen', 'day') && RoomArt._c.has('kitchen|day|0|' + (typeof Finish !== 'undefined' ? Finish.lv('kitchen') : 0)), 'Волна 1: фон комнаты строится один раз и берётся из кеша');
       ok(ids.every(r => ROOM_STYLE[r] && ROOM_WIN[r]), 'Волна 1: у каждой комнаты есть стиль и окно'); }
     { // Волна 1: все предметы перерисованы — у каждого есть рисунок, без фильтров, в разумном числе элементов, с объёмом
       const ids = Object.keys(DECOR), svg = id => DECOR_ART[id].back + DECOR_ART[id].front, cnt = s => (s.match(/<(rect|path|circle|ellipse|g|polygon|line)\b/g) || []).length;
@@ -1312,6 +1042,333 @@ const Debug = {
           ok(Lab.advert('color', 'zz').error && Lab.advert('__proto__', 'x').error, 'Ядро 11: неверное объявление отклоняется');
           const at0 = S.strays.at = 0; S.strays.at = Date.now(); const c1 = S.coins, cr = Lab.callStrays(); ok(cr.ok && S.coins === c1 - BALANCE.core.lab.strays && S.strays.at > at0, 'Ядро 11: «позвать бродяг сейчас» — новая компания за монеты');
         } finally { S = keep; UI.updateCoins = uc; } }
+      { // Пункты 2–4: стартовые коты и опыт при первом запуске
+        const keep = S, q = Dynasty.quiet; Dynasty.quiet = true;
+        try { let bad = 0, unc2 = 0, sexBad = 0; const t0 = performance.now();
+          for (let i = 0; i < 1000; i++){ S = newState(); if (i % 2) S.settings.advGen = true; Tutorial.start(); const P = Cats.list(); let u = 0;
+            for (const c of P){ const ph = Cats.pheno(c), t = rarityOf(ph).tier; if (t !== 'common' && t !== 'uncommon') bad++; if (t === 'uncommon') u++;
+              if (GENE_IDS.some(g => c.g[g].some(a => GENES[g].alleles[a].mutant))) bad++; if (c.myth) bad++; }
+            if (u > 1) unc2++; if (i % 2 && (P.length !== 2 || new Set(P.map(c => Adv.sex(c))).size !== 2)) sexBad++; }
+          ok(bad === 0 && unc2 === 0, `Пункт 3: 1000 стартов — без редких, легендарных, мифических и мутаций, не больше одного необычного (${Math.round(performance.now() - t0)} мс)`);
+          ok(sexBad === 0, 'Пункт 2: в продвинутой генетике стартовая пара — всегда кот и кошка');
+          S = newState(); Tutorial.start(); Cats.list().forEach(c => Codex.observe(c)); Dynasty.check(); Cats.dayTick();
+          ok(S.dyn.xp === 0 && Dynasty.level() === 1 && Object.keys(S.codex.genes).length > 0, 'Пункт 4: новая игра — после загрузки опыт 0 и уровень 1 (стартовые коты в Котопедии, но без опыта)');
+          S = newState(); const mk = (n, sx, col) => { const c = Cats.add(Cats.make({ g: Debug.geno({ color: col }), name: n, seed: n.length })); c.grownAt = 0; c.sex = sx; return c; };
+          mk('А', 'f', 'black'); mk('Б', 'f', 'gray'); mk('В', 'f', 'white'); delete S.settings.advGen; S.cats[Object.keys(S.cats)[0]].sex = 'f';
+          const fx = Adv.set(true); ok(fx && Cats.list().some(c => c.sex === 'm') && Cats.list().some(c => c.sex === 'f'), 'Пункт 2: включение продвинутой генетики посреди игры — у котов честно записан пол и есть пара');
+          S.dynName = 'Мурлыки'; ok(validateSave(S).length === 0, 'Пункт 1: название династии проходит проверку сохранения'); S.dynName = 'Я'.repeat(40); ok(validateSave(S).length > 0, 'Пункт 1: слишком длинное название отклоняется');
+        } finally { S = keep; Dynasty.quiet = q; } }
+      { // Пункт 14: несколько уровней сразу — одно общее окно
+        const keep = S, qc = UI.queueCel, q = Dynasty.quiet; S = newState(); S.flags.tutorial = TUTORIAL.done; Dynasty.quiet = false; let n = 0; UI.queueCel = () => { n++; return Promise.resolve(); };
+        try { for (let L = 2; L <= 6; L++) UI.levelUp(L); S.dyn.xp = CONFIG.dynasty.levels[5]; const s = UI.levelFlush();
+          ok(s && s.levels.length === 5 && s.title.includes('2–6') && n === 1 + s.choice.length, `Пункт 14: уровни 2–6 сразу — одно окно (${s ? s.rows.length : 0} строк), плюс выбор награды отдельно (${s ? s.choice.length : 0})`);
+          n = 0; ok(UI.levelFlush() === undefined && n === 0, 'Пункт 14: повторного окна нет');
+        } finally { S = keep; UI.queueCel = qc; Dynasty.quiet = q; } }
+      { // Пункты 6–7: слот встаёт ровно по выпавшим символам, колесо — ровно на выпавший сектор
+        const keep = S, uc = UI.updateCoins, q = Dynasty.quiet; S = newState(); S.flags.tutorial = TUTORIAL.done; S.coins = 1e6; UI.updateCoins = () => {}; Dynasty.quiet = true;
+        try { const R = mulberry32(606); let bad = 0, jump = 0, winBad = 0, prev = [['fish', 'fish', 'fish'], ['yarn', 'yarn', 'yarn'], ['paw', 'paw', 'paw']];
+          for (let k = 0; k < 500; k++){ S.wait = []; const r = Casino.spinSlot(R); if (r.error){ bad++; continue; } const vis = [];
+            for (let i = 0; i < 3; i++){ const n = 14 + i * 6, fin = SlotReel.col(r.grid, i), L = SlotReel.strip(prev[i], fin, n, R);
+              if (L.slice(0, 3).join() !== prev[i].join()) jump++; const v = L.slice(n, n + 3); if (v.join() !== fin.join()) bad++; vis[i] = v; prev[i] = fin; }
+            const grid = [0, 1, 2].flatMap(row => vis.map(col => col[row])); if (grid.join() !== r.grid.join() || JSON.stringify(Casino.slotLines(grid)) !== JSON.stringify(Casino.slotLines(r.grid))) winBad++; }
+          ok(bad === 0 && jump === 0 && winBad === 0, `Пункт 6: 500 вращений слота — видимое совпадает с результатом, выигрыш по видимым символам, без скачка в начале (${bad}/${jump}/${winBad})`);
+          const box = el('div'), res = el('div'); UI.casinoSlot(box, res, () => {}, () => {}); const fin = ['crown', 'paw', 'fish']; UI._slotSettle(1, fin);
+          ok([...UI._slotCols[1].firstChild.children].map(d => d.dataset.k).join() === fin.join() && /translateY\(0(px)?\)/.test(UI._slotCols[1].firstChild.style.transform), 'Пункт 6: после остановки в барабане ровно три выпавших символа, без сдвига');
+          let wb = 0, edge = 0; const Sx = WheelMath.sectors(); let rot = 0;
+          for (let k = 0; k < 500; k++){ S.wait = []; const r = Casino.spinWheel(false, R); if (r.error){ wb++; continue; } const s = Sx.find(z => z.x.id === r.sec.id); rot = WheelMath.target(rot, s, R); const u = WheelMath.under(rot);
+            if (!(u >= s.a0 && u < s.a1)) wb++; else if (Math.min(u - s.a0, s.a1 - u) < (s.a1 - s.a0) * .2) edge++; }
+          ok(wb === 0 && edge === 0, `Пункт 7: 500 вращений колеса — стрелка всегда внутри выпавшего сектора и не у края (${wb}/${edge})`);
+          ok(WheelMath.ease(0) === 0 && WheelMath.ease(1) === 1 && WheelMath.ease(.5) > .9 && WheelMath.ease(.99) < 1, 'Пункт 7: колесо замедляется плавно до остановки');
+          const svg = WheelArt.svg(0); ok(!/filter|<image|href=/.test(svg) && (svg.match(/<[a-z]/g) || []).length < 600, `Пункт 7: колесо без SVG-фильтров и картинок, элементов ${(svg.match(/<[a-z]/g) || []).length}`);
+        } finally { S = keep; UI.updateCoins = uc; Dynasty.quiet = q; } }
+      { // Пункты 8–9: кот на шкафу в стиле наших котов, стол «Мурджека»
+        const c0 = Cats.make({ g: Genetics.wildGenotype(mulberry32(8)), name: 'Шкафик' }), w1 = CasinoArt.wardrobe(c0), w0 = CasinoArt.wardrobe(null);
+        ok(/class="ccat"/.test(w1) && /class="cpose"/.test(w1) && /class="cwow"/.test(w1) && /<svg[^>]*>[\s\S]*<svg/.test(w1) && !/filter/.test(w1 + w0), 'Пункт 8: на шкафу — кот из catSprite (свой или котик казино), позы и «!», без фильтров');
+        const cards = JACK_SUITS.map(s => CasinoArt.card('7:' + s.id) + CasinoArt.card('king:' + s.id)).join(''), back = CasinoArt.card('2:ginger', true);
+        ok(JACK_SUITS.every(s => cards.includes(s.c)) && (cards.match(/rotate\(180\)/g) || []).length === 8 && (back.match(/<path/g) || []).length >= 2 && !/filter/.test(cards + back), 'Пункт 9: карты — лапки четырёх окрасов, угловые значки сверху и снизу, узорная рубашка');
+        ok(/МУРДЖЕК ПЛАТИТ 3 К 2/.test(CasinoArt.arcs()) && /Дилер берёт до 17/.test(CasinoArt.arcs()) && (CasinoArt.chips(40).match(/<g transform/g) || []).length === 1 && (CasinoArt.chips(30).match(/<g transform/g) || []).length === 2 && /class="jshoe"/.test(CasinoArt.shoe()), 'Пункт 9: надписи дугой, фишки разных номиналов, футляр с колодой'); }
+      { // Пункт 10: интерьеры зданий — богатый фон, окна по игровым суткам, всё нажимаемое нарисовано и откликается
+        let bad = [], maxEl = 0; for (const b of Object.keys(INTERIORS)){ const I = INTERIORS[b], svg = interiorSvg(b, []), n = (svg.match(/<[a-z]/g) || []).length; maxEl = Math.max(maxEl, n);
+          if (!INTERIOR_STYLE[b] || /filter/.test(svg) || n > 450) bad.push(b + ':фон/' + n);
+          for (const o of I.objs){ if (!iobjArt(o.k, 0, 0)) bad.push(b + ':' + o.k + ' без картинки'); if (!Array.isArray(o.say) || !o.say.length || !o.sfx) bad.push(b + ':' + o.k + ' без отклика'); }
+          if (I.objs.length < 3) bad.push(b + ': мало предметов'); }
+        ok(bad.length === 0, `Пункт 10: 13 интерьеров — у каждого фон в стиле Art, 3+ нажимаемых предмета с откликом, до ${maxEl} элементов${bad.length ? ' — ' + bad.slice(0, 4).join(', ') : ''}`);
+        const d = InteriorArt.build('cafe', 'day'), n = InteriorArt.build('cafe', 'night'); ok(d !== n && /aGlowWarm/.test(n), 'Пункт 10: вид из окна и свет ламп меняются по игровым суткам'); }
+      { // Пункт 12: дружелюбные мордочки — опущенные веки только у сонного, хитрый щурит один глаз, гордый улыбается, деловой без «хмурой» линии
+        const ph = Codex.samplePheno({}), face = ch => drawCat(ph, 3, { char: ch, uid: 'f' + ch }), droop = s => (s.match(/Q(84|116) 57 /g) || []).length;
+        ok(droop(face('sleepy')) === 2 && droop(face('sly')) === 1 && droop(face('proud')) === 0 && droop(face('busy')) === 0 && droop(face('calm')) === 0, 'Пункт 12: опущенные веки — только у сонного; хитрый щурит один глаз');
+        ok(/Q109 106 111 100\.5/.test(face('proud')) && /Q110 103 112 98\.5/.test(face('sly')) && /Q84 72\.5 94 79/.test(face('busy')), 'Пункт 12: гордый — лёгкая улыбка, хитрый — ухмылка, деловой — мягкий сосредоточенный прищур'); }
+      { // Пункт 13: крупный текст, контраст подписей, высокие кнопки фильтров
+        const b0 = S.settings.bigText; BigText.set(true); const on = document.body.classList.contains('bigtext') && S.settings.bigText === true && !validateSave(S).length;
+        BigText.set(false); const off = !document.body.classList.contains('bigtext') && !('bigText' in S.settings); if (b0) BigText.set(true);
+        const bad = JSON.parse(JSON.stringify(S)); bad.settings.bigText = 'yes'; ok(on && off && validateSave(bad).length > 0, 'Пункт 13: «Крупный текст» включается и выключается, чужое значение в сохранении отклоняется');
+        const lum = h => { const c = h.match(/[0-9a-f]{2}/gi).map(v => { v = parseInt(v, 16) / 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
+        const cr = (a, b) => (Math.max(lum(a), lum(b)) + .05) / (Math.min(lum(a), lum(b)) + .05), mu = getComputedStyle(document.documentElement).getPropertyValue('--muted').trim().replace('#', '');
+        ok(mu.length === 6 && cr(mu, 'EEE9F6') >= 4.5 && cr(mu, 'FFFFFF') >= 4.5, `Пункт 13: серые подписи на сиреневом — контраст ${cr(mu, 'EEE9F6').toFixed(1)}:1 (нужно ≥ 4.5)`); }
+      { // Пункт 15: перестройка экранов — вкладка «Коты», короткий «Дом», сетка занятий в «Городе»
+        const cur = UI.current, ao = UI._allOrders; UI._allOrders = false;
+        try { ok(document.querySelectorAll('#nav button').length === 5 && !!document.querySelector('#nav button[data-scr=cats]') && !!document.getElementById('scr-cats'), 'Пункт 15: в нижнем меню 5 вкладок, среди них «Коты»');
+          // правки 5: при 8 котах и меньше фильтров нет (только поиск и «Дома / В городе / Все»), иначе — кнопка «Фильтры» с панелью
+          UI.show('cats'); const C = document.getElementById('scr-cats'), few = Cats.list().length <= 8;
+          ok(!!C.querySelector('input[type=search]') && !!C.querySelector('.grid') && (few ? !C.querySelector('.collf') && !C.querySelector('.collfb') : C.querySelectorAll('.coll').length >= 3 && !!C.querySelector('.collf select')), `Пункт 15: «Коты» — список и поиск; фильтры ${few ? 'спрятаны (котов мало)' : 'и сортировка в панели «Фильтры»'}`);
+          UI.show('home'); const H = document.getElementById('scr-home'), ords = H.querySelectorAll('.order').length; ok(!H.querySelector('.coll') && !H.querySelector('input[type=search]') && (Orders.visible().length <= 3 || H.querySelectorAll('.order').length <= 3 + 1), `Пункт 15: «Дом» без длинной коллекции, заказов на экране ${ords}`);
+          UI.show('town'); const T = document.getElementById('scr-town'), g = T.querySelector('.w3list.tgrid'); ok(!!g && T.children[[...T.children].indexOf(g) - 1].tagName === 'H2' && (i => i < 0 || [...T.children].indexOf(g) < i)([...T.children].findIndex(x => x.id === 'strays')),'Пункт 15: в «Городе» занятия — сеткой значков сразу под картой'); }
+        finally { UI._allOrders = ao; UI.show(cur === 'debug' ? 'home' : cur); } }
+      { // Пункт 28: экономика с новыми миссиями — доска заданий не перевешивает остальное
+        const cs = Object.keys(Debug.STYLES).map(k => Debug.coinSim(k)), mc = Debug.missionCoins(Debug.STYLES.active);
+        ok(cs.every(r => r['доля миссий'] > 0 && r['доля миссий'] < .3) && mc.once > 0 && mc.once < 3000, 'Пункт 28: миссии дают ' + cs.map(r => `${r.стиль}: ${Math.round(r['доля миссий'] * 100)}% дохода`).join(', ') + `; разово — ${mc.once} монет`); }
+      { // Пункт 27: «Долгая игра» — дружба, сезоны, «Котик в гости»
+        const B = BALANCE.missions.long, keep = JSON.stringify({ f: S.friend, q: S.seasonq, l: S.lend, g: S.garden, n: S.night, fi: S.fish }), c0 = S.coins, cats0 = JSON.stringify(S.cats), ss = Save.schedule; Save.schedule = () => {};
+        const kinds = s => ['visit', 'dish', 'stat', 'harvest', 'fish'].includes(s.k) && (s.k !== 'visit' || Object.entries(s.need).every(([g, v]) => GENES[g] && phenoLabel(g, v))) && (s.k !== 'dish' || RECIPES[s.r]) && (s.k !== 'stat' || STAT_SRC[s.s]) && (s.k !== 'harvest' || PLANTS[s.p]);
+        ok(FRIEND_CHAINS.length >= 5 && FRIEND_CHAINS.every(c => c.steps.length >= 3 && c.steps.every(kinds)) && ['winter', 'spring', 'summer', 'autumn'].every(s => SEASON_CHAINS[s] && SEASON_CHAINS[s].steps.length === 5 && SEASON_CHAINS[s].steps.every(kinds)) && LEND_HOSTS.length >= 5 && LEND_HOSTS.every(h => [1, 2].includes(h.days)),
+          'Пункт 27: цепочки дружбы, по 5 сезонных дел на каждый сезон, просьбы одолжить кота на 1–2 дня — только видимые признаки');
+        try { delete S.friend; delete S.seasonq; delete S.lend; const cats = Cats.adults().filter(c => c.home !== 'guest');
+          // дружба: визит подходящим котом, потом блюдо (продукты тратятся)
+          const ch = FRIEND_CHAINS.find(c => c.steps[0].k === 'visit' && cats.some(x => Orders.matches(x, c.steps[0].need)));
+          if (ch){ const good = cats.find(x => Orders.matches(x, ch.steps[0].need)), bad = cats.find(x => !Orders.matches(x, ch.steps[0].need));
+            if (bad) ok(!!Longplay.friendDo(ch.id, bad.id).error && Longplay.fstep(ch.id) === 0, 'Пункт 27: неподходящий кот в гости не идёт, шаг не засчитан');
+            const r = Longplay.friendDo(ch.id, good.id); ok(r.ok && r.coins === B.step && Longplay.fstep(ch.id) === 1 && S.coins === c0 + B.step, `Пункт 27: шаг дружбы засчитан (+${B.step})`); }
+          const bear = FRIEND_CHAINS.find(c => c.id === 'fr_bear'); S.friend = { fr_bear: 1 }; Garden.st().bag = {}; ok(!!Longplay.friendDo('fr_bear').error, 'Пункт 27: без продуктов блюдо не отдать — просьба ждёт');
+          Garden.st().bag = { mint: 2, sunflower: 1 }; const rd = Longplay.friendDo('fr_bear'); ok(rd.ok && Garden.have('mint') === 0 && Longplay.fstep('fr_bear') === 2, 'Пункт 27: блюдо для друга тратит продукты рецепта');
+          S.friend = { fr_bear: bear.steps.length - 1 }; Garden.st().bag = { strawberry: 2 }; S.fish = S.fish || { bag: {} }; S.fish.bag = { [Object.keys(FISH)[0]]: 1 }; const c1 = S.coins, rf = Longplay.friendDo('fr_bear');
+          ok(rf.ok && rf.fin && S.coins === c1 + B.step + B.chain && !!Longplay.friendDo('fr_bear').error, `Пункт 27: последняя просьба — лучшие друзья (+${B.chain} сверху)`);
+          // сезон: 5 дел, на следующий год — заново
+          const d = new Date(2026, 6, 10), d2 = new Date(2027, 6, 10), sc = SEASON_CHAINS[Season.id(d)], hi = sc.steps.findIndex(s => s.k === 'harvest'), hs = sc.steps[hi]; Garden.st().bag = { [hs.p]: hs.n };
+          const f0 = Season.force; Season.force = null; const rs = Longplay.seasonDo(hi, null, d);
+          ok(rs.ok && Longplay.sdone(d).includes(hi) && !!Longplay.seasonDo(hi, null, d).error && Longplay.sdone(d2).length === 0 && Longplay.skey(new Date(2027, 0, 5)) === '2026-winter', 'Пункт 27: сезонное дело засчитано один раз за сезон, через год цепочка начинается заново');
+          Season.force = f0;
+          // котик в гости: занят, как в экспедиции; вовремя — гостинец, раньше — без штрафа
+          const h = LEND_HOSTS.find(x => !Object.keys(x.need).length), cat = cats[0];
+          if (cat){ const now = Date.now(), r1 = Longplay.lendStart(h.id, cat.id, now);
+            ok(r1.ok && Cats.busy(cat) === 'в гостях у жителя' && !W3.onTrip(cat.id) && !Longplay.lendCats(h).some(c => c.id === cat.id) && !!Longplay.lendStart(h.id, (cats[1] || cat).id, now).error && Board.items('friend').some(x => x.lend), 'Пункт 27: кот в гостях занят (его не выбрать), второй кот одновременно не едет');
+            const c2 = S.coins, early = Longplay.lendBack(now + 1000); ok(early.ok && !early.full && early.coins === 0 && S.coins === c2 && !Cats.busy(cat), 'Пункт 27: забрать раньше можно — без гостинца и без штрафа');
+            Longplay.lendStart(h.id, cat.id, now); const late = Longplay.lendBack(now + h.days * 864e5 + 1000); ok(late.full && late.coins === B.lendDay * h.days && S.coins === c2 + late.coins, `Пункт 27: вернулся вовремя — гостинец ${B.lendDay} за день`); }
+          ok(Longplay.valid(S) && validateSave(S).length === 0 && !Longplay.valid({ friend: { fr_owl: 9 } }) && !Longplay.valid({ seasonq: { key: 'x', done: [] } }) && !Longplay.valid({ lend: { cat: 'a', host: 'zz', start: 1, until: 2 } }) && !Longplay.valid({ lend: { cat: 'a', host: 'ln_goose', start: 1, until: Date.now() + 9e9 } }) && Longplay.valid({}),
+            'Пункт 27: повреждённые поля дружбы, сезона и гостей отклоняются');
+          const card = UI.friendCard({ fr: FRIEND_CHAINS[0] }).textContent + UI.seasonCard({ i: 0, s: SEASON_CHAINS[Season.id()].steps[0] }).textContent; ok(!/носит|генотип|аллел|скрыт/i.test(card), 'Пункт 27: карточки не выдают скрытых генов'); }
+        finally { const K = JSON.parse(keep); for (const [k, f] of [['friend', 'f'], ['seasonq', 'q'], ['lend', 'l'], ['garden', 'g'], ['night', 'n'], ['fish', 'fi']]) if (K[f] === undefined) delete S[k]; else S[k] = K[f]; S.coins = c0; S.cats = JSON.parse(cats0); Save.schedule = ss; } }
+      { // Пункт 26: «Поручения» — фотоохота, кухня, музей
+        const B = BALANCE.missions.errands, e0 = S.errands ? JSON.parse(JSON.stringify(S.errands)) : undefined, c0 = S.coins, g0 = JSON.stringify(S.garden || null), f0 = JSON.stringify(S.fish || null), it0 = JSON.stringify(S.items), ss = Save.schedule; Save.schedule = () => {};
+        ok(PHOTO_TASKS.length >= 5 && COOK_ORDERS.length >= 5 && MUSEUM_ITEMS.length >= 5 && COOK_ORDERS.every(o => RECIPES[o.r] && B.cook[o.r] > 0) && BOARD_SECTIONS.some(s => s[0] === 'tasks'), `Пункт 26: фотоохота ${PHOTO_TASKS.length}, кухня ${COOK_ORDERS.length}, музей ${MUSEUM_ITEMS.length} — на доске, раздел «Поручения»`);
+        try { delete S.errands; const cats = Cats.adults().filter(c => c.home !== 'guest');
+          // фотоохота: решает только то, что видно в кадре
+          const P = { place: 'town', filter: 'none', frame: 'none', cats: cats.slice(0, 3).map((c, i) => ({ id: c.id, x: 30 + i * 20, pose: 0, mood: 0 })) };
+          if (cats.length >= 3){ const m = Errands.photoMatches(P), r = Errands.photoSubmit(P), r2 = Errands.photoSubmit(P);
+            ok(m.some(t => t.id === 'ph_trio') && r.ok && r.coins === m.length * B.photo && !!r2.error && S.coins === c0 + r.coins, `Пункт 26: снимок «Трое на площади» засчитан один раз (+${B.photo} за задание)`); S.coins = c0; }
+          const v = Errands.view({ place: 'beach', filter: 'none', frame: 'none', cats: cats.slice(0, 1).map(c => ({ id: c.id, pose: 3, mood: 0 })) });
+          ok(!v.cats.length || (JSON.stringify(v.cats[0].ph) === JSON.stringify(playerView(cats[0]).pheno) && !('genes' in v.cats[0])), 'Пункт 26: фотоохота смотрит только на видимый облик котов в кадре');
+          // кухня: продукты тратятся, гурман — шедевр
+          Garden.st().bag = { catgrass: 4 }; const o = COOK_ORDERS.find(x => x.r === 'salad'), plain = cats.find(c => !Errands.gourmet(c)), gour = cats.find(c => Errands.gourmet(c));
+          const r1 = Errands.cookGive(o.id, plain ? plain.id : null), r2 = Errands.cookGive(o.id, null), r3 = Errands.cookGive(o.id, null, Date.now() + B.cookCooldownH * 36e5 + 1000);
+          ok(r1.ok && r1.coins === B.cook.salad && !!r2.error && r3.ok && Garden.have('catgrass') === 0 && !!Errands.cookGive(o.id, null, Date.now() + 3 * B.cookCooldownH * 36e5).error, `Пункт 26: блюдо тратит продукты, плата ${B.cook.salad} (balance.js), повтор через ${B.cookCooldownH} ч, без продуктов — нельзя`);
+          ok(Errands.gourmet({ ...cats[0], quirk: QUIRKS.indexOf('обожает рыбу') }) && !Errands.gourmet({ ...cats[0], quirk: QUIRKS.indexOf('боится воды') }), 'Пункт 26: гурман — по видимой причуде из карточки кота');
+          if (gour){ delete S.errands; Garden.st().bag = { catgrass: 2 }; const t0 = Items.count ? Items.count('treat') : 0, rg = Errands.cookGive(o.id, gour.id); ok(rg.master && rg.coins === Math.round(B.cook.salad * B.masterMul), 'Пункт 26: кот-гурман готовит шедевр — больше монет и угощение'); }
+          // музей: обломки из экспедиций, кусочки на место
+          delete S.errands; const m0 = MUSEUM_ITEMS[0]; ok(!!Errands.restore(m0.id, Array(9).fill(0)).error, 'Пункт 26: без обломков реставрация не начинается');
+          Errands.st().frag = m0.need; ok(!!Errands.restore(m0.id, [1, 0, 0, 0, 0, 0, 0, 0, 0]).error && Errands.frag() === m0.need, 'Пункт 26: пока кусочки не на месте — вещь не собрана, обломки целы');
+          const cBefore = S.coins, rm = Errands.restore(m0.id, [0, 4, 0, 0, 8, 0, 0, 0, 0]); ok(rm.ok && S.coins === cBefore + B.museum && Errands.frag() === 0 && Errands.museumNext() === MUSEUM_ITEMS[1] && Errands.valid(S.errands) && validateSave(S).length === 0, `Пункт 26: собранная вещь — в музее, +${B.museum} монет`);
+          Errands.st().frag = MUSEUM_ITEMS[1].need; const sh = UI.openRestore(MUSEUM_ITEMS[1]); ok(!!sh && (sh.cells.length === 9 && !document.querySelector('.mugrid filter')), 'Пункт 26: окно реставрации — 9 кусочков, без фильтров'); UI.closeSheets();
+          ok(!Errands.valid({ frag: -1 }) && !Errands.valid({ photo: { zz: 1 } }) && !Errands.valid({ cook: { co_tea: Date.now() + 9e9 } }) && !Errands.valid({ x: 1 }) && Errands.valid(undefined), 'Пункт 26: повреждённое поле поручений отклоняется'); }
+        finally { if (e0 === undefined) delete S.errands; else S.errands = e0; S.coins = c0; S.garden = JSON.parse(g0) || undefined; if (!S.garden) delete S.garden; S.fish = JSON.parse(f0) || S.fish; S.items = JSON.parse(it0); Save.schedule = ss; } }
+      { // Пункт 25: «Тайные следы»
+        const B = BALANCE.missions.trace, t0 = S.trace ? JSON.parse(JSON.stringify(S.trace)) : undefined, c0 = S.coins, f0 = Season.force, ss = Save.schedule; Save.schedule = () => {};
+        ok(TRACE_CASES.length >= 8 && ['winter', 'spring', 'summer', 'autumn'].every(s => TRACE_CASES.filter(c => c.season === s).length >= 2) && TRACE_CASES.every(c => c.clues.length >= 3 && c.clues.every(cl => TRACE_VALUES[cl.a] && TRACE_VALUES[cl.a].every(v => phenoLabel(cl.a, v)))),
+          `Пункт 25: ${TRACE_CASES.length} дел, по два на каждый сезон, улики — только видимые признаки`);
+        let fair = true; const R = mulberry32(25);
+        for (const c of TRACE_CASES) for (let k = 0; k < 6; k++){ const T = Trace.start(c.id, R), g = T.sus.filter(s => s.guilty), inn = T.sus.filter(s => !s.guilty);
+          const miss = s => T.clues.filter(cl => s.pheno[cl.a] !== T.target[cl.a]).map(cl => cl.a);
+          if (g.length !== 1 || miss(g[0]).length || inn.some(s => miss(s).length !== 1) || new Set(inn.map(s => miss(s)[0])).size !== T.clues.length || T.sus.some(s => Object.keys(s).some(x => !['name', 'pheno', 'seed', 'guilty'].includes(x)))) fair = false; }
+        ok(fair, 'Пункт 25: виновник подходит ко всем уликам, каждый невиновный не подходит ровно к одной — нужны все улики; у подозреваемых только облик, без генов');
+        try { delete S.trace; Season.force = 'winter'; const tut = S.flags.tutorial >= TUTORIAL.done;
+          ok(!tut || (Trace.open('t_snowman') && !Trace.open('t_lilac') && Board.items('trace').every(x => x.c.season === 'winter')), 'Пункт 25: дела сезонные — открыты только дела текущего сезона');
+          if (tut){ const T = Trace.start('t_mittens', mulberry32(7)), wrong = T.sus.findIndex(s => !s.guilty), right = T.sus.findIndex(s => s.guilty);
+            const w = Trace.accuse(T, wrong), r = Trace.accuse(T, right), T2 = Trace.start('t_mittens', mulberry32(8)), r2 = Trace.accuse(T2, T2.sus.findIndex(s => s.guilty));
+            ok(!w.ok && /ни при чём/.test(w.why) && S.coins === c0 + B.first[2] + B.improve && r.ok && r.stars === 2 && r.coins === B.first[2] && r2.stars === 3 && r2.coins === B.improve && Trace.valid(S.trace) && validateSave(S).length === 0,
+              `Пункт 25: ошибка без штрафа и с подсказкой, ★★ со второй попытки (${B.first[2]} монет), повтор — новые подозреваемые, только улучшение`);
+            const v = UI.openTrace('t_snowman'); v.wrap.querySelector('.tclue').dispatchEvent(new MouseEvent('click', { bubbles: true }));
+            ok(v.wrap.querySelectorAll('.tsus .tsc').length === 5 && v.wrap.querySelectorAll('.gwish.live li.ok').length === 1 && !v.wrap.querySelector('filter') && !/носит|генотип|аллел/i.test(v.wrap.textContent), 'Пункт 25: окно расследования — улица с уликами, пять подозреваемых, без генов и фильтров'); v.wrap.remove(); }
+          ok(!Trace.valid({ best: { zz: 1 } }) && !Trace.valid({ best: { t_kite: 0 } }) && !Trace.valid({ best: {}, a: 1 }) && Trace.valid(undefined), 'Пункт 25: повреждённое поле расследований отклоняется'); }
+        finally { if (t0 === undefined) delete S.trace; else S.trace = t0; S.coins = c0; Season.force = f0; Save.schedule = ss; } }
+      { // Пункт 24: «Комната для гостя»
+        const B = BALANCE.missions.guest, g0 = S.guest ? JSON.parse(JSON.stringify(S.guest)) : undefined, c0 = S.coins, ss = Save.schedule; Save.schedule = () => {};
+        const P = a => a.map(([i, x, y]) => ({ i, x, y }));
+        const EX = { g_owl: P([['bookshelf', 200, 150], ['armchair', 90, 170], ['lamp', 140, 170]]), g_seal: P([['porthole', 200, 60], ['lighthouse', 250, 160], ['boatbed', 150, 170]]),
+          g_frog: P([['plant', 60, 140], ['monstera', 260, 170], ['stump', 300, 180], ['rug', 170, 170]]), g_bear: P([['hearth', 250, 150], ['bed', 80, 170], ['sofa', 170, 180], ['blanket', 140, 190]]),
+          g_squirrel: P([['yarn', 200, 170], ['tower', 260, 160], ['ball', 150, 180], ['stool', 300, 185]]), g_rabbit: P([['plant', 250, 160], ['bed', 60, 140]]),
+          g_mouse: P([['heartbed', 150, 170], ['pinkpouf', 250, 180], ['starlamp', 300, 160], ['painting', 200, 60]]), g_mole: P([['globe', 200, 160], ['bookshelf', 260, 150], ['lamp', 230, 170], ['chest', 100, 180]]),
+          g_raccoon: P([['painting', 200, 60], ['photos', 280, 60], ['armchair', 250, 180]]) };
+        ok(GUEST_CLIENTS.length >= 8 && GUEST_STOCK.every(k => DECOR[k] && DECOR_ART[k] && !DECOR[k].ny) && GUEST_CLIENTS.every(c => c.wish.length >= 3 && EX[c.id] && Guest.stars(c.id, EX[c.id]) === 3),
+          `Пункт 24: ${GUEST_CLIENTS.length} гостей, у каждого 3–4 пожелания, для каждого есть расстановка на ★★★`);
+        const o = GUEST_CLIENTS[0], L0 = Guest.lines(o.id, EX.g_owl), noisy = Guest.lines(o.id, [...EX.g_owl, { i: 'drum', x: 300, y: 180 }]), far = Guest.lines(o.id, P([['bookshelf', 200, 150], ['armchair', 20, 170], ['lamp', 300, 190]]));
+        ok(L0.every(l => l.ok) && !noisy[2].ok && noisy[0].ok && !far[1].ok && far[0].ok && Guest.stars(o.id, P([['drum', 300, 180]])) === 1 && Guest.stars(o.id, []) === 0, 'Пункт 24: каждое пожелание проверяется отдельно и честно (что стоит и где)');
+        { const gb = UI.guestBg(o), n = (gb.match(/<(rect|path|circle|ellipse|g|clipPath)\b/g) || []).length;
+          ok(/aWall/.test(gb) && /aFloor/.test(gb) && /aBeam/.test(gb) && !/filter|feTurb|NaN|undefined/i.test(gb) && n < 400, `Правки 5: фон комнаты гостя в стиле новых комнат (стены, плинтус, пол, окно, лампа, картина): ${n} элементов, без фильтров`); }
+        try { delete S.guest; const tut = S.flags.tutorial >= TUTORIAL.done;
+          if (tut){ ok(Guest.open('g_owl') && Guest.open('g_seal') && !Guest.open('g_frog'), 'Пункт 24: сначала открыты два гостя, остальные — по одному за каждого устроенного');
+            const r1 = Guest.finish('g_owl', P([['drum', 300, 180]])), r2 = Guest.finish('g_owl', EX.g_owl), r3 = Guest.finish('g_owl', EX.g_owl);
+            ok(r1.ok && r1.stars === 1 && r1.coins === B.first[1] && r2.stars === 3 && r2.coins === 2 * B.improve && r3.coins === 0 && S.coins === c0 + B.first[1] + 2 * B.improve && Guest.open('g_frog') && Guest.valid(S.guest) && validateSave(S).length === 0,
+              `Пункт 24: награда ${B.first[1]}–${B.first[3]} за первую сдачу (balance.js), потом только за новые звёзды; можно переделывать`);
+            ok(!!Guest.finish('g_seal', []).error && Guest.clean([{ i: 'nope', x: 1, y: 1 }, { i: 'lamp', x: 9999, y: -5 }, { i: '__proto__', x: 1, y: 1 }]).length === 1 && Guest.clean(Array(20).fill({ i: 'lamp', x: 100, y: 150 })).length === GUEST_ROOM.max, 'Пункт 24: пустая комната не сдаётся, чужие вещи и координаты отсекаются');
+            const v = UI.openGuest('g_seal'); v.st.P.push({ i: 'porthole', n: 1, x: 200, y: 60 }); v.draw(); const ls = [...v.wrap.querySelectorAll('.gwish.live li')];
+            ok(!!v.wrap.querySelector('.groom svg .gbg') && v.wrap.querySelectorAll('.gpal .gpi').length >= 30 && ls.length === 3 && ls.filter(l => l.classList.contains('ok')).length === 1 && !v.wrap.querySelector('filter'), 'Пункт 24: экран комнаты — фон, кладовая, живые отметки пожеланий, без фильтров');
+            const gr = v.wrap.querySelector('.groom'), bg = v.wrap.querySelector('.gbg'), sw = v.wrap.querySelector('.in').clientWidth;
+            ok(gr.clientWidth >= sw - 8 && bg.querySelectorAll('*').length < 400 && /aWall/.test(bg.innerHTML) && /aFloor/.test(bg.innerHTML) && !/filter|feTurb/i.test(bg.innerHTML),
+              `Правки 5: комната гостя во всю ширину (${gr.clientWidth} из ${sw}), фон в стиле новых комнат: ${bg.querySelectorAll('*').length} элементов, без фильтров`); v.wrap.remove(); }
+          ok(!Guest.valid({ best: { zz: 3 } }) && !Guest.valid({ best: { g_owl: 4 } }) && !Guest.valid({ best: {}, x: 1 }) && Guest.valid(undefined) && Guest.valid({ best: { g_owl: 2 } }), 'Пункт 24: повреждённое поле гостевых комнат отклоняется'); }
+        finally { if (g0 === undefined) delete S.guest; else S.guest = g0; S.coins = c0; Save.schedule = ss; } }
+      { // Пункт 23: «Происшествия»
+        const B = BALANCE.missions.incident, cur0 = UI.current, i0 = S.incident ? JSON.parse(JSON.stringify(S.incident)) : undefined, c0 = S.coins, cats = JSON.stringify(S.cats), ss = Save.schedule; Save.schedule = () => {};
+        ok(INCIDENTS.length >= 10 && new Set(INCIDENTS.map(x => x.id)).size === INCIDENTS.length && INCIDENTS.every(x => x.at[0] > 20 && x.at[0] < TOWN_MAP.W - 20 && x.at[1] > 40 && x.at[1] < TOWN_MAP.H - 10 && Object.entries(x.need).every(([g, v]) => GENES[g] && phenoLabel(g, v))), `Пункт 23: ${INCIDENTS.length} видов происшествий, все на карте, признаки только видимые`);
+        try { delete S.incident; const now = Date.now(), tut = S.flags.tutorial >= TUTORIAL.done;
+          const x = Incident.current(now, mulberry32(3)); ok(!tut || (x && S.incident.cur === x.id && Incident.current(now + 1000) === x), 'Пункт 23: происшествие появляется и ждёт, пока его решат (не сгорает)');
+          if (x){ const list = Incident.cats(x), all = Cats.adults().filter(c => c.home !== 'guest' && !Cats.busy(c));
+            ok(JSON.stringify(list.map(c => c.id)) === JSON.stringify(all.filter(c => Object.entries(x.need).every(([g, v]) => playerView(c).pheno[g] === v)).map(c => c.id)), 'Пункт 23: кто может помочь — решает только видимый облик');
+            const bad = all.find(c => !list.includes(c)); if (bad) ok(!!Incident.solve(bad.id, now).error && S.incident.cur === x.id, 'Пункт 23: неподходящий кот не решает происшествие, оно остаётся');
+            if (list.length){ const r = Incident.solve(list[0].id, now + 2000);
+              ok(r.ok && r.coins === Incident.reward(x) && S.coins === c0 + r.coins && !S.incident.cur && Incident.current(now + 2000 + B.everyMin * 6e4 - 5000) === null, `Пункт 23: награда ${B.coins} (или ${B.any} за «любого кота») из balance.js, новое — не раньше чем через ${B.everyMin} мин`);
+              const y = Incident.current(now + 2000 + B.everyMin * 6e4 + 1000, mulberry32(5)); ok(!!y && y.id !== x.id && Incident.valid(S.incident) && validateSave(S).length === 0, 'Пункт 23: после паузы — другое происшествие, сохранение в порядке'); } }
+          ok(!Incident.valid({ cur: 'zz' }) && !Incident.valid({ cur: null, n: -1 }) && !Incident.valid({ last: Date.now() + 9e9 }) && !Incident.valid({ cur: null, evil: 1 }) && Incident.valid(undefined) && Incident.valid({ cur: 'keys', at: 1, last: 0, n: 2, prev: 'cart' }), 'Пункт 23: повреждённое поле происшествий отклоняется');
+          if (tut){ UI.show('town'); const m = document.querySelector('#scr-town .tspr.incident'); ok(!!m && !m.querySelector('filter') && m.dataset.i === S.incident.cur, 'Пункт 23: на карте города — значок происшествия, без фильтров');
+            const card = UI.incidentCard(Incident.get(S.incident.cur)).textContent; ok(!/носит|генотип|аллел|скрыт/i.test(card) && Board.items('incident').length === 1, 'Пункт 23: карточка на доске, скрытые гены не названы'); } }
+        finally { if (i0 === undefined) delete S.incident; else S.incident = i0; S.coins = c0; S.cats = JSON.parse(cats); Save.schedule = ss; document.querySelectorAll('.tspr.incident').forEach(n => n.remove()); UI.show(cur0 === 'debug' ? 'home' : cur0); } }
+      { // Пункт 22: «Ночные дела»
+        const B = BALANCE.missions.night, n0 = S.night ? JSON.parse(JSON.stringify(S.night)) : undefined, dm = S.settings.dayMode, c0 = S.coins, cats = JSON.stringify(S.cats), ss = Save.schedule; Save.schedule = () => {};
+        const okNeed = j => Object.entries(j.need).every(([g, v]) => GENES[g] && phenoLabel(g, v) && !GENES[g].hidden) && Orders.needText(j.need).length > 0;
+        ok(NIGHT_JOBS.length >= 10 && PHASE_IDS.every(p => NIGHT_JOBS.some(j => j.when === p)) && NIGHT_JOBS.some(j => j.when === 'rain') && NIGHT_JOBS.every(okNeed) && new Set(NIGHT_JOBS.map(j => j.id)).size === NIGHT_JOBS.length, `Пункт 22: ${NIGHT_JOBS.length} дел на все время суток и дождь, признаки только видимые`);
+        try { delete S.night; S.settings.dayMode = 'night'; const now = Date.now(), nightOnly = NIGHT_JOBS.filter(j => j.when === 'night');
+          ok(nightOnly.every(j => Night.timeOk(j, now)) && NIGHT_JOBS.filter(j => ['morning', 'day', 'sunset'].includes(j.when)).every(j => !Night.timeOk(j, now)) && Board.items('night').every(x => x.j.when === 'night' || x.j.when === 'rain'), 'Пункт 22: ручной переключатель суток открывает ночные дела, дневные ждут своего времени');
+          const all = Cats.adults().filter(c => c.home !== 'guest');
+          ok(NIGHT_JOBS.every(j => JSON.stringify(Night.cats(j).map(c => c.id)) === JSON.stringify(all.filter(c => !Cats.busy(c) && Object.entries(j.need).every(([g, v]) => playerView(c).pheno[g] === v)).map(c => c.id))), 'Пункт 22: кого можно отправить — решает только видимый облик (как в карточке кота)');
+          const j = nightOnly.find(x => Night.cats(x).length);
+          if (j){ const cat = Night.cats(j)[0], r1 = Night.do(j.id, cat.id, now), r2 = Night.do(j.id, cat.id, now + 1000), r3 = Night.do(j.id, cat.id, now + B.cooldownH * 36e5 + 1000);
+            ok(r1.ok && r1.coins === Night.reward(j) && S.coins === c0 + r1.coins * 2 && r2.error && r3.ok && Night.valid(S.night) && validateSave(S).length === 0, `Пункт 22: дело приносит ${B.coins}–${B.two} монет (balance.js), повтор — через ${B.cooldownH} ч, без штрафов`); }
+          const wrong = Cats.adults().find(c => !Orders.matches(c, NIGHT_JOBS[0].need)); if (wrong) ok(!!Night.do(NIGHT_JOBS[0].id, wrong.id, now).error, 'Пункт 22: неподходящий кот не может взяться за дело');
+          S.settings.dayMode = 'day'; ok(!!Night.do('n_watch', (Cats.adults()[0] || {}).id, now).error, 'Пункт 22: ночное дело днём не выполняется');
+          ok(!Night.valid({ last: { zz: 1 } }) && !Night.valid({ last: { n_watch: -5 } }) && !Night.valid({ last: {}, x: 1 }) && !Night.valid({ last: { n_watch: Date.now() + 9e9 } }) && Night.valid(undefined), 'Пункт 22: повреждённое поле ночных дел отклоняется');
+          const card = UI.nightCard(NIGHT_JOBS[1]).textContent; ok(!/носит|генотип|аллел|скрыт/i.test(card), 'Пункт 22: карточка не выдаёт скрытых генов');
+          const sh = UI.nightScene(NIGHT_JOBS[0], Cats.adults()[0], { coins: 12, text: 'тест' }); ok(!!sh.sh.querySelector('.nscene svg') && !sh.sh.querySelector('filter'), 'Пункт 22: сценка рисуется кодом, без фильтров'); UI.closeSheets(); }
+        finally { if (n0 === undefined) delete S.night; else S.night = n0; S.settings.dayMode = dm; S.coins = c0; S.cats = JSON.parse(cats); Save.schedule = ss; } }
+      { // Пункт 21: «Кошачья команда»
+        const ids = Team.ids(), bad = [];
+        for (const id of ids){ const L = LEVELS[id], n = (L.map.join('').match(/[STU]/g) || []).length;
+          if (L !== TEAM_LEVELS[id] || n !== L.team || ![2, 3].includes(L.team) || !(L.par[3] < L.par[2]) || L.roles.some(a => !ACTIONS[a]) || L.hints.length < 2){ bad.push(id + ': описание'); continue; }
+          const none = Puzzle.solve(L, Array.from({ length: n }, () => []), null, 400000), good = Puzzle.solve(L, L.ideal, null, 400000);
+          if (!none) bad.push(id + ': без черт не проходится'); else if (!good || Puzzle.stars(L, good.moves) !== 3 || Puzzle.stars(L, none.moves) === 3) bad.push(id + `: звёзды (${none.moves}/${good && good.moves})`); }
+        ok(ids.length >= 12 && ids.filter(id => LEVELS[id].team === 3).length >= 4 && !bad.length, `Пункт 21: ${ids.length} командных задач — каждая проходится без черт, нужная команда даёт ★★★${bad.length ? ': ' + bad.join('; ') : ''}`);
+        const st = Puzzle.init(LEVELS[ids.find(id => LEVELS[id].team === 3)], [[], [], []]); const seq = [0, 1, 2].map(() => (Puzzle.apply(st, { t: 'switch' }), st.a));
+        ok(st.cats.length === 3 && seq.join() === '1,2,0' && st.moves === 0, 'Пункт 21: три кота, переключение по кругу и бесплатно');
+        const lv = BALANCE.missions.team, c0 = S.coins, p0 = JSON.stringify(S.puzzles), ord = JSON.stringify(S.orders), ss = Save.schedule, cats = JSON.stringify(S.cats); Save.schedule = () => {};
+        try { const a = Cats.adults().slice(0, 2).map(c => c.id); delete S.puzzles[ids[0]];
+          const r1 = Orders.finishPuzzle({ levelId: ids[0], catIds: a, team: true }, 2), c1 = S.coins, r2 = Orders.finishPuzzle({ levelId: ids[0], catIds: a, team: true }, 3);
+          ok(r1.coins === lv.first[2] && c1 - c0 === lv.first[2] && r2.coins === CONFIG.rewards.improve && S.puzzles[ids[0]].stars === 3 && JSON.stringify(S.orders) === ord && validateSave(S).length === 0, `Пункт 21: награда за первую победу ${lv.first[2]} (из balance.js), потом — только за улучшение звёзд; сохранение в порядке`);
+          S.coins = lv.hint - 1; ok(!!Team.payHint().error && S.coins === lv.hint - 1, 'Пункт 21: не хватает монет — подсказка не списывает ничего');
+          S.coins = lv.hint + 5; ok(Team.payHint().ok && S.coins === 5, `Пункт 21: подсказка «первый ход» стоит ${lv.hint} монет`);
+          const card = UI.teamCard(ids[0]).textContent, roles = new Set(Object.values(LEVELS).flatMap(L => L.roles || []));
+          ok(Object.values(TEAM_LEVELS).every(L => L.roles.every(x => roles.has(x))) && !/носит|генотип|аллел|скрыт/i.test(card), 'Пункт 21: карточка называет только видимые черты, без генов и носительства');
+          const C = Cats.adults(); if (C.length >= 2){ UI.startPuzzle(ids[0], C.slice(0, 2).map(c => c.id), { team: true });
+            ok(!!UI.pz && UI.pz.acts.every((x, i) => JSON.stringify(x) === JSON.stringify(playerView(C[i]).actions)), 'Пункт 21: в задаче у котов только видимые черты (как в карточке кота)');
+            const dots = UI.pz.wrap.querySelectorAll('.hdr .tcol').length;
+            ok(dots === 2 && !/старт [STU]/.test(UI.pz.wrap.textContent), `Правки 5: у портретов команды цветные точки (${dots}), слов «старт S/T/U» нет`); UI.pz.wrap.remove(); UI.pz = null; }
+          if (S.flags.tutorial >= TUTORIAL.done && Team.next()) ok(Board.items('orders').some(x => x.team), 'Пункт 21: следующая командная задача — на «Доске заданий»'); }
+        finally { S.coins = c0; S.puzzles = JSON.parse(p0); S.orders = JSON.parse(ord); S.cats = JSON.parse(cats); Save.schedule = ss; UI.updateCoins && UI.updateCoins(); } }
+      { // Пункт 20: «Доска заданий»
+        const b0 = S.board ? JSON.parse(JSON.stringify(S.board)) : undefined, cur = UI.current;
+        try { delete S.board; const ord = Orders.visible();
+          ok(Board.sections().some(s => s.id === 'orders') && Board.items('orders').filter(x => !x.team).length === ord.length && BOARD_SECTIONS.length === 9, 'Пункт 20: на доске раздел «Заказы» со всеми текущими заказами, всего 9 разделов (с «Поручениями», пункт 26, и «Проектами», правки 6)');
+          ok(ord.length === 0 || Board.counts().orders === Board.items('orders').length, 'Пункт 20: новые заказы отмечены точкой');
+          Board.ack('orders'); ok(!Board.counts().orders && Board.valid(S.board) && validateSave(S).length === 0, 'Пункт 20: просмотренное больше не «новое», поле S.board проходит проверку');
+          const k1 = { name: 'Пух' }; ok(Orders.breedToast([{ k: k1, reward: 25 }, { k: k1, reward: 25 }, { k: k1, reward: 25 }]) === 'Выполнено заказов: 3, +75 монет' && /^Заказ выполнен: Пух/.test(Orders.breedToast([{ k: k1, reward: 25 }])) && Orders.breedToast([]) === '',
+            'Правки 5: несколько заказов разом — один тост «Выполнено заказов: 3, +75 монет»');
+          { const css = [...document.styleSheets].flatMap(s => { try { return [...s.cssRules].map(r => r.cssText); } catch { return []; } }).join('\n');
+            ok(!/:has\(/.test(css) && /#toast\.top/.test(css), 'Правки 5: в стилях нет :has() (старые iPhone), тост наверху ставится классом .top'); }
+          { const sv = TOWN_MAP.svg(b => true); ok(['vet', 'salon', 'casino', 'fish'].every(b => { const R = TOWN_MAP.rect[b]; return new RegExp(`M${R[0] - 3} ${R[1] + 50}|M${R[0] - 2} ${R[1] + 64}|M${R[0] + 4} ${R[1] + 48}|M${R[0] - 3} ${R[1] + 60}`).test(sv); }), 'Правки 5: у старых зданий запада (ветеринар, груминг, «Мурлюкс», рыбная лавка) есть крыши'); }
+          delete S.board; const f1 = Board.firstOpen(), f2 = Board.firstOpen(); ok(f1 && !f2 && !Object.keys(Board.counts()).length && Board.valid(S.board), 'Правки 5: самое первое открытие доски — всё текущее увидено, точек нет; второй раз ничего не сбрасывает');
+          ok(!Board.valid({ seen: { zz: [] } }) && !Board.valid({ seen: { orders: [1] } }) && !Board.valid({ seen: {}, x: 1 }) && !Board.valid({ seen: { orders: Array(61).fill('a') } }) && Board.valid(undefined), 'Пункт 20: повреждённое поле доски отклоняется');
+          const bad = JSON.parse(JSON.stringify(S)); bad.board = { seen: { __proto__x: ['a'] } }; ok(validateSave(bad).includes('доска заданий'), 'Пункт 20: чужие ключи в доске не проходят проверку сохранения');
+          if (S.flags.tutorial >= TUTORIAL.done){ UI.show('home'); const H = document.getElementById('scr-home');
+            ok(!!H.querySelector('.boardcard') && !H.querySelector(':scope > .order'), 'Пункт 20: на «Доме» вместо списка заказов — карточка доски');
+            const sh = UI.openBoard('orders'); ok(!!sh && sh.sh.querySelectorAll('.order').length >= ord.length && !!sh.sh.querySelector('.btabs .chip.on'), 'Пункт 20: доска открывается на разделе «Заказы»'); UI.closeSheets();
+            UI.show('town'); ok(!!document.querySelector('#scr-town .tgrid .w3row .w3i') && document.querySelector('#scr-town .tgrid .w3row .w3i').textContent === '📋', 'Пункт 20: плитка доски — первая в занятиях города'); } }
+        finally { if (b0 === undefined) delete S.board; else S.board = b0; UI.closeSheets(); UI.show(cur === 'debug' ? 'home' : cur); } }
+      { // Правки 6: долгие траты — городские проекты, отделка комнат, украшения салона
+        const keep = JSON.stringify({ proj: S.proj, finish: S.finish, accOwn: S.accOwn, album: S.album, cats: S.cats }), c0 = S.coins, xp0 = S.dyn.xp, ss = Save.schedule, cur = UI.current; Save.schedule = () => {};
+        try { delete S.proj; delete S.finish; delete S.accOwn; const L = BALANCE.spend.long;
+          ok(Object.values(L.projects).reduce((a, b) => a + b, 0) === 15000 && PROJECTS.length === 5 && L.finish.reduce((a, b) => a + b, 0) * ROOM_IDS.length === 9000 && AccShop.shop().length >= 12 && AccShop.shop().length <= 15 && AccShop.shop().every(id => AccShop.price(id) >= 60 && AccShop.price(id) <= 400),
+            `Правки 6: проекты 15 000, отделка ${ROOM_IDS.length}×3 = 9 000, украшений ${AccShop.shop().length} по 60–400 монет`);
+          S.dyn.xp = 0; ok(!Projects.open('bridge') && Projects.stage('bridge') === 0 && !!Projects.give('bridge', 50).error && Projects.next().id === 'bridge', 'Правки 6: проект закрыт до своего уровня, взнос не принимается');
+          S.dyn.xp = CONFIG.dynasty.levels[Math.min(CONFIG.dynasty.levels.length - 1, L.projLv.bridge - 1)]; S.coins = 5000;
+          const r1 = Projects.give('bridge', 50); ok(Projects.open('bridge') && r1.ok && r1.n === 50 && Projects.got('bridge') === 50 + Math.floor(50 * L.residents) && S.coins === 4950 && Projects.stage('bridge') === 1, `Правки 6: взнос +50 — жители добавили ${r1.add}, стадия 1 (забор)`);
+          const r2 = Projects.give('bridge', 'all'); ok(r2.ok && r2.done && Projects.stage('bridge') === 3 && Projects.got('bridge') === L.projects.bridge && S.coins === 4950 - r2.n && r2.n < L.projects.bridge && S.album.some(a => a.k === 'project'),
+            `Правки 6: «Сколько есть» достраивает проект без переплаты (внесено ${r2.n}), открытка в альбоме`);
+          ok(!!Projects.give('bridge', 50).error && Projects.valid(S.proj) && validateSave(S).length === 0, 'Правки 6: готовый проект больше не берёт монет, сохранение проходит проверку');
+          S.proj.fishpond = 1300; S.dyn.xp = 0; ok(Projects.open('fishpond') && Projects.stage('fishpond') === 2, 'Правки 6: начатый проект не сгорает и не закрывается (стадия 2 — леса)');
+          ok(!Projects.valid({ bridge: -1 }) && !Projects.valid({ zz: 5 }) && !Projects.valid({ bridge: 99999 }) && !Projects.valid([1]) && !Projects.valid(JSON.parse('{"__proto__":5}')) && !Finish.valid({ living: 4 }) && !Finish.valid(JSON.parse('{"constructor":1}')) &&
+            !AccShop.valid(['scarf_red', 'scarf_red']) && !AccShop.valid(['bow_pink']) && !AccShop.valid(Array(41).fill('x')) && AccShop.valid(undefined), 'Правки 6: повреждённые поля проектов, отделки и украшений отклоняются (и __proto__)');
+          { const bad = JSON.parse(JSON.stringify(S)); bad.proj = { bridge: 'много' }; bad.finish = { living: 9 }; bad.accOwn = 'всё'; const e = validateSave(bad);
+            ok(e.includes('городские проекты') && e.includes('отделка комнат') && e.includes('украшения салона'), 'Правки 6: validateSave замечает повреждённые долгие траты'); }
+          S.coins = 1000; const r = Places.openRooms()[0]; const f1 = Finish.buy(r); ok(f1.ok && Finish.lv(r) === 1 && S.coins === 1000 - L.finish[0] && Finish.price(r) === L.finish[1] && !!Finish.buy('нет-такой').error, `Правки 6: отделка комнаты «${r}» — 1-й уровень за ${L.finish[0]}`);
+          Finish.buy(r); Finish.buy(r); ok(Finish.lv(r) === 3 && !!Finish.buy(r).error, 'Правки 6: у комнаты 3 уровня отделки, дальше не продаётся');
+          { const P = ROOM_IDS.filter(x => x !== 'garden'), cnt = s => (s.match(/<[a-z]/g) || []).length; let worst = 0, okAll = true;
+            for (const x of P){ RoomArt._c.clear(); const s0 = RoomArt.build(x, 'night', 0, 0), s3 = RoomArt.build(x, 'night', 0, 3); worst = Math.max(worst, cnt(s3));
+              if (!(s3.length > s0.length && !/filter|feTurb|NaN|undefined/i.test(s3))) okAll = false; }
+            ok(okAll && worst < 900, `Правки 6: отделка 3-го уровня меняет фон каждой комнаты, без фильтров и NaN (самый тяжёлый фон: ${worst} элементов)`);
+            const D0 = RoomArt.details('living', 'day', 0).length, D2 = RoomArt.details('living', 'day', 2); ok(D2.length > D0 && D2.slice(D0).every(q => q[1] >= 0 && q[3] <= 104 && q[0] >= 0 && q[2] <= 360), 'Правки 6: рамки и полочка отделки — куски стены (их прячет настенный декор)'); }
+          const acc = AccShop.shop()[0]; S.coins = 1000; ok(!AccShop.owned(acc) && AccShop.owned('bow_pink') && AccShop.owned('collar_gold'), 'Правки 6: новое украшение не куплено, старые бесплатные — как были');
+          ok(AccShop.buy(acc).ok && AccShop.owned(acc) && S.coins === 1000 - AccShop.price(acc) && !!AccShop.buy(acc).error && AccShop.valid(S.accOwn), `Правки 6: украшение «${GROOM.acc[acc].name}» покупается один раз`);
+          { const c = Cats.list()[0]; if (c){ const v = playerView(c), svg0 = drawCat(v.pheno, v.seed, {});
+              const bad = AccShop.shop().filter(id => { const s = drawCat(v.pheno, v.seed, { acc: id }); return s === svg0 || /NaN|undefined/.test(s) || s.length - svg0.length > 6000; });
+              ok(!bad.length, `Правки 6: все ${AccShop.shop().length} новых украшений рисуются (без NaN, лёгкие)${bad.length ? ': ' + bad.join(', ') : ''}`); } }
+          S.dyn.xp = CONFIG.dynasty.levels[CONFIG.dynasty.levels.length - 1]; for (const p of PROJECTS) S.proj[p.id] = L.projects[p.id];
+          { const sh = TOWN_EAST.build(() => true).sheets, base = sh.map(s => s.base).join(''); ok(PROJECTS.every(p => base.includes(`data-p="${p.id}"`)) && !/NaN|undefined|filter=/.test(base), 'Правки 6: все 5 готовых проектов стоят на карте востока');
+            const anim = (base.match(/class="[^"]*\b(spray|spin|bob|sway)\b/g) || []).length; ok(anim <= 2, `Правки 6: проекты почти не добавляют анимаций (${anim})`); }
+          ok(Board.sections().some(s => s.id === 'projects') && Board.items('projects').every(it => it.p || it.next), 'Правки 6: на доске есть раздел «Проекты»');
+          const LS = longSpendTotal(); ok(LS.projects + LS.finish + LS.acc > 24000 && LS.projects + LS.finish + LS.acc < 30000, `Правки 6: долгие траты всего ≈ ${LS.projects + LS.finish + LS.acc} монет`);
+          if (S.flags.tutorial >= TUTORIAL.done){ UI.show('town'); const n = document.querySelectorAll('#scr-town .tstack .proj').length; ok(n === 5, `Правки 6: на карте города 5 готовых проектов (${n})`);
+            const sh = UI.openProject('carousel'); ok(!!sh && !!sh.sh.querySelector('.projpic svg') && /Готово/.test(sh.sh.textContent), 'Правки 6: окно проекта открывается'); UI.closeSheets();
+            UI.show('home'); ok([...document.querySelectorAll('#scr-home button')].some(b => /^Отделка/.test(b.textContent)), 'Правки 6: на экране комнаты есть кнопка «Отделка»'); } }
+        finally { const k = JSON.parse(keep); for (const f of ['proj', 'finish', 'accOwn']) if (k[f] === undefined) delete S[f]; else S[f] = k[f]; S.album = k.album; S.cats = k.cats; S.coins = c0; S.dyn.xp = xp0; Save.schedule = ss; RoomArt._c.clear(); UI.closeSheets(); UI.updateCoins && UI.updateCoins(); UI.show(cur === 'debug' ? 'home' : cur); } }
+      { // Пункт 17: быстрый список котов — порции по прокрутке и кеш картинок
+        const keep = JSON.stringify(S.cats), ss = Save.schedule, cur = UI.current, F = JSON.stringify(UI.coll); Save.schedule = () => {}; const R = mulberry32(17);
+        try { for (let i = Cats.list().length; i < 60; i++){ const c = Cats.make({ g: Genetics.wildGenotype(R), name: 'Тест' + i, seed: 3000 + i }); c.home = 'house'; c.born = Date.now() - 864e5; c.grownAt = Date.now() - 1000; S.cats[c.id] = c; }
+          Object.assign(UI.coll, { place: 'all', rar: RARITY_FILTERS[0][0], traits: [], tag: '', q: '', gene: '' });
+          UI.show('cats'); const h0 = CatArtCache.hit, n1 = document.querySelectorAll('#scr-cats .grid .card').length, more = document.querySelector('#scr-cats .collmore');
+          more.click(); const n2 = document.querySelectorAll('#scr-cats .grid .card').length; UI.show('cats');
+          const ids = [...document.querySelectorAll('#scr-cats [id]')].map(e => e.id);
+          ok(n1 === 24 && n2 === 48 && CatArtCache.hit > h0 && ids.length === new Set(ids).size && CatArtCache.m.size <= CatArtCache.max, `Пункт 17: 60 котов — сначала 24 карточки, «ещё» добавляет 24, картинки из кеша без повторов id (${n1}/${n2})`); }
+        finally { S.cats = JSON.parse(keep); Save.schedule = ss; Object.assign(UI.coll, JSON.parse(F)); UI.show(cur === 'debug' ? 'home' : cur); } }
+      { // Пункт 18: карта рода без выбранного кота не падает
+        let err = null, n0 = document.querySelectorAll('.sheet-bg').length;
+        try { UI.openGeneMap(); UI.openGeneMap(undefined); UI.openGeneMap('нет-такого'); } catch (e) { err = e; }
+        const opened = document.querySelectorAll('.sheet-bg').length - n0; UI.closeSheets();
+        ok(!err && Lab.map(undefined, 'color').length === 0 && Lab.map(Cats.list()[0], 'нет').length === 0 && (Cats.list().length ? opened >= 1 : true), `Пункт 18: карта рода без кота — выбор кота вместо ошибки${err ? ': ' + err.message : ''}`); }
+      { // Пункт 15а: жители — «животное + имя/роль», без отчеств и фамилий
+        const names = [...RESIDENTS.map(r => r.name), ...Object.values(OWNERS).map(o => o.name)], uniq = new Set(RESIDENTS.map(r => r.name));
+        const rus = /^[А-ЯЁ][а-яё]+(ов|ев|ёв|ин|ын|ова|ева|ина|ская|ович|евич|овна|евна|ична)$/;
+        const bad = names.filter(n => n.split(/[\s-]/).slice(1).some(w => rus.test(w) && !/^(Альбатрос|Пингвин)$/.test(w)));
+        ok(!bad.length && uniq.size === RESIDENTS.length && names.every(n => n.length <= 20), `Пункт 15а: имена жителей короткие, разные, без «русских» фамилий${bad.length ? ': ' + bad.join(', ') : ''}`);
+        const blob = JSON.stringify([ORDERS, OWNERS, SHOW_RIVALS, typeof TUTORIAL_TEXTS !== 'undefined' ? TUTORIAL_TEXTS : 0]);
+        ok(!/Петровн|Пышкин|Чайкин|Усатов|Ёжиков|Сметанкин|Конвертов|Окуньков|Липкин|Фортунатов/.test(blob), 'Пункт 15а: старых имён жителей в заказах и репликах нет'); }
+      { // Пункт 11: новые комнаты и дом в разрезе
+        const NEW = ['study', 'spa', 'workshop', 'observatory'];
+        ok(ROOM_IDS.length === 10 && NEW.every(r => ROOMS[r] && ROOMS[r].price === BALANCE.spend.rooms[r] && ROOMS[r].beds >= 5 && ROOMS[r].orders > ROOMS.garden.orders && ROOM_STYLE[r] && ROOM_WIN[r]), 'Пункт 11: 4 новые комнаты — цены в balance.js, свой стиль, окно, места');
+        const keep = S, uc = UI.updateCoins; S = newState(); UI.updateCoins = () => {};
+        try { ok(NEW.every(r => !Rooms.isOpen(r)) && Rooms.open('study').error, 'Пункт 11: у нового и старого игрока новые комнаты закрыты, без заказов не открыть');
+          ORDERS.slice(0, ROOMS.study.orders).forEach(o => S.orders[o.id] = { at: 1 }); S.coins = 1000; const c0 = S.coins, ro = Rooms.open('study');
+          ok(ro.ok && S.coins === c0 - ROOMS.study.price && Places.openRooms().includes('study') && validateSave(S).length === 0, 'Пункт 11: кабинет открывается за монеты и заказы, сохранение проходит проверку');
+          Decor.buy('bed'); const e = Decor.put('bed', 'study'); ok(e && e.r === 'study' && Places.roomBeds('study') === ROOMS.study.beds + 1, 'Пункт 11: декор ставится в новую комнату и даёт место');
+          const cat = Cats.make({ g: Genetics.wildGenotype(mulberry32(5)) }); cat.home = 'house'; Cats.add(cat); ok(Cats.moveRoom(cat, 'study').ok && Places.roomOf(cat) === 'study' && Decor.layout([cat], 1, 'study').length === 1, 'Пункт 11: кот переезжает в новую комнату и находит там место');
+          S.rooms.open = ROOM_IDS.slice(); for (let i = 0; i < 40; i++){ const c = Cats.make({ g: Genetics.wildGenotype(mulberry32(100 + i)) }); c.home = 'house'; c.room = ROOM_IDS[i % 10]; Cats.add(c); }
+          HouseArt._c.clear(); const all = ['day', 'night'].map(p => HouseArt.svg(p)), n = Math.max(...all.map(s => (s.match(/<[a-z]/g) || []).length));
+          ok(n < 1500 && all.every(s => !/filter/.test(s) && (s.match(/class="hroom"/g) || []).length === 10), `Пункт 11: дом в разрезе — 10 комнат для нажатия, без фильтров, ${n} элементов при 40 котах (не больше 1500)`);
+          S.rooms.open = ['living']; HouseArt._c.clear(); const lk = HouseArt.svg('day'); ok(NEW.every(r => lk.includes(String(ROOMS[r].price))) && (lk.match(/class="sprite/g) || []).length <= 2 * 1, 'Пункт 11: закрытые комнаты — с замком и ценой, коты видны только в открытых');
+          HouseArt._c.clear(); const dn = HouseArt.shell('night', ROOM_IDS.slice()), dd = HouseArt.shell('day', ROOM_IDS.slice()); ok(dn !== dd && (dn.match(/aGlowWarm/g) || []).length >= 10, 'Пункт 11: ночью окна открытых комнат светятся');
+          const on = RoomArt.build('observatory', 'night'), od = RoomArt.build('observatory', 'day'); ok((on.match(/<circle/g) || []).length > (od.match(/<circle/g) || []).length + 15 && NEW.every(r => !/filter/.test(RoomArt.build(r, 'day'))), 'Пункт 11: в обсерватории ночью звёзды, новые комнаты без фильтров'); }
+        finally { S = keep; UI.updateCoins = uc; HouseArt._c.clear(); }
+        const hv = UI.houseView, rm = UI.room, rd = UI.renderHome; UI.renderHome = () => {};
+        try { UI.houseView = true; const b = UI.houseBlock(); ok(b.some(x => x.classList && x.classList.contains('house')), 'Пункт 11: экран «Дом» начинается с дома в разрезе');
+          UI.enterRoom('kitchen'); ok(UI.room === 'kitchen' && !UI.houseView && /%/.test(UI._zoom || ''), 'Пункт 11: нажатие на комнату — переход внутрь (с плавным приближением)');
+          UI.toHouse(); ok(UI.houseView === true, 'Пункт 11: «⌂ Дом» возвращает к дому в разрезе'); }
+        finally { UI.houseView = hv; UI.room = rm; UI.renderHome = rd; UI._zoom = null; UI._zoomOut = false; } }
       { // этап 7: ещё семь мини-игр дворика
         const keep = S, uc = UI.updateCoins, q = Dynasty.quiet; S = newState(); UI.updateCoins = () => {}; Dynasty.quiet = true;
         try { ok(Object.keys(PLAY_GAMES).length === 10 && Object.keys(PLAY_GAMES).every(k => k === 'sort' || BALANCE.play.per[k] > 0 && BALANCE.play.cap[k] > 0 && typeof UI.playGame === 'function'), 'Этап 7: в дворике 10 игр, у каждой — награда с потолком');
@@ -1485,9 +1542,106 @@ const Debug = {
       const map = document.querySelector('.townmap'), node = map && UI.townScene('apples', map), r1 = node && UI.sceneTap(node);
       ok(map && map.querySelectorAll('.rwalk').length >= 2 && node && r1 && (r1.coins >= 1 && r1.coins <= 3 || r1.treat || r1.smile), 'Волна 2: горожане гуляют, сценка появляется и по нажатию даёт маленькую награду или улыбку');
       S.coins = c1; S.city = city1; if (Items.count('treat') > t1) Items.add('treat', t1 - Items.count('treat')); UI.show(cur1 || 'home'); }
+    { // Правки 1.1: занятый кот (экспедиция, «Котик в гости») не скрещивается и не меняет дом; вернулся — снова можно
+      const keep = S, ss = Save.schedule, pc = Places.canBreed, pair0 = UI.pair.slice(); S = newState(); S.flags.tutorial = TUTORIAL.done; Dynasty.quiet = true; Save.schedule = () => {}; Places.canBreed = () => true;
+      try { const R = mulberry32(11), mk = (n, i) => { const c = Cats.make({ g: Genetics.wildGenotype(R), name: n, seed: 70 + i }); c.grownAt = 0; return Cats.add(c); };
+        const a = mk('Арбуз', 1), b = mk('Бублик', 2), c = mk('Ватрушка', 3), d = mk('Груша', 4);
+        UI.pair = [a.id, d.id]; const t = W3.start('mountains', [a.id, c.id]).trip, br = Breeding.breed(a.id, d.id);
+        ok(t && Cats.busy(a) === 'в экспедиции' && !Breeding.canBreed(a) && br && br.error && /в экспедиции/.test(br.error) && Cats.list().length === 4, 'Правки 1.1: кот в экспедиции — скрестить нельзя, вежливый отказ с причиной');
+        UI.renderBreed(); ok(UI.pair[0] === null && UI.pair[1] === d.id, 'Правки 1.1: выбранная пара очищается, если кот ушёл');
+        ok(!!Cats.retire(a).error && !!Town.moveToTown(a).error && Cats.get(a.id).home === 'house' && !W3.canGo(a),'Правки 1.1: занятого кота нельзя отправить на пенсию или переселить');
+        const h = LEND_HOSTS.find(x => !Object.keys(x.need).length), l = Longplay.lendStart(h.id, b.id), bb = Breeding.breed(b.id, d.id);
+        ok(l.ok && Cats.busy(b) === 'в гостях у жителя' && !W3.onTrip(b.id) && bb && /в гостях/.test(bb.error || '') && !W3.canGo(b), 'Правки 1.1: кот в гостях у жителя — скрестить нельзя (причина своя, W3.onTrip не перехвачен)');
+        t.end = Date.now() - 1; W3.finish(t.id, 0); Longplay.lendBack(); const ok2 = Breeding.breed(a.id, b.id);
+        ok(!Cats.busy(a) && !Cats.busy(b) && ok2 && Array.isArray(ok2.kittens) && ok2.kittens.length >= 1, 'Правки 1.1: кот вернулся — скрестить можно');
+      } finally { S = keep; Save.schedule = ss; Places.canBreed = pc; UI.pair = pair0; Dynasty.quiet = false; } }
+    { // Правки 1.2: 30 заходов в город — обработчики на window не копятся (снятые через signal не считаются)
+      const add0 = window.addEventListener, rem0 = window.removeEventListener, live = new Set(), cur = UI.current;
+      window.addEventListener = function (type, fn, opt){ live.add(fn); const sg = opt && typeof opt === 'object' && opt.signal; if (sg) sg.addEventListener('abort', () => live.delete(fn)); return add0.call(this, type, fn, opt); };
+      window.removeEventListener = function (type, fn, opt){ live.delete(fn); return rem0.call(this, type, fn, opt); };
+      try { UI.show('town'); const n0 = live.size; for (let i = 0; i < 30; i++){ UI.show('home'); UI.show('town'); }
+        ok(live.size <= n0, `Правки 1.2: после 30 заходов в город обработчиков на window не прибавилось (${live.size - n0})`); }
+      finally { window.addEventListener = add0; window.removeEventListener = rem0; UI.show(cur || 'home'); } }
+    { // Правки 2.1: легендарный кот из казино — не чаще раза в 7 дней (слот и колесо вместе), дальше — приз-замена; правки 2.2: дневной предел
+      const keep = S, ss = Save.schedule; S = newState(); S.flags.tutorial = TUTORIAL.done; Save.schedule = () => {}; S.coins = 1000; Dynasty.quiet = true;
+      try { const C = CONFIG.casino, n0 = Cats.list().length + S.wait.length, g1 = Casino.give({ cat: 'legendary' }, mulberry32(1), 'slot');
+        const c1 = S.coins, g2 = Casino.give({ cat: 'legendary' }, mulberry32(2), 'slot'), g3 = Casino.give({ cat: 'legendary' }, mulberry32(3), 'wheel');
+        ok(g1.cat && isInt(S.casino.legAt, 0, Date.now() + 1) && g2.legSub && !g2.cat && (g2.decor ? DECOR[g2.decor].price <= 40 : g2.coins <= 40) && g3.legSub && g3.coins === C.legWheelCoins && C.legWheelCoins <= 60
+          && n0 >= 0 && [...Cats.list(), ...S.wait].filter(c => c.origin === 'casino').length === 1 && /через 7 дней/.test(Casino.legText()), 'Правки 2.1: два джекпота за неделю — второй даёт приз-замену (слот ≤ 40, колесо ≤ 60), честная строка в казино');
+        S.casino.legAt = Date.now() - 7 * 864e5 - 1000; ok(!Casino.legWait() && /можно выиграть/.test(Casino.legText()) && Casino.give({ cat: 'legendary' }, mulberry32(4), 'wheel').cat, 'Правки 2.1: через 7 дней легендарный кот снова можно выиграть');
+        ok(validateSave(S).length === 0 && (S.casino.legAt = 'x', validateSave(S).length > 0) && (S.casino.legAt = Date.now() + 9e9, validateSave(S).length > 0), 'Правки 2.1: поле S.casino.legAt строго проверяется');
+        delete S.casino.legAt;
+        const z = Debug.casinoSim(200000); ok(z.slotJackpotPerPaid >= .013 && z.slotJackpotPerPaid <= .017 && z.slotReturn <= .9 && z.slotReturn >= .85 && Math.abs(z.wheelLegendary - .015) < .002 && Math.abs(z.wheelReturn - .78) < .03,
+          `Правки 2.1: casinoSim(200000) — слот: джекпот ${(z.slotJackpotPerPaid * 100).toFixed(2)}%, возврат ${(z.slotReturn * 100).toFixed(1)}%; колесо: ${(z.wheelLegendary * 100).toFixed(2)}% / ${(z.wheelReturn * 100).toFixed(1)}%`);
+        // 2.2: 200 монет за день в одной игре — сверх 150 четверть; задание дня и первые проходы не урезаются; другая игра — свой счёт
+        const B = BALANCE.daycap, per = BALANCE.play.per.drop, cap = BALANCE.play.cap.drop; let got = 0, raw = 0; const tk = Play.task; Play.task = () => ({ d: Casino.today(), g: 'sort', need: 1, done: 1 });
+        while (raw < 200){ const r = Play.finish('drop', per * cap); got += r.coins; raw += r.base; }
+        const want = B.full + Math.max(1, Math.floor((raw - B.full) * B.rest)), exp = (() => { let u = 0, s = 0; for (let x = 0; x < raw; x += cap){ const f = Math.min(Math.max(0, B.full - u), cap), r = cap - f; s += f + (r ? Math.max(1, Math.floor(r * B.rest)) : 0); u += cap; } return s; })();
+        ok(got === exp && got < raw && got <= want + 6 && DayCap.used('drop') === raw && /по полной цене: 150 из 150/.test(DayCap.text('drop')) && DayCap.used('g2048') === 0 && Play.finish('g2048', 150 * 10).coins === 10,
+          `Правки 2.2: ${raw} монет за день в одной игре — пришло ${got} (сверх ${B.full} — четверть), у другой игры свой счёт`);
+        Play.task = () => ({ d: Casino.today(), g: 'drop', need: 1, done: 0 }); const rt = Play.finish('drop', per * cap); Play.task = tk;
+        ok(rt.task && rt.coins === Math.max(1, Math.floor(cap * B.rest)) + BALANCE.play.task, 'Правки 2.2: задание дня не урезается');
+        const sw = Play.sortWin(Play.st().sortLv); ok(sw.first && sw.coins >= BALANCE.play.sortCoins, 'Правки 2.2: первый проход уровня не урезается');
+        const fid = Object.keys(FISH).sort((a, b) => FISH[b].price - FISH[a].price)[0], pr = FISH[fid].price, nF = Math.ceil(200 / pr); S.fish.bag = { [fid]: nF };
+        const q = Fishing.quoteAll(), cF = S.coins; let sold = 0; for (let i = 0; i < nF; i++) sold += Fishing.sell(fid, 1).coins;
+        ok(q.raw === nF * pr && q.pay < q.raw && q.pay >= B.full && sold < nF * pr && S.coins === cF + sold && DayCap.used('fish') === nF * pr && /из 150/.test(DayCap.text('fish')), `Правки 2.2: рыбная лавка — первые ${B.full} монет в день полностью, дальше четверть (за ${nF * pr} пришло ${sold})`);
+        S.daycap.d = '2000-1-1'; ok(DayCap.used('fish') === 0 && DayCap.valid(S.daycap) && !DayCap.valid({ d: 'x', g: { __proto__: 1, evil: 5 } }) && !DayCap.valid({ d: 'x', fish: -1 }) && validateSave(S).length === 0, 'Правки 2.2: новый реальный день — снова полная цена; поле S.daycap строго проверяется');
+      } finally { S = keep; Save.schedule = ss; Dynasty.quiet = false; } }
+    { // Правки 3.1: в городе днём, ночью и в праздник — не больше 25 анимаций, даже когда в городе работает 18 котов
+      const keep = S, ss = Save.schedule, cur = UI.current, hf = Holiday.force; S = newState(); S.flags.tutorial = TUTORIAL.done; Save.schedule = () => {};
+      const res = {};
+      try { const R = mulberry32(5), bs = Object.keys(BUILDINGS);
+        for (let i = 0; i < 30; i++){ const c = Cats.make({ g: Genetics.wildGenotype(R), name: 'Кот' + i, seed: 1000 + i }); c.born = Date.now() - 864e5; c.grownAt = Date.now() - 1000; c.home = i < 18 ? 'town' : 'house'; if (i < 18) c.job = bs[i % bs.length]; S.cats[c.id] = c; }
+        for (const [k, hol, ph] of [['день', null, 'day'], ['ночь', null, 'night'], ['праздник', true, 'night']]){ Holiday.force = hol; S.settings.dayMode = ph; DayClock.cur = null; UI.show('home'); UI.show('town');
+          res[k] = document.getAnimations().filter(a => { const t = a.effect && a.effect.target; return a.playState === 'running' && a.constructor.name !== 'CSSTransition' && t && t.closest && t.closest('#scr-town .townmap'); }).length; }
+        ok(Object.values(res).every(n => n <= 25), `Правки 3.1: анимаций в городе ${Object.entries(res).map(([k, n]) => k + ' ' + n).join(', ')} (не больше 25)`);
+      } finally { S = keep; Save.schedule = ss; Holiday.force = hf; DayClock.cur = null; UI.show(cur || 'home'); } }
+    { // Правки 3.2: коты в списках спокойные, большие — «живые» через CSS (своя задержка), JS-цикл не двигает котов
+      const c = Cats.list()[0] || Cats.make({ g: Genetics.wildGenotype(mulberry32(3)), name: 'Тест', seed: 3 }), small = UI.catArt(c, 'art'), big = UI.catArt(c, 'big');
+      ok(!small.classList.contains('alive') && big.classList.contains('alive') && /^-?\d/.test(big.style.getPropertyValue('--cd')) && !('items' in Anim) && typeof Anim.kick === 'function',
+        'Правки 3.2: кот в списке без анимаций, кот в карточке дышит через CSS со своей задержкой; кадры JS котов не двигают');
+      const n0 = Anim.tasks.size; Anim.add(() => false); ok(Anim.running && Anim.tasks.size === n0 + 1, 'Правки 3.2: Anim.add будит цикл кадров (без задач он спит)'); }
+    { // Правки 3.3: повторный вход в город без изменений — та же карта, без перестройки
+      const cur = UI.current; try { UI.show('town'); const w1 = document.querySelector('#scr-town .townmap'), h0 = UI.townHits || 0; UI.show('home'); UI.show('town');
+        const w2 = document.querySelector('#scr-town .townmap'); ok(w1 && w1 === w2 && (UI.townHits || 0) === h0 + 1 && w2.querySelector('.tsprites'), 'Правки 3.3: повторный вход в город берёт уже собранную карту');
+        const ph = S.settings.dayMode; S.settings.dayMode = Town.phase() === 'night' ? 'day' : 'night'; DayClock.cur = null; UI.show('home'); UI.show('town');
+        ok(document.querySelector('#scr-town .townmap') !== w2, 'Правки 3.3: сменилось время суток — город строится заново'); if (ph === undefined) delete S.settings.dayMode; else S.settings.dayMode = ph; DayClock.cur = null;
+      } finally { UI.show(cur || 'home'); } }
+    { // Правки 4.1: мягкая починка сохранения
+      const R = mulberry32(41), st = newState(); for (let i = 0; i < 10; i++){ const c = Cats.make({ g: Genetics.randomGenotype(R), name: 'Кот' + i, seed: 100 + i }); st.cats[c.id] = c; }
+      const ids = Object.keys(st.cats), good = Save.parseRaw(JSON.stringify(st));
+      ok(good.state && good.repaired === null, 'Правки 4.1: исправное сохранение не «чинится»');
+      const s1 = JSON.parse(JSON.stringify(st)); s1.cats[ids[0]].name = 'Я'.repeat(30); const r1 = Save.parseRaw(JSON.stringify(s1));
+      ok(r1.state && r1.repaired && r1.repaired.n >= 1 && r1.repaired.m === 0 && r1.state.cats[ids[0]].name.length === CONFIG.limits.name && Object.keys(r1.state.cats).length === 10, 'Правки 4.1: имя из 30 букв обрезано, коты на месте');
+      const s2 = JSON.parse(JSON.stringify(st)); s2.cats[ids[3]].g.color = ['gray', 'unicorn']; s2.garden = 'мусор'; const r2 = Save.parseRaw(JSON.stringify(s2));
+      ok(r2.state && r2.repaired && r2.repaired.m === 1 && Object.keys(r2.state.cats).length === 9 && !r2.state.cats[ids[3]] && !('garden' in r2.state) && validateSave(r2.state).length === 0
+        && /починено: \d+ исправлени\S*, убрано котов с ошибками: 1\. Исходник — в резервных копиях/.test(Save.repairText(r2.repaired)), 'Правки 4.1: 1 сломанный кот из 10 убран, сломанное необязательное поле убрано, итог проходит полную проверку');
+      const s3 = JSON.parse(JSON.stringify(st)); ids.slice(0, 6).forEach(id => { s3.cats[id].g.color = ['gray', 'unicorn']; });
+      ok(!!Save.parseRaw(JSON.stringify(s3)).error, 'Правки 4.1: сломана больше половины котов — не чиним, экран восстановления');
+      ok(!!Save.parseRaw('мусор вместо {JSON').error && !!Save.parseRaw('[1,2]').error && !!Save.parseRaw('{"cats":{}}').error, 'Правки 4.1: мусор вместо JSON не принимается');
+      const K = [KEYS.save, KEYS.backup1, KEYS.backup2], keepLS = K.map(k => localStorage.getItem(k)), rp0 = Save.repaired;
+      try { localStorage.setItem(KEYS.save, '{мусор'); const L1 = Save.load(); ok(L1.recover && !L1.state, 'Правки 4.1: мусор в хранилище — экран восстановления, а не пустая игра');
+        localStorage.setItem(KEYS.save, JSON.stringify(s2)); const L2 = Save.load(), b = Save.readBackups()[0];
+        ok(L2.state && Save.repaired && Save.repaired.m === 1 && b && b.reason === 'перед починкой' && b.raw === JSON.stringify(s2) && Object.keys(JSON.parse(localStorage.getItem(KEYS.save)).cats).length === 9,
+          'Правки 4.1: при загрузке — исходник в резервной копии «перед починкой», починенное записано');
+      } finally { K.forEach((k, i) => { if (keepLS[i] === null) localStorage.removeItem(k); else localStorage.setItem(k, keepLS[i]); }); Save.repaired = rp0; } }
     const fails = out.filter(x => x.startsWith('FAIL')).length;
     out.unshift(`Итого: ${out.length} проверок, ошибок: ${fails}`);
     return out;
   },
-};
-
+  /** Правки 4.2: асинхронные проверки (сжатый код MURSAVE2). Запуск: await Debug.testsAsync() — run-tests.ps1 и экран отладки делают это сами. */
+  async testsAsync(){
+    const out = [], ok = (c, m) => out.push((c ? 'OK   ' : 'FAIL ') + m);
+    try { const R = mulberry32(42), st = newState(); for (let i = 0; i < 200; i++){ const c = Cats.make({ g: Genetics.randomGenotype(R), name: 'Котик ' + i, seed: 500 + i }); st.cats[c.id] = c; }
+      const json = JSON.stringify(st), c1 = 'MURSAVE1.' + obfuscate(json, SAVE_KEY), c2 = await Save.exportCode2(st), same = raw => { const r = Save.parseRaw(raw); return r.state && JSON.stringify(r.state.cats) === JSON.stringify(st.cats); };
+      ok(Pack.ok() && c2.startsWith('MURSAVE2.') && same(await Save.decodeCode(c2)) && same(await Save.decodeCode(c1)), 'Правки 4.2: 200 котов — туда-обратно в MURSAVE1 и MURSAVE2');
+      ok(c2.length * 4 <= c1.length, `Правки 4.2: MURSAVE2 короче MURSAVE1 в ${(c1.length / c2.length).toFixed(1)} раза (нужно ≥ 4)`);
+      const bad = async code => { try { await Save.decodeCode(code); return false; } catch (e) { return e instanceof CodeError; } };
+      ok(await bad(c2.slice(0, -12)) && await bad('MURSAVE2.' + 'A'.repeat(400)) && await bad('MURSAVE2.!!') && await bad('MURSAVE3.abc') && await bad('MUR1.' + c2.slice(9)), 'Правки 4.2: обрезанный, мусорный и чужой код вежливо отклоняется');
+      let bomb = false; try { await Pack.inflate(await Pack.deflate(new Uint8Array(2e6)), 1e5); } catch (e) { bomb = e instanceof CodeError; } ok(bomb, 'Правки 4.2: распаковка с пределом — «бомба» не раздувает память');
+      const before = localStorage.getItem(KEYS.save); let thrown = false; try { await Save.importAny(c2.slice(0, -20)); } catch (e) { thrown = true; }
+      ok(thrown && localStorage.getItem(KEYS.save) === before, 'Правки 4.2: испорченный сжатый код не трогает текущее сохранение');
+    } catch (e) { ok(false, 'Правки 4.2: ошибка проверки — ' + e.message); }
+    return out;
+  },
+});

@@ -279,7 +279,8 @@ const DECOR_SHADOW = { rug:0, sunspot:0, flowerbed:0, plant:[30, 15], scratch:24
   bag:[30, 18], potbig:[30, 19], barrel:[30, 20], lamp:[30, 11], cactus:[30, 11], globe:[30, 11], gramophone:[30, 19], bed:28, basket:27, stovebed:28, tunnel:28, hammock:28,
   nytree:[30, 15], nygarland:[30, 18], stocking:[34, 12], candles:[30, 19], snowman:[30, 10], sled:28, aquarium:27, bookshelf:27, drawer:28, wardrobe:26, chest:25, suitcase:26, piano:26, house:26, tower:27 };
 /* Окна комнат [x, y, w, h] — для света из окна и гирлянды над окном. */
-const ROOM_WIN = { living:[140, 16, 80, 62], bedroom:[40, 18, 70, 58], kitchen:[150, 10, 64, 46], attic:[150, 16, 60, 60], playroom:[140, 44, 80, 50], garden:[60, 0, 240, 104] };
+const ROOM_WIN = { living:[140, 16, 80, 62], bedroom:[40, 18, 70, 58], kitchen:[150, 10, 64, 46], attic:[150, 16, 60, 60], playroom:[140, 44, 80, 50], garden:[60, 0, 240, 104],
+  study:[240, 16, 66, 58], spa:[150, 14, 60, 50], workshop:[44, 16, 70, 54], observatory:[120, 8, 120, 88] };
 
 /* Волна 1: рисунки 48 новых предметов — в той же рамке 60×52 с опорой (30, 46) и теми же кистями DART.
    Настенные предметы опираются нижним краем на точку (30, 46) и растут вверх. */

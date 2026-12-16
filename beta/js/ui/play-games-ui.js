@@ -1,3 +1,4 @@
+/* Экраны семи мини-игр «Игрового дворика». Пункт 19: вынесено из ui/wave7-ui.js без изменений поведения. */
 /* Этап 7 (ночь 16.12): экраны семи мини-игр волны 7. Картинки — SVG, построенные один раз; в кадре меняются только transform и opacity.
    Циклы анимации останавливаются, когда окно закрыто, и ждут, пока вкладка скрыта. Звуки — только по нажатию игрока. */
 const W7Art = {
@@ -73,7 +74,7 @@ Object.assign(UI, {
       if (lane === 0) Sound.purr(.6, .8); else Sound.meow({ pitch: lane === 1 ? .95 : 1.3, vol: .8 });
       const r = Play.rhyHit(G, lane, now()); fb.textContent = r ? (r.judge === 'perfect' ? 'Отлично!' : 'Хорошо') : 'Мимо'; fb.className = 'rhyfb on ' + (r ? r.judge : 'miss'); setTimeout(() => fb.classList.remove('on'), 250); sc.textContent = String(G.score); };
     const pads = el('div', { class: 'rhypads' }, ...lanes.map(([t, c], i) => el('button', { class: 'rhypad', style: `background:${c}`, text: t, onpointerdown: e => { e.preventDefault(); hit(i); } })));
-    const key = e => { if (!document.body.contains(box)) return removeEventListener('keydown', key); const i = { ArrowLeft: 0, ArrowDown: 1, ArrowRight: 2, a: 0, s: 1, d: 2 }[e.key]; if (i != null){ e.preventDefault(); hit(i); } }; addEventListener('keydown', key);
+    const key = e => { if (!document.body.contains(box)) return removeEventListener('keydown', key); const i = { ArrowLeft: 0, ArrowDown: 1, ArrowRight: 2, a: 0, s: 1, d: 2 }[e.key]; if (i != null){ e.preventDefault(); hit(i); } }; addEventListener('keydown', key, { signal: this.winSignal() });
     w7Loop(box, () => { if (!t0) return; const t = now(), h = box.clientHeight, w = box.clientWidth; Play.rhyTick(G, t); let j = 0;
       for (const n of G.notes){ if (n.hit || n.t < t - .2 || n.t > t + SPAN) continue; const d = pool[j++]; if (!d) break; const y = (1 - (n.t - t) / SPAN) * (h - 60);
         d.style.transform = `translate(${(w / 6 * (1 + n.lane * 2) - 20).toFixed(0)}px, ${y.toFixed(0)}px)`; d.style.opacity = '1'; }
@@ -83,7 +84,7 @@ Object.assign(UI, {
       [el('div', { class: 'row' }, el('button', { class: 'btn alt', text: 'Закончить', onclick: () => { if (done) return; done = true; this.w7End('rhythm', G.score, sh, () => this.playRhythm()); } }), el('button', { class: 'btn alt', text: 'Заново', onclick: () => { done = true; sh.close(); this.playRhythm(); } }))]); },
 
   /* ---------- Кошачьи бега ---------- */
-  playRace(){ const pool = Cats.list().filter(c => Cats.isGrown(c) && !c.myth && !(typeof W3 !== 'undefined' && W3.onTrip(c.id)));
+  playRace(){ const pool = Cats.list().filter(c => Cats.isGrown(c) && !c.myth && !Cats.busy(c));
     if (!pool.length) return this.raceRun(null); this.pickCat('Кто побежит?', pool, c => this.raceRun(c)); },
   raceRun(cat){ let sh, G = Play.raceNew((Math.random() * 1e6) | 0), done = false, go = false; const track = el('div', { class: 'racebox' }), sc = el('b', { text: '0' }), bar = el('i'), stam = el('div', { class: 'racest' }, bar);
     const COLS = ['#9C8A6E', '#3A3048', '#E6E0EC', '#8C8496']; const mk = (art, name, me) => { const r = el('div', { class: 'racer' + (me ? ' me' : '') }); r.append(art, el('span', { text: name })); const lane = el('div', { class: 'racelane' }, r); track.append(lane); return r; };

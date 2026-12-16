@@ -7,7 +7,7 @@
 const Puzzle = {
   parse(L){ const t = L.map.map(r => r.split('')), starts = [], rats = [], dough = [], crates = [], goods = [], stalls = [], keys = []; let g = null;
     t.forEach((r, y) => r.forEach((c, x) => {
-      if (c === 'S' || c === 'T'){ starts[c === 'S' ? 0 : 1] = [x, y]; r[x] = '.'; }
+      if (c === 'S' || c === 'T' || c === 'U'){ starts['STU'.indexOf(c)] = [x, y]; r[x] = '.'; } // U — третий кот («Кошачья команда», пункт 21)
       else if (c === 'G'){ g = [x, y]; r[x] = '.'; }
       else if (c === 'r'){ rats.push([x, y]); r[x] = '.'; }
       else if (c === 'd'){ dough.push([x, y, 0]); r[x] = '.'; }
@@ -68,7 +68,7 @@ const Puzzle = {
   scare(st, C){ for (const r of st.rats){ if (r[0] !== C.x && r[1] !== C.y) continue;
       const ex = Math.sign(r[0] - C.x), ey = Math.sign(r[1] - C.y); while (this.free(st, r[0] + ex, r[1] + ey)){ r[0] += ex; r[1] += ey; } } },
   /** Применить действие. Поражений нет: разбуженный сторож мягко относит кота ко входу. */
-  apply(st, o){ st.log.push(o); if (o.t === 'switch'){ st.a = 1 - st.a; return 'switch'; }
+  apply(st, o){ st.log.push(o); if (o.t === 'switch'){ st.a = (st.a + 1) % st.cats.length; return 'switch'; }
     st.moves++; let ev = o.t; const C = this.cur(st);
     if (o.t === 'move' || o.t === 'jump' || o.t === 'push' || o.t === 'shove'){ const ox = C.x, oy = C.y;
       if (o.t === 'push'){ const d = st.dough[this.doughAt(st, o.x, o.y)]; d[0] += o.dx; d[1] += o.dy; if (this.tile(st, d[0], d[1]) === '=') d[2] = 1; }

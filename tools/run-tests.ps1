@@ -115,9 +115,9 @@ try {
   function Open([string]$path) {
     try { $pe = Js "JSON.stringify(window.__pageErrors || [])"; foreach ($e in ($pe | ConvertFrom-Json)) { $errors.Add($e) } } catch {}
     Cdp 'Page.navigate' @{ url = "http://localhost:$Port$path" } | Out-Null
-    for ($i = 0; $i -lt 100; $i++) {
+    for ($i = 0; $i -lt 300; $i++) { # до 60 с: большой основной index.html при загруженном компьютере открывается дольше 20 с
       Start-Sleep -Milliseconds 200
-      try { if ((Js "document.readyState === 'complete' && typeof UI !== 'undefined' && !!UI._ready && typeof S !== 'undefined' && !!S") -eq $true) { Start-Sleep -Milliseconds 600; return } } catch {}
+      try { if ((Js "document.readyState === 'complete' && typeof UI !== 'undefined' && !!UI._ready && typeof S !== 'undefined' && !!S") -eq $true) { Start-Sleep -Milliseconds 600; if (-not $script:KeepTitle) { Js "typeof Title !== 'undefined' && Title.skip(); 1" | Out-Null; Start-Sleep -Milliseconds 400 }; return } } catch {}
     }
     throw "Страница $path не загрузилась."
   }
@@ -198,10 +198,42 @@ JSON.stringify((() => { const o = $v10Raw, ids = Object.keys(o.cats), same = ids
   if (-not $ok10) { $fail.Add('сохранение версии 10 (до волны 2) открылось с потерями') }
   Say ("   версия {0}→{1}, коты: {2} (совпали: {3}), монеты {4}→{5}, опыт {6}→{7}, декор {8}→{9}, предметы: {10}, заказы: {11}, город ×2: {12} — {13}" -f $m10.ver[0], $m10.ver[1], $m10.cats, $m10.catsSame, $m10.coins[0], $m10.coins[1], $m10.xp[0], $m10.xp[1], $m10.placed[0], $m10.placed[1], $m10.items, $m10.orders, $m10.map, $(if ($ok10) { 'OK' } else { 'ОШИБКА' }))
 
+  # ---------- 1г. новый игрок (пункт 5): чистое хранилище → начальный экран → оба режима генетики ----------
+  Say '1г) Новый игрок: начальный экран, оба режима'
+  $played = Js "localStorage.getItem(KEYS.save)"   # обычная игра — вернётся после проверки новичка (FPS и нажатия меряются на ней)
+  $report.newPlayer = @()
+  foreach ($mode in 0, 1) {
+    Js "localStorage.clear(); Save.broken = true; 1" | Out-Null
+    $script:KeepTitle = $true; Open '/beta/index.html'; $script:KeepTitle = $false
+    $before = (Js "JSON.stringify({ title: !!document.querySelector('.title-scr .tgo'), text: document.querySelector('.title-scr') ? document.querySelector('.title-scr').textContent : '', cats: Cats.list().length, beta: !!document.querySelector('.title-scr .betatag') })") | ConvertFrom-Json
+    Js @"
+(() => { const b = s => [...document.querySelectorAll('.title-scr button')].find(x => x.textContent.includes(s)); b('Новая игра').click();
+  setTimeout(() => { document.querySelectorAll('.title-scr .tmode')[$mode].click(); setTimeout(() => { document.querySelector('.title-scr input').value = 'Тест$mode'; b('Начать').click(); }, 150); }, 150); return 1; })()
+"@ | Out-Null
+    $wait = $(if ($mode -eq 0 -and -not $Quick) { 60 } else { 5 }); Start-Sleep -Seconds $wait   # минута бездействия: опыт сам не начисляется
+    $np = (Js @"
+JSON.stringify((() => { const P = Cats.list(), tiers = P.map(c => rarityOf(Cats.pheno(c)).tier);
+  return { mode: $mode, idle: $wait, cats: P.length, tiers, unc: tiers.filter(t => t === 'uncommon').length, mut: P.some(c => GENE_IDS.some(g => c.g[g].some(a => GENES[g].alleles[a].mutant))),
+    sexes: P.map(c => Adv.on() ? Adv.sex(c) : '-'), adv: Adv.on(), lvl: Dynasty.level(), xp: S.dyn.xp, name: S.dynName || '', closed: !document.querySelector('.title-scr:not(.out)'), saved: !!localStorage.getItem(KEYS.save), errs: (window.__pageErrors || []).length }; })())
+"@) | ConvertFrom-Json
+    $okNp = $before.title -and $before.beta -and $before.cats -eq 0 -and $np.cats -eq 2 -and -not $np.mut -and $np.unc -le 1 -and -not ($np.tiers | ? { $_ -ne 'common' -and $_ -ne 'uncommon' }) -and $np.lvl -eq 1 -and $np.xp -eq 0 -and $np.closed -and $np.saved -and $np.errs -eq 0 -and $np.name -eq "Тест$mode" -and ($np.adv -eq ($mode -eq 1)) -and ($mode -eq 0 -or (($np.sexes | Sort-Object) -join '') -eq 'fm')
+    $report.newPlayer += $np
+    if (-not $okNp) { $fail.Add("новый игрок (режим $mode): " + ($np | ConvertTo-Json -Compress)) }
+    Say ("   {0}: экран {1}, котов {2} ({3}), пол {4}, уровень {5}, опыт {6} после {7} с, ошибок {8} — {9}" -f $(if ($mode) { 'продвинутая' } else { 'обычная' }), $before.title, $np.cats, ($np.tiers -join '/'), ($np.sexes -join '/'), $np.lvl, $np.xp, $np.idle, $np.errs, $(if ($okNp) { 'OK' } else { 'ОШИБКА' }))
+  }
+  if (-not $Quick) { # скриншоты начального экрана: новый игрок (шаги) и «Продолжить»
+    Js "localStorage.clear(); Save.broken = true; 1" | Out-Null; $script:KeepTitle = $true; Open '/beta/index.html'; Shot 'title-new'
+    Js "[...document.querySelectorAll('.title-scr button')].find(x => x.textContent.includes('Новая игра')).click(); 1" | Out-Null; Start-Sleep -Milliseconds 400; Shot 'title-mode'
+    Js "document.querySelectorAll('.title-scr .tmode')[0].click(); 1" | Out-Null; Start-Sleep -Milliseconds 400; Shot 'title-name'
+    Js "[...document.querySelectorAll('.title-scr button')].find(x => x.textContent.includes('Начать')).click(); 1" | Out-Null; Start-Sleep -Milliseconds 800
+    Open '/beta/index.html'; Shot 'title-continue'; $script:KeepTitle = $false
+  }
+  Js ("localStorage.clear(); Save.broken = true; localStorage.setItem(KEYS.save, " + ($played | ConvertTo-Json -Compress) + "); 1") | Out-Null; Open '/beta/index.html'
+
   # ---------- 4. Debug.runTests() ----------
   if (-not $SkipTests) {
     Say '2) Debug.runTests() — пара минут'
-    $t = (Js "JSON.stringify((() => { const t0 = performance.now(), r = Debug.runTests(); return { head: r[0], fails: r.filter(l => l.startsWith('FAIL')), sec: Math.round((performance.now() - t0) / 1000) }; })())" 900) | ConvertFrom-Json
+    $t = (Js "Debug.loadTests().then(async () => { const t0 = performance.now(), r = Debug.runTests(), a = Debug.testsAsync ? await Debug.testsAsync() : [], all = r.concat(a), af = a.filter(l => l.startsWith('FAIL')).length; return JSON.stringify({ head: r[0] + (a.length ? ' + асинхронных: ' + a.length + ', ошибок: ' + af : ''), fails: all.filter(l => l.startsWith('FAIL')), sec: Math.round((performance.now() - t0) / 1000) }); })" 900) | ConvertFrom-Json
     $report.tests = $t; Say "   $($t.head) (за $($t.sec) с)"
     foreach ($f in $t.fails) { Say "   $f"; $fail.Add($f) }
     Open '/beta/index.html'
@@ -229,14 +261,14 @@ JSON.stringify((() => { const scr = document.querySelector('.screen.on'); if (!s
   $report.screens = [ordered]@{}
   Say '3) Скриншоты 390×844 (дом, город, разведение, Котопедия — день и ночь; праздник — город и дом)'
   foreach ($hol in @($false, $true)) {
-    $scrs = if ($hol) { @('home', 'town') } else { @('home', 'town', 'breed', 'codex') }
+    $scrs = if ($hol) { @('home', 'town') } else { @('home', 'cats', 'town', 'breed', 'codex') }
     foreach ($ph in @('day', 'night')) {
       foreach ($s in $scrs) {
         $name = $(if ($hol) { "ny-" } else { '' }) + "$s-$ph"
         Js "Holiday.force = $(if ($hol) { 'true' } else { 'null' }); S.settings.dayMode = '$ph'; if (typeof DayClock !== 'undefined') DayClock.cur = null; UI.show('$s'); scrollTo(0, 0); 1" | Out-Null
         Start-Sleep -Milliseconds 1500
         if ($s -eq 'town') { Js "(() => { const m = document.querySelector('.townmap'); if (m) m.scrollIntoView({ block: 'center' }); return 1; })()" | Out-Null; Start-Sleep -Milliseconds 300 }
-        if ($s -eq 'home') { Js "(() => { const m = document.querySelector('#scr-home .room'); if (m) m.scrollIntoView({ block: 'center' }); return 1; })()" | Out-Null; Start-Sleep -Milliseconds 300 }
+        if ($s -eq 'home') { Js "(() => { const m = document.querySelector('#scr-home .room, #scr-home .house'); if (m) m.scrollIntoView({ block: 'center' }); return 1; })()" | Out-Null; Start-Sleep -Milliseconds 300 }
         if ([int](Js $closeCel) -gt 0) { Start-Sleep -Milliseconds 700; Js $closeCel | Out-Null; Start-Sleep -Milliseconds 300 }
         $cnt = (Js $countJs) | ConvertFrom-Json
         $report.screens[$name] = $cnt
@@ -321,11 +353,11 @@ JSON.stringify((() => { const scr = document.querySelector('.screen.on'); if (!s
   for (let i = Cats.list().length; i < 11; i++){ const c = Cats.make({ g: JSON.parse(JSON.stringify(t.g)), name: 'Кот' + i, seed: 4000 + i * 97, char: ch[i % 7], quirk: 0 }); c.home = 'house'; Cats.add(c); }
   window.__room = (r, ids, cats) => { S.decor.placed = S.decor.placed.filter(p => p.r !== r); for (const id of ids){ S.decor.owned[id] = Math.max(S.decor.owned[id] || 0, S.decor.placed.filter(p => p.i === id).length + 1); Decor.put(id, r); }
     Cats.list().filter(c => c.home === 'house').forEach((c, i) => { if (i < cats) c.room = r; else if (c.room === r) c.room = r === 'living' ? 'bedroom' : 'living'; });
-    UI.room = r; UI.deco.edit = false; UI.catPos = {}; };
+    S.rooms.open = ROOM_IDS.slice(); UI.room = r; UI.houseView = false; UI.deco.edit = false; UI.catPos = {}; };
   return 1; })()
 '@ | Out-Null
-  $roomSets = [ordered]@{ living = 'forest'; bedroom = 'pink'; kitchen = 'sea'; attic = 'attic'; playroom = 'play'; garden = 'green' }
-  $extra = @{ living = "'sofa','lamp','bookshelf','wallshelf','ball'"; bedroom = "'wardrobe','drawer','painting'"; kitchen = "'bowls','fountain','stool'"; attic = "'wardrobe','globe','books'"; playroom = "'tower','mouse','flags'"; garden = "'sunspot','butterfly','hangpot'" }
+  $roomSets = [ordered]@{ living = 'forest'; bedroom = 'pink'; kitchen = 'sea'; attic = 'attic'; playroom = 'play'; garden = 'green'; study = 'forest'; spa = 'sea'; workshop = 'play'; observatory = 'attic' }
+  $extra = @{ living = "'sofa','lamp','bookshelf','wallshelf','ball'"; bedroom = "'wardrobe','drawer','painting'"; kitchen = "'bowls','fountain','stool'"; attic = "'wardrobe','globe','books'"; playroom = "'tower','mouse','flags'"; garden = "'sunspot','butterfly','hangpot'"; study = "'bookshelf','globe','lamp'"; spa = "'plant','rug'"; workshop = "'tower','box'"; observatory = "'globe','books'" }
   foreach ($r in $roomSets.Keys) {
     foreach ($ph in @('day', 'night')) {
       $name = "room-$r-$ph"
@@ -354,6 +386,18 @@ JSON.stringify((() => { const scr = document.querySelector('.screen.on'); if (!s
     Js "(() => { [...document.querySelectorAll('button')].filter(b => b.textContent === 'Закрыть').forEach(b => b.click()); return 1; })()" | Out-Null; Start-Sleep -Milliseconds 400
   }
   Js "delete S.settings.dayMode; 1" | Out-Null
+  }
+  if (-not $Shots -or 'intr' -match $Shots) {
+  # пункт 10: интерьеры всех зданий (день; два — ночью)
+  Say '3г) Интерьеры зданий'
+  $blds = (Js "JSON.stringify(Object.keys(INTERIORS).filter(b => b !== 'houses' && b !== 'casino'))") | ConvertFrom-Json
+  foreach ($b in $blds) { foreach ($ph in $(if ($b -eq 'cafe' -or $b -eq 'library') { @('day', 'night') } else { @('day') })) {
+    Js "(() => { UI.closeSheets(); document.querySelectorAll('.celebrate').forEach(x => x.remove()); S.settings.dayMode = '$ph'; DayClock.cur = null; UI.openBuilding('$b'); const s = document.querySelector('.sheet .intrwrap'); if (s) s.scrollIntoView({ block: 'center' }); return 1; })()" | Out-Null; Start-Sleep -Milliseconds 600
+    $cnt = (Js $countJs) | ConvertFrom-Json; $has = Js "!!document.querySelector('.sheet .intrwrap svg')"
+    $name = "intr-$b$(if ($ph -eq 'night') { '-night' } else { '' })"; Shot $name; Say ("   {0,-22} элементов SVG видно {1}, интерьер: {2}" -f $name, $cnt.visible, $has)
+    if ($has -ne $true) { $fail.Add("интерьер ${b} не открылся") }
+  } }
+  Js "UI.closeSheets(); delete S.settings.dayMode; 1" | Out-Null
   }
   if (-not $Shots -or 'district' -match $Shots) {
   # волна 2: каждый район города днём и ночью, с праздником и без
@@ -397,7 +441,8 @@ JSON.stringify((() => { const scr = document.querySelector('.screen.on'); if (!s
     @{ n = 'дом, полная комната'; js = "Holiday.force = null; S.settings.dayMode = 'night'; DayClock.cur = null; if (typeof __room === 'function') __room('living', DECOR_SETS.sea.items.concat(['sofa','lamp','bookshelf','wardrobe','ball','bed','tower','plant','painting','wallshelf','hearth','rug']), 9); UI.show('home'); (document.querySelector('#scr-home .room') || document.body).scrollIntoView({ block: 'center' }); 1" },
     @{ n = 'дворик, бег по крышам'; js = "Holiday.force = null; UI.closeSheets(); UI.show('home'); UI.playGame('roof'); setTimeout(() => { const b = document.querySelector('.roofbox'); if (b) b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); }, 300); 1" },
     @{ n = 'дворик, котопад'; js = "Holiday.force = null; UI.closeSheets(); UI.show('home'); UI.playDrop(); setTimeout(() => { const D = UI._dropD; if (D) for (let i = 0; i < 28; i++){ D.cur = i % 5; Play.dropAdd(D, 20 + (i * 41) % 260); } }, 300); 1" },
-    @{ n = 'дом, праздник'; js = "UI.closeSheets(); Holiday.force = true; S.settings.dayMode = 'day'; DayClock.cur = null; UI.show('home'); (document.querySelector('#scr-home .room') || document.body).scrollIntoView({ block: 'center' }); 1" }
+    @{ n = 'дом в разрезе, ночь'; js = "UI.closeSheets(); Holiday.force = null; S.settings.dayMode = 'night'; DayClock.cur = null; S.rooms.open = ROOM_IDS.slice(); UI.houseView = true; UI.show('home'); (document.querySelector('#scr-home .house') || document.body).scrollIntoView({ block: 'center' }); 1" },
+    @{ n = 'дом, праздник'; js = "UI.closeSheets(); Holiday.force = true; S.settings.dayMode = 'day'; DayClock.cur = null; UI.houseView = false; UI.show('home'); (document.querySelector('#scr-home .room') || document.body).scrollIntoView({ block: 'center' }); 1" }
   )
   foreach ($c in $cases) {
     Js $c.js | Out-Null; if (-not $c.noWait) { Start-Sleep -Milliseconds 1500 }
@@ -405,9 +450,19 @@ JSON.stringify((() => { const scr = document.querySelector('.screen.on'); if (!s
     if ($c.after) { Js $c.after | Out-Null }
     $report.fps[$c.n] = $fps
     if ($c.ref) { $refFps = $fps; Say ("   {0,-22} {1} FPS (столько даёт сам браузер без картинок — потолок для этой машины)" -f $c.n, $fps); continue }
-    Say ("   {0,-22} {1} FPS {2}" -f $c.n, $fps, $(if ($fps -ge 30) { 'OK' } else { '— меньше 30' }))
+    $diag = Js "(() => { const vis = [...document.querySelectorAll('svg *')].filter(n => { const b = n.getBoundingClientRect(); return b.width && b.bottom > 0 && b.top < innerHeight && b.right > 0 && b.left < innerWidth; }).length; return 'элементов ' + vis + ', анимаций ' + document.getAnimations().length + (typeof Town !== 'undefined' && Town.raining() ? ', дождь' : '') + (S.flags.tutorial < TUTORIAL.done ? ', обучение' : ''); })()"
+    Say ("   {0,-22} {1} FPS {2}  ({3})" -f $c.n, $fps, $(if ($fps -ge 30) { 'OK' } else { '— меньше 30' }), $diag)
     if ($fps -lt 30) { $fail.Add("FPS ниже 30: $($c.n) = $fps") }
   }
+  # --- пункт 17: 200 котов — переход на вкладку «Коты» при замедлении в 4 раза (цель < 0,2 с, считая раскладку страницы) ---
+  $cl = (Js "(async () => { UI.closeSheets(); const keep = JSON.stringify(S.cats), ss = Save.schedule; Save.schedule = () => {}; const R = mulberry32(5);
+    for (let i = Cats.list().length; i < 200; i++){ const c = Cats.make({ g: Genetics.wildGenotype(R), name: 'Кот' + i, seed: 1000 + i }); c.home = 'house'; c.born = Date.now() - 864e5; c.grownAt = Date.now() - 1000; S.cats[c.id] = c; }
+    const t = []; for (let k = 0; k < 3; k++){ UI.show('breed'); await new Promise(r => setTimeout(r, 300)); const t0 = performance.now(); UI.show('cats'); document.body.offsetHeight; t.push(performance.now() - t0); await new Promise(r => setTimeout(r, 300)); }
+    const cards = document.querySelectorAll('#scr-cats .grid .card').length; S.cats = JSON.parse(keep); Save.schedule = ss; UI.show('home');
+    return JSON.stringify({ ms: Math.round(Math.min(...t.slice(1))), cards }); })()" 120) | ConvertFrom-Json
+  $report.catsTab = $cl
+  Say ("   200 котов → вкладка «Коты»: {0} мс, карточек сразу {1} — {2}" -f $cl.ms, $cl.cards, $(if ($cl.ms -lt 200) { 'OK' } else { 'медленнее 0,2 с' }))
+  if ($cl.ms -ge 200) { $fail.Add("вкладка «Коты» с 200 котами открывается $($cl.ms) мс (цель < 200)") }
   Cdp 'Emulation.setCPUThrottlingRate' @{ rate = 1 } | Out-Null
 
   } # конец блока скриншотов и FPS
@@ -423,13 +478,13 @@ JSON.stringify((() => { const scr = document.querySelector('.screen.on'); if (!s
   function Tap($p) { Touch 'touchStart' $p.x $p.y; Start-Sleep -Milliseconds 70; Touch 'touchEnd' $p.x $p.y; Start-Sleep -Milliseconds 450 }
   $taps = New-Object System.Collections.Generic.List[object]
   function Check([string]$name, $p, [string]$okExpr) {
-    if (-not $p) { $taps.Add([ordered]@{ n = $name; ok = $false; why = 'не нашлось, куда нажать' }); $fail.Add("нажатие: $name — не нашлось, куда нажать"); Say ("   {0,-52} НЕТ ЦЕЛИ" -f $name); return }
+    if (-not $p) { $taps.Add([ordered]@{ n = $name; ok = $false; why = 'не нашлось, куда нажать' }); $fail.Add("нажатие: $name — не нашлось, куда нажать"); Say ("   {0,-52} НЕТ ЦЕЛИ" -f $name); Say ('      сверху: ' + (Js "(() => { const e = document.elementFromPoint(innerWidth / 2, innerHeight / 2); const top = [...document.body.children].slice(-3).map(n => n.id || String(n.className && n.className.baseVal !== undefined ? n.className.baseVal : n.className)).join(' | '); return (e ? e.tagName + '.' + String(e.className && e.className.baseVal !== undefined ? e.className.baseVal : e.className) : '-') + ' ; конец body: ' + top + ' ; экран: ' + UI.current + ' ; спрайтов: ' + document.querySelectorAll('#scr-home .room .sprite').length; })()")); return }
     $ok = (Js $okExpr) -eq $true; $taps.Add([ordered]@{ n = $name; ok = $ok })
     if (-not $ok) { $fail.Add("нажатие не сработало: $name") }
     Say ("   {0,-52} {1}" -f $name, $(if ($ok) { 'OK' } else { 'НЕ СРАБОТАЛО' }))
   }
   Js @'
-(() => { S.flags.tutorial = TUTORIAL.done; Dev.unlockAll && Dev.unlockAll(); document.querySelectorAll('.celebrate').forEach(x => x.click());
+(() => { S.flags.tutorial = TUTORIAL.done; const q0 = Dynasty.quiet; Dynasty.quiet = true; try { Dev.unlockAll && Dev.unlockAll(); } finally { Dynasty.quiet = q0; } document.querySelectorAll('.celebrate').forEach(x => x.click());
   const t = Cats.list().find(c => !c.myth) || Cats.list()[0], ch = ['sleepy', 'calm', 'goof', 'proud', 'sly', 'dreamer'];
   for (let i = Cats.list().length; i < 8; i++){ const c = Cats.make({ g: JSON.parse(JSON.stringify(t.g)), name: 'Тап' + i, seed: 7000 + i * 31, char: ch[i % 6], quirk: 0 }); c.home = 'house'; Cats.add(c); }
   Cats.list().filter(c => c.home === 'house').forEach(c => c.room = 'living');
@@ -442,21 +497,37 @@ JSON.stringify((() => { const scr = document.querySelector('.screen.on'); if (!s
   window.__pt = (sel, skip = []) => { for (const n of document.querySelectorAll(sel)){ if (skip.includes(n) || n._busy || n.classList.contains('walk')) continue; /* идущий кот ещё в пути — в него не целимся */ n.scrollIntoView({ block: 'center', inline: 'center' }); const b = n.getBoundingClientRect(); if (!b.width) continue;
       for (const [fx, fy] of [[.5, .6], [.5, .4], [.45, .75], [.6, .5], [.5, .85]]){ const x = b.left + b.width * fx, y = b.top + b.height * fy, e = document.elementFromPoint(x, y);
         if (e && (e === n || n.contains(e))){ window.__last = n; return JSON.stringify({ x: Math.round(x), y: Math.round(y) }); } } } return 'null'; };
-  UI.deco.edit = false; UI.room = 'living'; UI.show('home'); return 1; })()
+  UI.deco.edit = false; UI.room = 'living'; UI.houseView = true; UI.show('home'); return 1; })()
 '@ | Out-Null
   Start-Sleep -Milliseconds 800
   $goHome = "UI.deco.edit = false; UI.deco.sel = null; UI.show('home'); document.querySelectorAll('.sheet-bg').forEach(x => x.remove()); 1"
+  # --- пункт 11: дом в разрезе — нажатие на комнату открывает её ---
+  Js "document.querySelectorAll('.celebrate').forEach(x => x.click()); 1" | Out-Null; Start-Sleep -Milliseconds 400; $p = Pt "__pt('#scr-home .house .hroom[data-r=living]')"; if ($p) { Click $p }
+  Check 'Дом в разрезе: нажатие на комнату' $p "!!document.querySelector('#scr-home .room') && UI.room === 'living' && !UI.houseView"
+  # --- пункт 15: вкладка «Коты» и сетка занятий в городе ---
+  $p = Pt "__pt('#nav button[data-scr=cats]')"; if ($p) { Click $p }; Start-Sleep -Milliseconds 400
+  Check 'Нижнее меню: вкладка «Коты»' $p "UI.current === 'cats' && !!document.querySelector('#scr-cats .coll .chip')"
+  Js "UI.show('town'); 1" | Out-Null; Start-Sleep -Milliseconds 900; Js "document.querySelectorAll('.celebrate').forEach(x => x.click()); 1" | Out-Null; Start-Sleep -Milliseconds 300
+  Js "window.__sh = 0; const _s = UI.sheet; UI.sheet = function(...a){ window.__sh++; return _s.apply(this, a); }; window.__unsh = () => UI.sheet = _s; 1" | Out-Null
+  $p = Pt "__pt('#scr-town .tgrid .w3row:not(.locked)')"; if ($p) { Click $p }; Start-Sleep -Milliseconds 500
+  Check 'Город: плитка занятия открывает окно' $p "window.__sh > 0 || !!document.querySelector('.sheet')"
+  Js "__unsh(); UI.closeSheets(); UI.show('home'); 1" | Out-Null; Start-Sleep -Milliseconds 600
+  # --- пункт 20: доска заданий ---
+  $p = Pt "__pt('#scr-home .boardcard')"; if ($p) { Tap $p }; Start-Sleep -Milliseconds 500
+  Check 'Дом: карточка «Доска заданий» открывает доску' $p "!!document.querySelector('.boardsheet .btabs .chip.on')"
+  Js "UI.closeSheets(); UI.show('home'); 1" | Out-Null; Start-Sleep -Milliseconds 500; $p = Pt "__pt('#scr-home .house .hroom[data-r=living]')"; if ($p) { Click $p }; Start-Sleep -Milliseconds 300
   # --- комната: кот ---
   Start-Sleep -Milliseconds 2800 # коты доходят до своих мест (переход до 2,6 с)
-  Js "__hit.pet = 0; 1" | Out-Null; $p = Pt "__pt('#scr-home .room .sprite')"; if ($p) { Click $p }
+  Js "document.querySelectorAll('.celebrate').forEach(x => x.click()); __hit.pet = 0; 1" | Out-Null; Start-Sleep -Milliseconds 500; $p = Pt "__pt('#scr-home .room .sprite')"; if ($p) { Click $p }
   Check 'Комната: нажатие мышью на кота' $p '__hit.pet === 1'
   if ($taps[$taps.Count - 1].ok -ne $true) { Say ('      (вызовов: ' + (Js '__hit.pet') + ')') }
   Js "__hit.pet = 0; 1" | Out-Null; $p = Pt "__pt('#scr-home .room .sprite', [__last])"; if ($p) { Tap $p }
   Check 'Комната: нажатие пальцем на кота' $p '__hit.pet === 1'
   # --- прокрутка страницы пальцем, начиная с комнаты ---
-  Js "document.querySelector('#scr-home .room').scrollIntoView({ block: 'start' }); window.__sy = document.querySelector('#scr-home .room').getBoundingClientRect().top; 1" | Out-Null; Start-Sleep -Milliseconds 300; $p = Pt "(() => { const b = document.querySelector('#scr-home .room').getBoundingClientRect(); return JSON.stringify({ x: Math.round(b.left + b.width / 2), y: Math.round(b.top + b.height / 2) }); })()"
+  Js "document.body.style.paddingBottom = '1200px'; /* «Дом» стал короче (пункты 15 и 20): даём странице, куда прокручиваться */ document.querySelector('#scr-home .room').scrollIntoView({ block: 'start' }); window.__sy = document.querySelector('#scr-home .room').getBoundingClientRect().top; 1" | Out-Null; Start-Sleep -Milliseconds 300; $p = Pt "(() => { const b = document.querySelector('#scr-home .room').getBoundingClientRect(); return JSON.stringify({ x: Math.round(b.left + b.width / 2), y: Math.round(b.top + b.height / 2) }); })()"
   if ($p) { Touch 'touchStart' $p.x $p.y; for ($s = 1; $s -le 12; $s++) { Touch 'touchMove' $p.x ($p.y - $s * 22); Start-Sleep -Milliseconds 16 }; Touch 'touchEnd' $p.x ($p.y - 264); Start-Sleep -Milliseconds 600 }
   Check 'Комната: прокрутка страницы пальцем' $p "document.querySelector('#scr-home .room').getBoundingClientRect().top < __sy - 40"
+  Js "document.body.style.paddingBottom = ''; 1" | Out-Null
   # --- расстановка: выбор, удержание и перетаскивание, свайп без удержания ---
   Js "UI.deco.edit = true; UI.deco.sel = null; UI.show('home'); 1" | Out-Null; Start-Sleep -Milliseconds 500
   $p = Pt "__pt('#scr-home .room .dk[data-k]:not(.ed.on)')"; $k = Js "__last ? +__last.dataset.k : -1"
@@ -485,8 +556,10 @@ JSON.stringify((() => { const scr = document.querySelector('.screen.on'); if (!s
   Js "document.querySelectorAll('.townmap .rwalk').forEach(r => { if (r._w) r._w.wait = 1e9; }); 1" | Out-Null
   Js "__hit.bld = 0; 1" | Out-Null; $p = Pt "__pt('.townmap .bld[data-b]:not([data-b=home])')"; if ($p) { Tap $p }
   Check 'Город: нажатие пальцем на здание открывает его' $p "__hit.bld === 1 && !!document.querySelector('.sheet-bg')"
-  $p = Pt "__pt('.sheet .intrwrap .iobj')"; if ($p) { Tap $p }
-  Check 'Город: предмет внутри здания отзывается' $p "!!document.querySelector('.intrwrap .iobj.go')"
+  Start-Sleep -Milliseconds 500 # окно здания выезжает снизу — ждём, пока встанет на место
+  Js "__hit.toast = ''; 1" | Out-Null; $p = Pt "__pt('.sheet .intrwrap .iobj')"; if ($p) { Tap $p }
+  # класс go держится только пока идёт анимация, поэтому засчитываем и реплику предмета (тост)
+  Check 'Город: предмет внутри здания отзывается' $p "!!document.querySelector('.intrwrap .iobj.go') || !!__hit.toast"
   Js "document.querySelectorAll('.sheet-bg').forEach(x => x.remove()); __hit.pet = 0; 1" | Out-Null
   $p = Pt "__pt('.townmap .sprite')"; if ($p) { Click $p }
   Check 'Город: нажатие мышью на кота' $p '__hit.pet === 1'
@@ -515,7 +588,7 @@ JSON.stringify((() => { const scr = document.querySelector('.screen.on'); if (!s
   Check 'Город: горожанин здоровается по нажатию' $p "document.querySelectorAll('.townmap .tbub').length >= 1"
   Js ($clr + "; window.__n0 = (S.city && S.city.n) || 0; UI.townScene('apples'); 1") | Out-Null; Near '.townmap .scene'
   $p = Pt "__pt('.townmap .scene .scstar')"; if ($p) { Tap $p }
-  Check 'Город: сценка — награда или улыбка' $p "/Хомяков/.test(__hit.toast) && (S.city.n === Math.min(__n0 + 1, BALANCE.income.life.perDay))"
+  Check 'Город: сценка — награда или улыбка' $p "/Хомяк Пончик/.test(__hit.toast) && (S.city.n === Math.min(__n0 + 1, BALANCE.income.life.perDay))"
   Js $clr | Out-Null
   # --- разведение, Котопедия, мини-игра ---
   Js "document.querySelectorAll('.sheet-bg').forEach(x => x.remove()); UI.show('breed'); 1" | Out-Null; Start-Sleep -Milliseconds 500
@@ -540,9 +613,10 @@ JSON.stringify((() => { const scr = document.querySelector('.screen.on'); if (!s
   # ---------- 8. двойной щелчок: бета открывается как файл (file://) — модули и CSP не мешают ----------
   if ($BetaFile -eq (Join-Path $Root 'beta\index.html')) {
     Cdp 'Page.navigate' @{ url = ([Uri]$BetaFile).AbsoluteUri } | Out-Null; Start-Sleep -Seconds 4
-    $fr = (Js "JSON.stringify({ ready: typeof UI !== 'undefined' && !!UI._ready, scripts: document.scripts.length, prefix: typeof KEY_PREFIX !== 'undefined' ? KEY_PREFIX : '', errors: window.__pageErrors || [] })") | ConvertFrom-Json
+    $fr = (Js "(async () => { const pre = [...document.scripts].some(s => /tests\.js/.test(s.src)) || typeof Debug.runTests === 'function'; const lazy = await Debug.loadTests().then(() => typeof Debug.runTests === 'function', () => false); return JSON.stringify({ ready: typeof UI !== 'undefined' && !!UI._ready, scripts: document.scripts.length, prefix: typeof KEY_PREFIX !== 'undefined' ? KEY_PREFIX : '', errors: window.__pageErrors || [], testsAtStart: pre, testsLazy: lazy }); })()") | ConvertFrom-Json
     $report.fileOpen = $fr
-    $okFile = $fr.ready -and $fr.prefix -eq 'murgradbeta_' -and -not $fr.errors.Count
+    $okFile = $fr.ready -and $fr.prefix -eq 'murgradbeta_' -and -not $fr.errors.Count -and -not $fr.testsAtStart -and $fr.testsLazy
+    Say ("   tests.js при запуске: {0}; подгрузка по запросу: {1}" -f $(if ($fr.testsAtStart) { 'ЗАГРУЖЕН (не должен)' } else { 'не загружен — OK' }), $(if ($fr.testsLazy) { 'OK' } else { 'НЕ РАБОТАЕТ' }))
     Say ("6) Двойной щелчок по beta\index.html (file://): игра {0}, скриптов {1}, ошибок {2} — {3}" -f $(if ($fr.ready) { 'запустилась' } else { 'НЕ запустилась' }), $fr.scripts, $fr.errors.Count, $(if ($okFile) { 'OK' } else { 'ОШИБКА' }))
     foreach ($e in $fr.errors) { Say "   $e" }
     if (-not $okFile) { $fail.Add('бета не открывается двойным щелчком (file://)') }
