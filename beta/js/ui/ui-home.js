@@ -7,7 +7,7 @@ Object.assign(UI, {
     Orders.checkBreed(Orders.own(), 300); // у игрока уже есть подходящий кот — заказ закрывается сам
     const done = S.flags.tutorial >= TUTORIAL.done;
     const came = Social.arriveCustom();
-    if (came.length) setTimeout(() => { Sound.catMeow(came[0]); this.toast(came.map(c => c.name + (c.owner ? ' (хозяин: ' + c.owner + ')' : '')).join(', ') + (came.length > 1 ? ' приехали' : ' приехал') + ' в питомник!'); }, 400);
+    if (came.length) setTimeout(() => { Sound.catMeow(came[0]); this.toast(came.map(c => c.name + (c.owner ? ' (хозяин: ' + c.owner + ')' : '')).join(', ') + (came.length > 1 ? ' приехали' : ' приехал') + ' в кошатник!'); }, 400);
     if (Social.needBackupReminder()){ const later = () => { S.lastBackupReminder = Date.now(); Save.schedule(); this.renderHome(); };
       kids.push(el('div', { class: 'order' }, el('div', { class: 'who', text: 'Сова Ухоух · совет' }),
         el('div', { class: 'txt', text: S.lastExport ? 'Давненько ты не делал резервный код. Обнови его — так котики точно не потеряются, даже если сменишь телефон.' : 'Сделай резервный код сохранения и положи его в заметки. Если браузер вдруг всё забудет, коты вернутся по этому коду.' }),
@@ -80,6 +80,9 @@ Object.assign(UI, {
     const r = this.room, isOpen = open.includes(r), phase = Town.phase();
     const cats = Cats.atHome().filter(c => !c.myth && (c.home === 'guest' ? r === 'living' : Places.roomOf(c) === r));
     const lay = D.edit || !isOpen ? [] : Decor.layout(cats, Math.floor(Date.now() / (C.shuffleMinutes * 60000)), r);
+    // игра 3.2: свет выключен — коты чаще спят (двое из трёх бодрствующих сворачиваются клубком; выбор по seed, без мигания)
+    const dark = isOpen && typeof RoomLight !== 'undefined' && RoomLight.dark(r, phase);
+    if (dark) for (const x of lay) if (x.use !== 'sleep' && x.pose !== 'curl' && !x.e && (x.cat.seed % 3)) x.pose = 'curl';
     const XY = c => [(c % C.cols) * 60, 112 + Math.floor(c / C.cols) * 52];
     // волна 1: фон комнаты — отдельный статичный слой (рисуется один раз), котам и декору — свой слой поверх: движение котов не перерисовывает узоры стен и пола
     let svg = `<svg class="rm rmbg" viewBox="0 0 360 270" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">` + this.roomBg(r, phase, isOpen ? Decor.inRoom(r) : []) + `</svg><svg class="rm rmfg" viewBox="0 0 360 270" xmlns="http://www.w3.org/2000/svg">`;
@@ -115,32 +118,45 @@ Object.assign(UI, {
     const sets = isOpen ? Decor.setsIn(r) : []; for (const x of sets) if (x.full) svg += Decor.setFx(x.set.fx);
     // Art: время суток в комнате, тёплые лампы и мягкая виньетка по краям
     if (isOpen){ svg += Art.tint(360, 270, phase);
-      if (phase === 'night' || phase === 'sunset') for (const p of items) if (p.i === 'lamp'){
-        svg += Art.glow(p.x, p.y - 42, phase === 'night' ? 80 : 50, 'Warm', phase === 'night' ? .75 : .4) + Art.glow(p.x, p.y + 4, 46, 'Warm', .35); }
+      // игра 3.2: свет выключен — в комнате темнее (лунный свет из окна — в фоне), светятся только огоньки: гирлянды, свечи, ёлочка, ночники, камин
+      if (dark) svg += `<rect width="360" height="270" fill="#14123A" opacity="${phase === 'night' ? .26 : .14}" pointer-events="none"/>`;
+      // игра 3.2: свет мягче — меньше и прозрачнее, светлые пятна у самих ламп, коты не засвечены
+      if ((phase === 'night' || phase === 'sunset') && !dark) for (const p of items) if (p.i === 'lamp'){
+        svg += Art.glow(p.x, p.y - 42, phase === 'night' ? 58 : 40, 'Warm', phase === 'night' ? .52 : .3) + Art.glow(p.x, p.y + 4, 36, 'Warm', .24); }
       // дополнение 3: свечи, ёлочка и гирлянда тоже светятся вечером; волна 1: и всё, у чего есть glow
       if (phase === 'night' || phase === 'sunset'){ const k = phase === 'night' ? 1 : .55;
         for (const p of items) if (p.i === 'candles' || p.i === 'nytree'){
-          svg += p.i === 'candles' ? Art.glow(p.x, p.y - 26, 44, 'Warm', .8 * k) : Art.glow(p.x, p.y - 34, 40, 'Warm', .55 * k) + Art.glow(p.x, p.y - 62, 14, 'Warm', .9 * k); }
-        for (const p of items){ const G = DECOR[p.i].glow; if (G) svg += Art.glow(p.x + (p.f ? -G[0] : G[0]), p.y + G[1], G[2], 'Warm', G[3] * k); }
+          svg += p.i === 'candles' ? Art.glow(p.x, p.y - 26, 36, 'Warm', .62 * k) : Art.glow(p.x, p.y - 34, 34, 'Warm', .45 * k) + Art.glow(p.x, p.y - 62, 12, 'Warm', .8 * k); }
+        for (const p of items){ const G = DECOR[p.i].glow; if (G && !(dark && p.i === 'vanity')) svg += Art.glow(p.x + (p.f ? -G[0] : G[0]), p.y + G[1], G[2] * .85, 'Warm', G[3] * .8 * k); }
         svg += wallBulbs.map(([x, y], i) => Art.glow(x, y, 10, 'Warm', (i % 3 ? .7 : 1) * k, 'rtw rtw' + (i % 3))).join(''); }
       svg += `<rect width="360" height="270" fill="url(#aVignette)" opacity=".55" pointer-events="none"/>`; }
     if (!isOpen) svg += `<rect width="360" height="270" fill="#2B1F35" opacity=".45"/><text x="180" y="150" text-anchor="middle" font-size="40">🔒</text>`;
     svg += '</svg>';
     const room = el('div', { class: 'room' + (D.edit && isOpen ? ' edit' : '') }); room.innerHTML = svg;
     if (D.edit && isOpen) this.decoDrag(room, r);
+    // игра 3.2: выключатель «💡 Свет» — вечером и ночью; состояние запоминается для каждой комнаты (S.lights)
+    if (isOpen && !D.edit && typeof RoomLight !== 'undefined' && (phase === 'night' || phase === 'sunset')){ const on = RoomLight.on(r);
+      room.append(el('button', { class: 'chip lightbtn' + (on ? '' : ' off'), text: '💡 Свет', title: on ? 'Выключить свет' : 'Включить свет', 'aria-pressed': on ? 'true' : 'false',
+        onclick: e => { e.stopPropagation(); const now = RoomLight.toggle(r); Sound.play('tick'); this.toast(now ? 'Свет включён. Тепло и уютно.' : 'Свет выключен. Луна светит в окно, коты зевают.'); this.renderHome(); } })); }
     // нажатие на кота (вне режима расстановки): реакция, мяуканье, мурчание. Обработчик вешается всегда, режим проверяется в момент нажатия
-    room.addEventListener('click', e => { if (D.edit) return;
+    let swiped = false;
+    room.addEventListener('click', e => { if (D.edit || swiped){ swiped = false; return; }
       const sp = e.target.closest('.sprite'); if (sp){ const cat = Cats.get(sp.dataset.id); if (cat) this.petSprite(sp, cat); } });
     if (isOpen) this.catWalk(room, r); // волна 1: плавный переход котов на новые места
-    // свайп между комнатами
-    let sx = null; room.addEventListener('pointerdown', e => { sx = e.clientX; });
-    room.addEventListener('pointerup', e => { if (sx == null) return; const dx = e.clientX - sx; sx = null; if (Math.abs(dx) > 50 && !D.edit) this.flipRoom(dx < 0 ? 1 : -1); });
+    // свайп между комнатами. Правки 1.3: на области комнаты touch-action: pan-y (вертикально листает страница, горизонталь — наша);
+    // порог 40 px, жест должен быть горизонтальным; если браузер всё же забрал жест (pointercancel) — решаем по последней точке
+    let sw = null; const swipeEnd = (x, y) => { const s = sw; sw = null; if (!s || D.edit) return false; const dx = x - s.x, dy = y - s.y;
+      if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.4) return false; swiped = true; this.flipRoom(dx < 0 ? 1 : -1); return true; };
+    room.addEventListener('pointerdown', e => { if (!e.isPrimary || e.button > 0) return; sw = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, id: e.pointerId }; swiped = false; });
+    room.addEventListener('pointermove', e => { if (sw && e.pointerId === sw.id){ sw.lx = e.clientX; sw.ly = e.clientY; } }, { passive: true });
+    room.addEventListener('pointerup', e => { if (sw && e.pointerId === sw.id) swipeEnd(e.clientX, e.clientY); });
+    room.addEventListener('pointercancel', e => { if (sw && e.pointerId === sw.id) swipeEnd(sw.lx, sw.ly); });
     const idx = ROOM_IDS.indexOf(r), nav = el('div', { class: 'roomnav' },
       el('button', { class: 'btn small alt', text: '‹', onclick: () => this.flipRoom(-1) }),
       el('div', { class: 'rn' }, el('b', { text: ROOMS[r].name }), el('span', { class: 'muted', text: isOpen ? ` · жильцов ${Places.roomUsed(r)}, мест ${Places.roomBeds(r)}` : ' · закрыта' })),
       el('button', { class: 'btn small alt', text: '›', onclick: () => this.flipRoom(1) }));
     const dots = el('div', { class: 'rdots' }); ROOM_IDS.forEach((id, i) => dots.append(el('i', { class: (i === idx ? 'on' : '') + (open.includes(id) ? '' : ' lock') })));
-    const out = [el('h2', { text: 'Питомник' }), nav, room, dots];
+    const out = [el('h2', { text: 'Кошатник' }), nav, room, dots];
     if (sets.length){ const bar = el('div', { class: 'setbar' }); // волна 1: прогресс наборов в этой комнате
       for (const x of sets) bar.append(el('span', { class: 'chip' + (x.full ? ' full' : ''), title: x.set.desc, text: x.full ? `✓ «${x.set.name}» собран · +${Math.round(BALANCE.spend.decorSets.bonus * 100)}% монет за заказы` : `«${x.set.name}» ${x.have}/${x.total}` }));
       out.push(bar); }
@@ -187,7 +203,7 @@ Object.assign(UI, {
       grid.append(el('div', { class: 'card' }, this.catArt(c), el('div', { class: 'nm', text: c.name }), el('div', { class: 'rar ' + v.rarity.tier, text: v.rarity.name }),
         el('div', { class: 'badge', text: WHY[c.wait] || 'ждёт' }),
         el('button', { class: 'btn small', text: 'Впустить', onclick: () => { const r = Wait.letIn(c.id); if (r && r.error){ Sound.play('soft'); return this.toast(r.error); }
-          if (r){ Sound.catMeow(r); this.toast(`${r.name} теперь живёт в питомнике!`); this.renderHome(); } } }))); }
+          if (r){ Sound.catMeow(r); this.toast(`${r.name} теперь живёт в кошатнике!`); this.renderHome(); } } }))); }
     return el('div', { class: 'box waitbox' }, el('h3', { text: `Ждут у порога: ${S.wait.length}` }),
       el('p', { class: 'muted', text: `Им пока негде спать. Свободных мест: ${Places.free()} из ${Places.total()}. Они подождут сколько угодно.` }), grid); },
   /** Волна 1: «Обустроить» — выбор касанием, перенос после короткого удержания (мышью — сразу при движении), привязка к сетке.

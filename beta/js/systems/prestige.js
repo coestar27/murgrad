@@ -11,7 +11,7 @@ const Prestige = {
     try { Save.pushBackup(JSON.stringify(S), 'перед «Новой династией»'); } catch (e) {}
     S.dyn.pr = this.count() + 1; S.dyn.xp = 0; S.dyn.rw = 0; S.dyn.prAt = Date.now();
     const head = Cats.list().filter(c => c.home !== 'guest' && !c.myth).sort((a, b) => (b.gen || 0) - (a.gen || 0))[0] || Cats.list()[0];
-    if (head && typeof Album !== 'undefined') Album.add('level', head, `Началась новая династия №${S.dyn.pr + 1}. Старшее поколение передаёт питомник младшим — все коты остаются дома.`);
+    if (head && typeof Album !== 'undefined') Album.add('level', head, `Началась новая династия №${S.dyn.pr + 1}. Старшее поколение передаёт кошатник младшим — все коты остаются дома.`);
     Save.schedule(); return { ok: true, n: S.dyn.pr }; },
   /** Герб династии: SVG, растёт с каждой новой династией (лучи, звёзды, корона). */
   crest(n = this.count(), size = 64){ const O = THEME.outline, cols = ['#8FC9E8', '#C9B8F0', '#F5C04A', '#E86A86'], c = cols[Math.min(n, 3)];

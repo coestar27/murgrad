@@ -2,13 +2,15 @@
 Object.assign(UI, {
   // ---------- Разведение ----------
   pair: [null, null],
+  /** Полировка C: пустая лежанка для свободного места родителя (рисует игра, без текста игрока). */
+  emptyCushion(){ const O = THEME.outline; return `<svg viewBox="0 0 120 84" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><ellipse cx="60" cy="73" rx="44" ry="6" fill="${O}" opacity=".12"/><path d="M16 58 Q14 40 36 38 H84 Q106 40 104 58 Q104 72 84 72 H36 Q16 72 16 58 Z" fill="#C9B8F0" stroke="${O}" stroke-width="3"/><path d="M27 52 Q29 46 40 46 H80 Q91 46 93 52 Q91 60 80 60 H40 Q29 60 27 52 Z" fill="#E4DAFB"/><path d="M30 49 Q40 47 52 47" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".8"/><path d="M36 66 H84" stroke="#fff" stroke-width="2" stroke-dasharray="3 4" stroke-linecap="round" opacity=".7"/><circle cx="60" cy="22" r="14" fill="#FFFDF6" stroke="${O}" stroke-width="3"/><path d="M60 15 V29 M53 22 H67" stroke="#5B4BC4" stroke-width="3.4" stroke-linecap="round"/></svg>`; },
   renderBreed(){
     const s = $('#scr-breed'), kids = [el('h2', { text: 'Разведение' })], c = this.coach('breed'); if (c) kids.push(c);
     this.pair = this.pair.map(id => { const x = id && Cats.get(id); return x && Breeding.canBreed(x) ? id : null; });
     const slot = i => { const id = this.pair[i], cat = id && Cats.get(id);
       const b = el('button', { class: 'pslot' + (cat ? ' full' : ''), onclick: () => this.pickCat('Выбери родителя', Cats.adults().filter(x => x.id !== this.pair[1 - i]), cid => { this.pair[i] = cid; this.renderBreed(); }) });
       if (cat){ b.append(this.catArt(cat, 'pa'), el('div', { class: 'nm', text: cat.name })); }
-      else b.append(el('div', { style: 'font-size:34px', text: '+' }), el('div', { text: 'выбрать кота' }));
+      else b.append(svgBox('pempty', this.emptyCushion()), el('div', { text: 'выбрать кота' })); // полировка C: вместо голого «+» — пустая лежанка с плюсиком
       return b; };
     // монеты и день, свободные места (дополнение 1)
     const tut = Breeding.tutorialActive(), free = Places.free();
@@ -24,7 +26,7 @@ Object.assign(UI, {
       if (!can) kids.push(el('div', { class: 'limit', text: Places.noRoomText }));
       kids.push(el('div', { class: 'row' }, el('button', { class: 'btn big' + (can ? '' : ' off'), text: 'Скрестить', onclick: () => this.doBreed() })));
       if (!can) kids.push(el('div', { class: 'row', style: 'margin-top:0' }, el('button', { class: 'btn small alt', text: 'Магазин декора', onclick: () => this.openShop() }),
-        el('button', { class: 'btn small alt', text: 'В питомник', onclick: () => this.show('home') })));
+        el('button', { class: 'btn small alt', text: 'В кошатник', onclick: () => this.show('home') })));
     } else kids.push(el('p', { class: 'muted', style: 'text-align:center', text: 'Выбери двух взрослых котов — покажу честный прогноз котят.' }));
     kids.push(el('div', { class: 'row' }, el('button', { class: 'btn alt', text: 'Блокнот', onclick: () => this.openNotebook() })));
     s.replaceChildren(...kids);
@@ -113,7 +115,7 @@ Object.assign(UI, {
         el('button', { class: 'btn small', style: 'margin-top:6px', text: 'Путь гена в родословной', onclick: () => this.openPedigree(x.kitten, { gid: x.gid, a: x.allele }) }))); }
     const tut = Breeding.tutorialActive();
     const sh = this.sheet(el('div', { class: 'title', text: r.kittens.length === 1 ? 'Родился котёнок!' : `Родились котята: ${r.kittens.length}!` }),
-      el('div', { class: 'sub', text: tut ? 'В обучении котята вырастают сразу.' : 'Их уже можно рассматривать, называть и записывать догадки. Подрастут через 30–60 минут.' }),
+      el('div', { class: 'sub', text: tut ? 'В обучении котята вырастают сразу.' : 'Их уже можно рассматривать, называть и записывать догадки. Подрастут через 15–30 минут.' }),
       ...rev, grid, el('div', { class: 'row' }, el('button', { class: 'btn', text: 'Ура!', onclick: () => sh.close() })));
   },
 

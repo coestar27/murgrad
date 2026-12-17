@@ -8,27 +8,65 @@ const CasinoArt = {
   paw(x, y, r){ const f = v => v.toFixed(1), c = (cx, cy, rr) => `M${f(cx - rr)} ${f(cy)} a${f(rr)} ${f(rr)} 0 1 0 ${f(2 * rr)} 0 a${f(rr)} ${f(rr)} 0 1 0 ${f(-2 * rr)} 0Z`;
     return `M${f(x - r * .62)} ${f(y + r * .35)} q0 ${f(-r * .62)} ${f(r * .62)} ${f(-r * .62)} q${f(r * .62)} 0 ${f(r * .62)} ${f(r * .62)} q0 ${f(r * .45)} ${f(-r * .62)} ${f(r * .45)} q${f(-r * .62)} 0 ${f(-r * .62)} ${f(-r * .45)}Z ` +
       c(x - r * .78, y - r * .32, r * .24) + c(x - r * .3, y - r * .72, r * .26) + c(x + r * .3, y - r * .72, r * .26) + c(x + r * .78, y - r * .32, r * .24); },
-  /** Карта «Мурджека» 60×84: масти — лапки четырёх окрасов, угловые значки, узорная рубашка (пункт 9). */
+  /** Игра 1.5: обычная колода. Внутренние id мастей и значений (JACK_SUITS, JACK_RANKS) прежние — меняется только вид и название. */
+  SUIT: { ginger:{ s:'♥', name:'черви', red:true }, calico:{ s:'♦', name:'бубны', red:true }, tabby:{ s:'♣', name:'трефы', red:false }, black:{ s:'♠', name:'пики', red:false } },
+  RANK: { kit:'В', queen:'Д', king:'К', ace:'Т' },
+  RANK_NAME: { kit:'валет', queen:'дама', king:'король', ace:'туз' },
+  RED: '#E2453C', INK: '#2E2340',
+  suitCol(sid){ const S0 = this.SUIT[sid]; return S0 && !S0.red ? this.INK : this.RED; },
+  /** Название карты для игрока: «туз ♠», «7 ♥». */
+  cardName(c){ const [r, sid] = String(c).split(':'), S0 = this.SUIT[sid]; return (this.RANK_NAME[r] || r) + (S0 ? ' ' + S0.s : ''); },
+  /** Масть одним путём с центром (x, y) и «радиусом» r; flip — перевёрнутая (нижняя половина карты). */
+  suitPath(sid, x, y, r, flip = false){ const f = v => v.toFixed(2), p = (a, b) => f(x + a * r) + ' ' + f(y + (flip ? -b : b) * r), sw = flip ? 0 : 1, R = v => f(v * r);
+    if (sid === 'ginger') return `M${p(0, .9)} C${p(-.25, .68)} ${p(-1, .18)} ${p(-1, -.32)} C${p(-1, -.82)} ${p(-.42, -1.02)} ${p(0, -.55)} C${p(.42, -1.02)} ${p(1, -.82)} ${p(1, -.32)} C${p(1, .18)} ${p(.25, .68)} ${p(0, .9)} Z`;
+    if (sid === 'calico') return `M${p(0, -1)} Q${p(.32, -.45)} ${p(.74, 0)} Q${p(.32, .45)} ${p(0, 1)} Q${p(-.32, .45)} ${p(-.74, 0)} Q${p(-.32, -.45)} ${p(0, -1)} Z`;
+    if (sid === 'black') return `M${p(0, -1)} C${p(.25, -.7)} ${p(1, -.25)} ${p(1, .22)} C${p(1, .68)} ${p(.42, .82)} ${p(.1, .45)} Q${p(.12, .82)} ${p(.34, 1)} L${p(-.34, 1)} Q${p(-.12, .82)} ${p(-.1, .45)} C${p(-.42, .82)} ${p(-1, .68)} ${p(-1, .22)} C${p(-1, -.25)} ${p(-.25, -.7)} ${p(0, -1)} Z`;
+    // трефы: три лепестка одним контуром (без внутренних линий) и ножка
+    return `M${p(-.383, -.304)} A${R(.44)} ${R(.44)} 0 1 ${sw} ${p(.383, -.304)} A${R(.44)} ${R(.44)} 0 1 ${sw} ${p(.1, .303)} Q${p(.12, .8)} ${p(.34, 1)} L${p(-.34, 1)} Q${p(-.12, .8)} ${p(-.1, .303)} A${R(.44)} ${R(.44)} 0 1 ${sw} ${p(-.383, -.304)} Z`; },
+  /** Кошачий портрет на картинке: король — кот в короне, дама — кошка с бантом и жемчугом, валет — котёнок-паж в берете. */
+  face(r, sid){ const O = this.O(), robe = this.SUIT[sid] && this.SUIT[sid].red ? '#E2453C' : '#5B4BC4', kid = r === 'kit', cx = 30, cy = kid ? 41 : 40, rr = kid ? 8.2 : 9;
+    const fur = r === 'king' ? '#F08A4B' : r === 'queen' ? '#E9E3EF' : '#C2A47E', muz = r === 'king' ? '#FFD9B0' : r === 'queen' ? '#FFFFFF' : '#EEDCC2', f = v => v.toFixed(1);
+    const ear = s => `M${f(cx + s * rr * .78)} ${f(cy - rr * .5)} L${f(cx + s * rr * .68)} ${f(cy - rr * 1.2)} L${f(cx + s * rr * .3)} ${f(cy - rr * .92)} Z`;
+    const ex = kid ? 3.5 : 3.7, ey = cy - rr * .16, eR = kid ? [1.9, 2.3] : [1.5, 1.9];
+    let s = `<rect x="11" y="16" width="38" height="52" rx="4" fill="${Art.light(robe, .82)}" stroke="${O}" stroke-width="1.3"/><rect x="13.5" y="18.5" width="33" height="47" rx="3" fill="none" stroke="${robe}" stroke-width=".8" opacity=".5"/>` +
+      `<path d="M13 66.5 Q14 54 22 52 Q30 56.5 38 52 Q46 54 47 66.5 Z" fill="${robe}" stroke="${O}" stroke-width="1.5" stroke-linejoin="round"/><path d="M22 52 Q30 57.5 38 52" fill="none" stroke="#F5C04A" stroke-width="1.8"/>` +
+      `<path d="M16 64 Q17 57 22 54.5" fill="none" stroke="#FFFFFF" stroke-width="1.4" opacity=".3"/>` +
+      `<path d="${this.head(cx, cy, rr)}" fill="${fur}" stroke="${O}" stroke-width="1.7" stroke-linejoin="round"/><path d="${ear(-1)} ${ear(1)}" fill="#F2A3B5"/>` +
+      (kid ? `<path d="M27.4 ${f(cy - rr * .82)} l.6 2.4 M30 ${f(cy - rr * .9)} v2.6 M32.6 ${f(cy - rr * .82)} l-.6 2.4" stroke="#8A6E4E" stroke-width="1" stroke-linecap="round"/>` : '') +
+      `<ellipse cx="${cx}" cy="${f(cy + rr * .38)}" rx="${f(rr * .5)}" ry="${f(rr * .34)}" fill="${muz}"/>` +
+      `<ellipse cx="${f(cx - ex)}" cy="${f(ey)}" rx="${eR[0]}" ry="${eR[1]}" fill="${O}"/><ellipse cx="${f(cx + ex)}" cy="${f(ey)}" rx="${eR[0]}" ry="${eR[1]}" fill="${O}"/>` +
+      `<circle cx="${f(cx - ex + .55)}" cy="${f(ey - .7)}" r=".6" fill="#FFFFFF"/><circle cx="${f(cx + ex + .55)}" cy="${f(ey - .7)}" r=".6" fill="#FFFFFF"/>` +
+      `<path d="M29 ${f(cy + rr * .2)} h2 l-1 1.2 z" fill="#E86A86"/><path d="M30 ${f(cy + rr * .2 + 1.2)} q-1.4 1.4 -2.6 .5 M30 ${f(cy + rr * .2 + 1.2)} q1.4 1.4 2.6 .5" fill="none" stroke="${O}" stroke-width=".9" stroke-linecap="round"/>` +
+      `<path d="M${f(cx - rr * .62)} ${f(cy + rr * .28)} h-5.5 M${f(cx - rr * .62)} ${f(cy + rr * .45)} l-5 1.2 M${f(cx + rr * .62)} ${f(cy + rr * .28)} h5.5 M${f(cx + rr * .62)} ${f(cy + rr * .45)} l5 1.2" stroke="${O}" stroke-width=".6" opacity=".6"/>`;
+    if (r === 'king') s += `<path d="M19 53.6 Q30 59.4 41 53.6 L42 57.2 Q30 63.4 18 57.2 Z" fill="#FFFFFF" stroke="${O}" stroke-width="1"/><path d="M23 57.6 v1.6 M30 60 v1.6 M37 57.6 v1.6" stroke="${O}" stroke-width="1.2" stroke-linecap="round"/>` +
+      `<path d="M23.5 32.2 L22.4 24.6 L26.4 28 L30 22.4 L33.6 28 L37.6 24.6 L36.5 32.2 Z" fill="#F5C04A" stroke="${O}" stroke-width="1.2" stroke-linejoin="round"/><path d="M23.8 30.4 H36.2" stroke="#C9952A" stroke-width="1"/><circle cx="30" cy="28.6" r="1.2" fill="#E86A86" stroke="${O}" stroke-width=".6"/><path d="M25 26.6 l1 1.4" stroke="#FFFFFF" stroke-width=".9" opacity=".7"/>` +
+      `<path d="M43.5 65 L45 47" stroke="${O}" stroke-width="2.6" stroke-linecap="round"/><path d="M43.5 65 L45 47" stroke="#F5C04A" stroke-width="1.4" stroke-linecap="round"/><circle cx="45.1" cy="46" r="2" fill="#F5C04A" stroke="${O}" stroke-width=".9"/>`;
+    if (r === 'queen') s += `<path d="M${f(cx - ex - 1)} ${f(ey - 1.6)} l-1.2 -1.1 M${f(cx + ex + 1)} ${f(ey - 1.6)} l1.2 -1.1" stroke="${O}" stroke-width=".8" stroke-linecap="round"/>` +
+      [22.5, 26.2, 30, 33.8, 37.5].map((x, i) => `<circle cx="${x}" cy="${[53.6, 55.4, 56.1, 55.4, 53.6][i]}" r="1.15" fill="#FFFFFF" stroke="${O}" stroke-width=".55"/>`).join('') +
+      `<path d="M22.6 31 l-4.6 -3 v6 z M22.6 31 l4.6 -3 v6 z" fill="#E86A86" stroke="${O}" stroke-width="1" stroke-linejoin="round"/><circle cx="22.6" cy="31" r="1.4" fill="#F7B5C6" stroke="${O}" stroke-width=".8"/>`;
+    if (kid) s += `<path d="M20.5 52.2 q2 2.6 3.8 0 q1.9 2.6 3.8 0 q1.9 2.6 3.8 0 q1.9 2.6 3.8 0 q1.9 2.6 3.8 0" fill="#FFFFFF" stroke="${O}" stroke-width=".9" stroke-linejoin="round"/>` +
+      `<path d="M21.5 ${f(cy - rr * .62)} Q22 ${f(cy - rr * 1.45)} 31 ${f(cy - rr * 1.4)} Q39.5 ${f(cy - rr * 1.3)} 39 ${f(cy - rr * .7)} Q31 ${f(cy - rr * 1.02)} 21.5 ${f(cy - rr * .62)} Z" fill="${robe}" stroke="${O}" stroke-width="1.2" stroke-linejoin="round"/>` +
+      `<path d="M35.5 ${f(cy - rr * 1.25)} q4.5 -5.5 9 -6.2 q-1.6 4.8 -8 7.4 z" fill="#F5C04A" stroke="${O}" stroke-width=".9" stroke-linejoin="round"/>`;
+    return s; },
+  /** Карта «Мурджека» 60×84: обычные масти и значения, угловые значки сверху и снизу, кошачьи картинки, узорная рубашка (пункт 9, игра 1.5). */
   card(c, back = false){ const O = this.O();
     if (back){ let lat = ''; for (let row = 0; row < 5; row++) for (let col = 0; col < 3; col++) lat += this.paw(17 + col * 13 + (row % 2) * 6.5, 17 + row * 13, 4) + ' ';
       return `<svg viewBox="0 0 60 84" class="jcard back" xmlns="http://www.w3.org/2000/svg"><rect x="2" y="2" width="56" height="80" rx="7" fill="#5B4BC4" stroke="${O}" stroke-width="2.6"/>` +
         `<rect x="7" y="7" width="46" height="70" rx="4" fill="#4A3BAE" stroke="#F5C04A" stroke-width="1.6"/><path d="${lat}" fill="#8C7FE0"/><rect x="11" y="11" width="38" height="62" rx="3" fill="none" stroke="#F5C04A" stroke-width=".8" opacity=".7"/><path d="M8 10 l44 64" stroke="#FFFFFF" stroke-width="6" opacity=".12"/></svg>`; }
-    const [r, sid] = c.split(':'), su = JACK_SUITS.find(s => s.id === sid) || JACK_SUITS[0], col = su.c, lab = r === 'ace' ? 'М' : r === 'kit' ? 'Кт' : r === 'queen' ? 'Кш' : r === 'king' ? 'К' : r;
+    const [r0, sid0] = String(c).split(':'), r = JACK_RANKS.includes(r0) ? r0 : '2', sid = this.SUIT[sid0] ? sid0 : 'ginger', col = this.suitCol(sid), lab = this.RANK[r] || r;
     let mid = '';
-    if (/^\d+$/.test(r)){ const n = +r, P = { 2:[[30, 30], [30, 58]], 3:[[30, 24], [30, 44], [30, 64]], 4:[[22, 30], [38, 30], [22, 58], [38, 58]] };
-      const pts = P[n] || (() => { const cols = n > 6 ? 3 : 2, rows = Math.ceil(n / cols), out = [];
-        for (let i = 0; i < n; i++){ const row = Math.floor(i / cols), inRow = row === rows - 1 ? n - row * cols : cols, cx = i - row * cols;
-          out.push([30 + (cx - (inRow - 1) / 2) * (cols === 3 ? 12 : 16), 24 + row * ((rows > 3 ? 38 : 40) / (rows - 1))]); } return out; })();
-      mid = `<path d="${pts.map(([x, y]) => this.paw(x, y, n > 6 ? 5 : 6.5)).join(' ')}" fill="${col}" stroke="${O}" stroke-width="1.2" stroke-linejoin="round"/>`; }
-    else { const big = r === 'kit' ? 11 : r === 'ace' ? 15 : 13; mid = `<rect x="12" y="20" width="36" height="46" rx="4" fill="${col}" opacity=".12"/><path d="${this.head(30, 46, big)}" fill="${col}" stroke="${O}" stroke-width="2.2" stroke-linejoin="round"/>` +
-        `<path d="M${30 - big * .4} 44 h.01 M${30 + big * .4} 44 h.01" stroke="${sid === 'black' ? '#F5C04A' : O}" stroke-width="3.2" stroke-linecap="round"/><path d="M27 ${46 + big * .35} q3 3 6 0" fill="none" stroke="${O}" stroke-width="1.6"/>` +
-        (r === 'king' ? `<path d="M19 ${34 - big * .6} l3 -10 l5 6 l3 -9 l3 9 l5 -6 l3 10 z" fill="#F5C04A" stroke="${O}" stroke-width="1.6"/>` : '') +
-        (r === 'queen' ? `<path d="M30 ${46 + big + 2} l-8 -5 v10 z M30 ${46 + big + 2} l8 -5 v10 z" fill="#E86A86" stroke="${O}" stroke-width="1.4"/>` : '') +
-        (r === 'kit' ? `<path d="M22 ${46 + big + 3} q8 6 16 0" fill="none" stroke="#8FC9E8" stroke-width="3" stroke-linecap="round"/>` : '') +
-        (r === 'ace' ? `<path d="${this.paw(30, 20, 5)}" fill="${col}" stroke="${O}" stroke-width="1"/>` : ''); }
-    const corner = `<text x="0" y="0" font-size="11" font-weight="900" fill="${col}" stroke="${O}" stroke-width=".45" text-anchor="middle">${lab}</text><path d="${this.paw(0, 8, 3.6)}" fill="${col}" stroke="${O}" stroke-width=".8"/>`;
-    return `<svg viewBox="0 0 60 84" class="jcard" xmlns="http://www.w3.org/2000/svg"><rect x="2" y="2" width="56" height="80" rx="7" fill="#FFFDF7" stroke="${O}" stroke-width="2.6"/><path d="M6 6 h48" stroke="#FFFFFF" stroke-width="3" opacity=".8"/><rect x="2" y="62" width="56" height="20" rx="7" fill="#2B1F35" opacity=".05"/>` +
-      `<g transform="translate(9 14)">${corner}</g><g transform="translate(51 70) rotate(180)">${corner}</g>${mid}</svg>`; },
+    if (/^\d+$/.test(r)){ const n = +r, L = 20, M = 30, Rr = 40, T = 22, B = 62;
+      const P = { 2:[[M, T], [M, B]], 3:[[M, T], [M, 42], [M, B]], 4:[[L, T], [Rr, T], [L, B], [Rr, B]], 5:[[L, T], [Rr, T], [M, 42], [L, B], [Rr, B]],
+        6:[[L, T], [Rr, T], [L, 42], [Rr, 42], [L, B], [Rr, B]], 7:[[L, T], [Rr, T], [M, 32], [L, 42], [Rr, 42], [L, B], [Rr, B]], 8:[[L, T], [Rr, T], [M, 32], [L, 42], [Rr, 42], [M, 52], [L, B], [Rr, B]],
+        9:[[L, 21], [Rr, 21], [L, 34.7], [Rr, 34.7], [M, 42], [L, 49.3], [Rr, 49.3], [L, 63], [Rr, 63]], 10:[[L, 21], [Rr, 21], [M, 28], [L, 34.7], [Rr, 34.7], [L, 49.3], [Rr, 49.3], [M, 56], [L, 63], [Rr, 63]] }[n] || [[M, 42]];
+      const pr = n >= 9 ? 5 : n >= 7 ? 5.4 : 6;
+      mid = `<path d="${P.map(([x, y]) => this.suitPath(sid, x, y, pr, y > 42.5)).join(' ')}" fill="${col}" stroke="${O}" stroke-width=".8" stroke-linejoin="round"/>`; }
+    else if (r === 'ace') mid = `<path d="${this.suitPath(sid, 30, 42, 16)}" fill="${col}" stroke="${O}" stroke-width="1.6" stroke-linejoin="round"/>` +
+      `<path d="${this.paw(30, sid === 'calico' || sid === 'ginger' ? 40 : 39, 6.2)}" fill="#FFFFFF" opacity=".92"/><path d="M${sid === 'calico' ? 26 : 21} ${sid === 'calico' ? 33 : 34} q3 -5 8 -6" stroke="#FFFFFF" stroke-width="1.8" fill="none" opacity=".45" stroke-linecap="round"/>`;
+    else mid = this.face(r, sid);
+    const corner = `<text x="0" y="0" font-size="${r === '10' ? 9.6 : 11}" font-weight="900" fill="${col}" text-anchor="middle"${r === '10' ? ' letter-spacing="-.7"' : ''}>${lab}</text><path d="${this.suitPath(sid, 0, 6.6, 3.3)}" fill="${col}"/>`;
+    return `<svg viewBox="0 0 60 84" class="jcard" xmlns="http://www.w3.org/2000/svg" aria-label="${this.cardName(r + ':' + sid)}"><rect x="2" y="2" width="56" height="80" rx="7" fill="#FFFDF7" stroke="${O}" stroke-width="2.6"/><path d="M6 6 h48" stroke="#FFFFFF" stroke-width="3" opacity=".8"/><rect x="2" y="62" width="56" height="20" rx="7" fill="#2B1F35" opacity=".05"/>` +
+      `<g transform="translate(8.6 13.5)">${corner}</g><g transform="translate(51.4 70.5) rotate(180)">${corner}</g>${mid}</svg>`; },
   /** Футляр с колодой (шуз) — справа на столе, из него дилер достаёт карты. */
   shoe(){ const O = this.O(); return `<svg viewBox="0 0 70 46" class="jshoe" xmlns="http://www.w3.org/2000/svg"><ellipse cx="36" cy="42" rx="30" ry="3.5" fill="${O}" opacity=".25"/>` +
     `<path d="M8 12 l46 -6 l10 30 h-56z" fill="#8A5A2E" stroke="${O}" stroke-width="2.4" stroke-linejoin="round"/><path d="M12 14 l40 -5 l6 18 l-46 4z" fill="#5B4BC4" stroke="${O}" stroke-width="1.6"/><path d="M14 16 l36 -4 M15 20 l37 -4" stroke="#8C7FE0" stroke-width="1.2"/>` +
@@ -86,24 +124,38 @@ const CasinoArt = {
     return w(`<path d="M7 30 L5 12 L13 19 L20 8 L27 19 L35 12 L33 30 Z" fill="#F5C04A" stroke="${O}" stroke-width="2.4" stroke-linejoin="round"/><path d="M8 26 h24" stroke="#C9952A" stroke-width="2"/><circle cx="20" cy="22" r="2.6" fill="#E86A86" stroke="${O}" stroke-width="1.2"/><path d="M10 16 l3 3" stroke="#fff" stroke-width="2" opacity=".7"/>`); },
 };
 
-const JACK_LINES = { hello:['Делайте ставки, господа коты.', 'Мур-р. Карты свежие, лапы чистые.', 'Сегодня колода в хорошем настроении.'],
-  burn:['Ой, лапа соскользнула. Эта карта не считается.', 'Верхнюю — на пол. Традиция!', 'Мяу. Карта сама упала, я ни при чём.'],
-  win:['Поздравляю! Мур-р-рекрасная рука.', 'Ваша взяла. Сметану не предлагаю — на работе.'], lose:['Не повезло. Хвост пистолетом!', 'Казино мурлычет. Ещё партию?'],
-  push:['Ничья. Ставка возвращается домой.'], jack:['Мурджек! Двадцать один мур с двух карт!'], bust:['Перебор! Двадцать два мура — это уже стая.'] };
+// игра 1.5: очки — просто числом, «мур» только в названии игры и комбинации; на экране не больше одной кошачьей шутки (одна реплика дилера)
+const JACK_LINES = { hello:['Делайте ставки.', 'Карты свежие, лапы чистые.', 'Сегодня колода в хорошем настроении.'],
+  burn:['Ой, лапа соскользнула. Эта карта не считается.', 'Верхнюю — на пол. Традиция!', 'Карта сама упала, я ни при чём.'],
+  win:['Поздравляю! Прекрасная рука.', 'Ваша взяла. Сметану не предлагаю — я на работе.'], lose:['Не повезло. Хвост пистолетом!', 'Бывает. Ещё партию?'],
+  push:['Ничья. Ставка возвращается домой.'], jack:['Мурджек! Двадцать один с двух карт — браво!'], bust:['Перебор! Двадцать два — уже слишком.'],
+  djack:['Простите, у меня Мурджек. Так легла колода.', 'У меня двадцать один с двух карт. Партия окончена сразу.'], deal:'Раздаю.' };
 
 Object.assign(UI, {
   /** Вкладка «Мурджек». body — куда рисовать, res — строка результата, upd — обновить монеты. */
   casinoJack(body, res, upd){ const J = CONFIG.casino.jack, pick = a => a[(Math.random() * a.length) | 0]; let bet = J.bets[0], busy = false;
     const say = el('div', { class: 'jsay', text: pick(JACK_LINES.hello) }), dealer = el('div', { class: 'jdealer' }); dealer.innerHTML = CasinoArt.dealer();
     const dRow = el('div', { class: 'jrow' }), pRow = el('div', { class: 'jrow' }), dT = el('div', { class: 'jtot' }), pT = el('div', { class: 'jtot' }), burnBox = el('div', { class: 'jburn' });
-    const cardEl = (c, back, i) => { const d = el('div', { class: 'jc' }); d.innerHTML = CasinoArt.card(c, back); d.style.animationDelay = (i * .12) + 's'; return d; };
-    const draw = (r, hide) => { dRow.replaceChildren(...r.d.map((c, i) => cardEl(c, hide && i === 1, i))); pRow.replaceChildren(...r.p.map((c, i) => cardEl(c, false, i)));
-      dT.textContent = hide ? `Дилер: ${Jack.val(r.d[0])} + ?` : `Дилер: ${Jack.total(r.d)} мур`; pT.textContent = `Вы: ${Jack.total(r.p)} мур${Jack.soft(r.p) ? ' (Мурлыка = 11)' : ''}`; };
+    const cardEl = (c, back, i) => { const d = el('div', { class: 'jc' }); d.dataset.c = back ? 'back' : c; d.innerHTML = CasinoArt.card(c, back); d.style.animationDelay = (i * .12) + 's'; return d; };
+    // игра 1.5: ряд карт обновляется по месту — новые карты прилетают, уже лежащие не «раздаются» заново, закрытая карта дилера переворачивается
+    const sync = (row, cards, hideIdx) => { const kids = [...row.children]; let k = 0;
+      cards.forEach((c, i) => { const back = i === hideIdx, want = back ? 'back' : c, old = kids[i]; if (old && old.dataset.c === want) return;
+        if (old && old.dataset.c === 'back' && !back){ old.dataset.c = c; old.style.animationDelay = '0s'; old.classList.remove('jflip'); void old.offsetWidth; old.classList.add('jflip');
+          if (DayClock.reduced()) old.innerHTML = CasinoArt.card(c); else setTimeout(() => { old.innerHTML = CasinoArt.card(c); }, 170); return; }
+        const n = cardEl(c, back, k++); if (old) old.replaceWith(n); else row.append(n); });
+      for (let i = cards.length; i < kids.length; i++) kids[i].remove(); };
+    const draw = (r, hide) => { sync(dRow, r.d, hide ? 1 : -1); sync(pRow, r.p, -1);
+      dT.textContent = hide ? `Дилер: ${Jack.val(r.d[0])} + ?` : `Дилер: ${Jack.total(r.d)}`; pT.textContent = `Ты: ${Jack.total(r.p)}${Jack.soft(r.p) ? ' (туз = 11)' : ''}`; };
+    const banner = el('div', { class: 'jbanner' }), showBanner = (text, good) => { banner.textContent = text; banner.className = 'jbanner'; void banner.offsetWidth; banner.className = 'jbanner on' + (good ? ' good' : ''); };
     const betRow = el('div', { class: 'row' }), act = el('div', { class: 'row' });
     const chipBox = el('div', { class: 'jchipbox' }), showChips = v => { chipBox.innerHTML = CasinoArt.chips(v); };
     const fillBet = () => { showChips(bet); betRow.replaceChildren(...J.bets.map(b => el('button', { class: 'btn small' + (b === bet ? '' : ' alt'), text: `Ставка ${b}`, onclick: () => { bet = b; fillBet(); } }))); };
-    const finish = end => { draw(end, false); const t = end.res, msg = { win:`Победа! +${end.pay} монет`, jack:`Мурджек! +${end.pay} монет`, push:`Ничья — ${end.pay} монет назад`, lose:'Дилер выиграл', bust:'Перебор' }[t];
-      say.textContent = pick(JACK_LINES[t === 'lose' ? 'lose' : t] || JACK_LINES.lose); res.replaceChildren(el('p', { style: 'font-weight:900;text-align:center', text: msg }));
+    // nat — партия кончилась на первой раздаче (Мурджек у кого-то): дилер открывает карту, крупная плашка, реплика, при первом разе — подсказка
+    const finish = (end, nat = false) => { draw(end, false); const t = end.res, pj = nat && Jack.isJack(end.p), dj = nat && Jack.isJack(end.d);
+      const msg = { win:`Победа! +${end.pay} монет`, jack:`Мурджек! +${end.pay} монет`, push: pj && dj ? `Мурджек у обоих — ничья, ${end.pay} монет назад` : `Ничья — ${end.pay} монет назад`, lose: dj ? 'У дилера Мурджек — дилер выиграл' : 'Дилер выиграл', bust:'Перебор' }[t];
+      say.textContent = pick(dj && !pj ? JACK_LINES.djack : JACK_LINES[t] || JACK_LINES.lose); res.replaceChildren(el('p', { style: 'font-weight:900;text-align:center', text: msg }));
+      if (nat){ showBanner(pj && dj ? 'Мурджек у обоих — ничья' : pj ? 'У тебя Мурджек! ×1,5' : 'У дилера Мурджек — 21 с двух карт!', pj && !dj);
+        if (!S.casino.jackTip){ S.casino.jackTip = 1; Save.schedule(); res.append(el('p', { class: 'muted jtip', style: 'text-align:center', text: 'Если у кого-то 21 с первых двух карт, партия заканчивается сразу — так по правилам.' })); } }
       if (end.pay > end.stake){ Sound.play('fanfare'); FX.burst(innerWidth / 2, innerHeight / 2.6, t === 'jack' ? 24 : 12); } else Sound.play(end.pay ? 'pop' : 'soft');
       upd(); this.refresh(); idle(); };
     const idle = () => { busy = false; fillBet(); act.replaceChildren(el('button', { class: 'btn', text: 'Раздать', onclick: deal })); };
@@ -111,19 +163,23 @@ Object.assign(UI, {
       ...(r.p.length === 2 && S.coins >= r.bet ? [el('button', { class: 'btn alt', text: `Удвоить (+${r.bet})`, onclick: () => step(Casino.jackDouble()) })] : [])); };
     const step = x => { if (x.error) return this.toast(x.error); Sound.play('pop'); if (x.end) finish(x.end); else { draw(x.round, true); play(); } };
     const deal = () => { if (busy) return; const st = Casino.jackStart(bet); if (st.error){ Sound.play('soft'); return this.toast(st.error); } busy = true; upd(); res.replaceChildren(); betRow.replaceChildren(); act.replaceChildren();
-      const go = () => { Sound.play('coin'); if (st.end) finish(st.end); else { draw(st.round, true); play(); } };
+      banner.className = 'jbanner'; dRow.replaceChildren(); pRow.replaceChildren(); dT.textContent = ''; pT.textContent = '';
+      // игра 1.5: Мурджек на первой раздаче — сначала карты как обычно (закрытая у дилера), потом дилер её открывает
+      const go = () => { Sound.play('coin'); if (st.end){ draw({ p: st.end.p, d: st.end.d }, true); setTimeout(() => { if (body.isConnected) finish(st.end, true); }, DayClock.reduced() ? 300 : 800); } else { draw(st.round, true); play(); } };
       if (st.burn){ // забавная анимация: дилер лапой смахивает верхнюю карту со стола (на шансы не влияет — колода уже перемешана)
         say.textContent = pick(JACK_LINES.burn); dealer.classList.remove('swipe'); void dealer.offsetWidth; dealer.classList.add('swipe');
         burnBox.innerHTML = CasinoArt.card(st.burn, true); burnBox.classList.remove('fly'); void burnBox.offsetWidth; burnBox.classList.add('fly'); setTimeout(go, 750); }
-      else { say.textContent = 'Раздаю. Мур.'; dRow.replaceChildren(); pRow.replaceChildren(); setTimeout(go, 250); } };
+      else { say.textContent = JACK_LINES.deal; setTimeout(go, 250); } };
     const odds = el('details', { class: 'odds' }, el('summary', { text: 'Правила и честность' }),
-      el('div', { text: 'Цель — набрать 21 мур или ближе к 21, чем дилер, но не больше. Карты 2–10 — столько котиков; Котёнок, Кошка и Кот — по 10; Мурлыка — 1 или 11.' }),
+      el('div', { text: 'Цель — набрать 21 или ближе к 21, чем дилер, но не больше. Карты 2–10 — по своему числу, валет, дама и король — по 10, туз — 1 или 11. Масти: ♥ ♦ ♣ ♠.' }),
       el('div', { text: '«Взять» — ещё карта, «Хватит» — ход дилера, «Удвоить» — ставка ×2 и ровно одна карта. Дилер берёт, пока у него меньше 17.' }),
       el('div', { text: `Мурджек (21 с двух карт) платит 3:2, победа — 1:1, ничья — ставка назад. ${J.decks} колод, перемешиваются перед каждой раздачей.` }),
+      el('div', { text: 'Мурджек у тебя или у дилера сразу на первой раздаче — партия заканчивается: дилер открывает карту, брать уже нечего. Так бывает примерно в 9 раздачах из 100.' }),
       el('div', { text: 'Иногда дилер смахивает лапой верхнюю карту — это только шутка: колода уже перемешана, шансы те же.' }),
       el('div', { text: 'При хорошей игре казино возвращает около 98–99% ставок — в плюс оно не играет. Закрыли игру посреди партии — она доиграется сама («Хватит»), монеты не пропадут.' }));
     const shoe = el('div', { class: 'jshoebox' }), arcs = el('div', { class: 'jarcbox' }); shoe.innerHTML = CasinoArt.shoe(); arcs.innerHTML = CasinoArt.arcs();
-    body.replaceChildren(el('div', { class: 'jtable v2' }, el('div', { class: 'jfelt' }, dealer, shoe, say, burnBox, dT, dRow, pRow, el('div', { class: 'jbottom' }, pT, chipBox), arcs)), betRow, act, odds);
+    body.replaceChildren(el('div', { class: 'jtable v2' }, el('div', { class: 'jfelt' }, dealer, shoe, say, burnBox, dT, dRow, pRow, el('div', { class: 'jbottom' }, pT, chipBox), arcs, banner)), betRow, act, odds);
+    this._jack = { finish, draw, banner, dRow, pRow, dT, pT, say }; // для самопроверки
     if (S.casino.jack){ busy = true; draw(S.casino.jack, true); play(); } else idle(); },
 
   /** Вкладка «Кот на шкафу». */

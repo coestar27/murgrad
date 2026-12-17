@@ -29,10 +29,10 @@ Object.assign(UI, {
           el('button', { class: 'btn small', text: 'Приютить', onclick: () => { const k = Strays.adopt(c.id); if (!k) return;
             if (k.error){ Sound.play('soft'); return this.toast('Дома нет свободного спального места. Купи лежанку, открой комнату или пересели кого-нибудь в Мурград.'); }
             Sound.catMeow(k); const [x, y] = Juice.center(card); FX.hearts(x, y, 6);
-            this.toast(`${k.name} теперь живёт в питомнике!`);
+            this.toast(`${k.name} теперь живёт в кошатнике!`);
             this.renderTown(); } }));
         card.firstChild.addEventListener('click', () => this.petCat(c, card.firstChild)); sg.append(card); }
-      kids.push(el('h2', { id: 'strays', text: 'Бродячие коты' }), el('p', { class: 'muted', text: `Свежая кровь для питомника: у бродяг бывают гены, которых нет у твоих котов. Новая компания придёт через ${Strays.hoursLeft()} ч. С каждой ${CONFIG.strays.rareEvery}-й компанией приходит редкий гость с мутацией.` }),
+      kids.push(el('h2', { id: 'strays', text: 'Бродячие коты' }), el('p', { class: 'muted', text: `Свежая кровь для кошатника: у бродяг бывают гены, которых нет у твоих котов. Новая компания придёт через ${Strays.hoursLeft()} ч. С каждой ${CONFIG.strays.rareEvery}-й компанией приходит редкий гость с мутацией.` }),
         el('p', { class: 'muted', text: `Свободных спальных мест дома: ${Places.free()} из ${Places.total()}.` }),
         S.strays.list.length ? sg : el('p', { class: 'muted', text: 'Все бродяги нашли дом. Скоро придут новые.' }));
     }
@@ -82,7 +82,8 @@ Object.assign(UI, {
     for (const d of TOWN_MAP.nav()){ const b = el('button', { class: 'chip', text: d.name, onclick: () => go(d.at) }); b.dataset.d = d.id; nav.append(b); }
     wrap.append(nav, scroll, el('div', { class: 'tvig' }));
     // невидимые листы не рисуются и не анимируются
-    if (typeof IntersectionObserver === 'function'){ const io = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('off', !e.isIntersecting)), { root: scroll, rootMargin: '120px' });
+    // игра 5: идёт смена света (DayClock.fadeSheet) — лист за краем ставит её на паузу, показавшийся догоняет общее время
+    if (typeof IntersectionObserver === 'function'){ const io = new IntersectionObserver(es => es.forEach(e => { e.target.classList.toggle('off', !e.isIntersecting); if (e.target._fade) e.target._fade.sync(e.isIntersecting); }), { root: scroll, rootMargin: '120px' });
       stack.querySelectorAll('.tsheet').forEach(d => io.observe(d));
       if (this._tio) this._tio.disconnect(); this._tio = io; } // старая карта больше не наблюдается — наблюдатели не копятся
     if (rain && !Holiday.look()) wrap.append(el('div', { class: 'rain' }, el('i')));
@@ -103,8 +104,9 @@ Object.assign(UI, {
     // гости друзей иногда гуляют по городу с подписью хозяина
     const guests = Cats.list().filter(c => c.home === 'guest' && Cats.isGrown(c) && Math.random() < CONFIG.social.guestWalkChance).sort(() => Math.random() - .5).slice(0, CONFIG.social.guestWalkers);
     [...guests, ...strollers, ...homeAdults].slice(0, Math.max(guests.length, night ? 3 : 8)).forEach(c => { html += box(Art.contact(2, 1, 15, 4.4) + catSprite(c, 0, 0, 34, 'walker'), 0, 0, ' walk'); });
-    // волна 2: горожане, у каждого свой маршрут (днём все, ночью двое)
-    html += TOWN_EAST.WALK.slice(0, night ? 2 : TOWN_EAST.WALK.length).map((f, i) => box(`<g class="rwalk" data-f="${i}"><g class="flip">${TOWN_EAST.figure(f.kind, 0, 0)}</g></g>`, 0, 0, ' walk')).join('');
+    // игра 2.1: жителей-прохожих больше нет — по холму гуляют барашки (ночью один), у каждого свой маршрут
+    html += TOWN_EAST.WALK.slice(0, night ? 1 : TOWN_EAST.WALK.length).map((f, i) => { const fig = TOWN_EAST.figure(f.kind, 0, 0);
+      return box(`<g class="rwalk" data-f="${i}"><g class="flip">${f.lamb ? `<g transform="scale(.78)">${fig}</g>` : fig}</g></g>`, 0, 0, ' walk'); }).join('');
     const open = new Set(Orders.visible().map(o => { const b = Orders.card(o).building; return Object.keys(BUILDINGS).find(k => BUILDINGS[k] === b); }));
     // волна 2: «!» и над районами востока, где жители ждут заказ
     const dOpen = new Set(Orders.visible().map(o => Orders.card(o).building).map(n => Object.keys(DISTRICTS).find(k => DISTRICTS[k].name === n)).filter(Boolean));
@@ -112,33 +114,60 @@ Object.assign(UI, {
     html += [...open, ...dOpen].filter(b => b && bangAt(b)).map(b => { const [x, y] = bangAt(b);
       return box(`<g class="bang" pointer-events="none"><circle cx="0" cy="8" r="10" fill="#F5C04A" stroke="#2B1F35" stroke-width="3"/><path d="M0 3 v6" stroke="#2B1F35" stroke-width="3.5" stroke-linecap="round"/><circle cx="0" cy="13.5" r="2" fill="#2B1F35"/></g>`, x, y, '', [-16, -6, 32, 34]); }).join('');
     const spr = el('div', { class: 'tsprites' }); spr.innerHTML = html; stack.append(spr);
+    // игра 2.1: спрайт за краем видимой части карты получает класс far — его анимации на паузе (CSS), кадры не тратятся
+    if (typeof IntersectionObserver === 'function'){ const fio = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('far', !e.isIntersecting)), { root: scroll, rootMargin: '60px' });
+      spr.querySelectorAll('.tspr:not(.walk)').forEach(n => fio.observe(n)); if (this._fio) this._fio.disconnect(); this._fio = fio; } // гуляющим far ставит сама прогулка (игра 5)
     for (const g of guests){ const node = spr.querySelector(`.walker[data-id="${g.id}"]`); if (!node) continue;
       const t = document.createElementNS('http://www.w3.org/2000/svg', 'text'); t.setAttribute('class', 'owner'); t.setAttribute('y', '12'); t.setAttribute('text-anchor', 'middle');
       t.textContent = g.owner || 'друг'; node.append(t); }
-    const keys = Object.keys(TOWN_MAP.nodes), pos = (w, x, y) => { w.box.style.transform = `translate(${(x - 40).toFixed(1)}px,${(y - 64).toFixed(1)}px)`; };
+    /* Игра 5: прогулка без покадрового JS. Отрезок пути между узлами — одна анимация браузера (Web Animations, transform маленького слоя):
+       её считает видеокарта, главный поток в покое не трудится (раньше цикл кадров двигал каждого гуляющего и стоил ~60% процессора при ×4).
+       Отрезок целиком за краем видимой части карты не анимируется: кот «идёт» по таймеру и встаёт в конце; прокрутили к нему — анимация
+       подхватывается с того места, где он сейчас. x, y — текущее место (считается по времени), wait = N — остановиться на N мс (как раньше). */
+    const keys = Object.keys(TOWN_MAP.nodes), tr = (x, y) => `translate(${(x - 40).toFixed(1)}px,${(y - 64).toFixed(1)}px)`, vp = { L: 0, T: 0, W: 0, H: 0 };
+    const near = (x0, y0, x1, y1) => vp.W > 0 && (Math.max(x0, x1) + 40 > vp.L - 80 && Math.min(x0, x1) - 40 < vp.L + vp.W + 80 && Math.max(y0, y1) + 20 > vp.T - 80 && Math.min(y0, y1) - 64 < vp.T + vp.H + 80);
+    const prog = s => Math.min(1, Math.max(0, (s.anim && s.anim.currentTime != null ? s.anim.currentTime : performance.now() - s.t0) / s.dur));
+    let talkT = 5000, sceneT = 3000 + Math.random() * 2000, brainT = 0, shown = true;
+    const active = () => spr.isConnected && this.current === 'town' && !document.hidden && shown && !document.body.classList.contains('sheeton'); // полировка F: под открытым окном коты не начинают новых шагов
+    const later = (w, ms) => { clearTimeout(w.timer); w.until = performance.now() + ms; w.timer = setTimeout(() => step(w), ms); };
+    const stop = w => { const s = w.seg; if (!s) return; const k = prog(s); w.seg = null; clearTimeout(w.timer); if (s.anim) s.anim.cancel();
+      w.px = s.x0 + (s.x1 - s.x0) * k; w.py = s.y0 + (s.y1 - s.y0) * k; w.box.style.transform = tr(w.px, w.py); };
+    const far = (w, f) => { if (w.box.classList.contains('far') !== f) w.box.classList.toggle('far', f); }; // за краем — внутренние анимации кота на паузе (CSS)
+    const arrive = w => { const [tx, ty] = TOWN_MAP.nodes[w.to]; if (w.seg && w.seg.anim) w.seg.anim.cancel(); w.seg = null; w.px = tx; w.py = ty; w.box.style.transform = tr(tx, ty);
+      far(w, !near(tx, ty, tx, ty)); w.at = w.to; w.to = null; later(w, Math.random() < .45 ? 1500 + Math.random() * 4000 : 0); };
+    const walk = w => { const [tx, ty] = TOWN_MAP.nodes[w.to], dx = tx - w.px, dy = ty - w.py, d = Math.hypot(dx, dy); if (d < .5) return arrive(w);
+      if (Math.abs(dx) > .5 && (dx < 0 ? -1 : 1) !== w.dir){ w.dir = dx < 0 ? -1 : 1; w.flip.setAttribute('transform', `scale(${w.dir} 1)`); } // только при развороте
+      const s = w.seg = { x0: w.px, y0: w.py, x1: tx, y1: ty, dur: d / w.speed * 1000, t0: performance.now(), anim: null }; w.until = 0;
+      if (near(s.x0, s.y0, tx, ty) && typeof w.box.animate === 'function'){ s.anim = w.box.animate([{ transform: tr(s.x0, s.y0) }, { transform: tr(tx, ty) }], { duration: s.dur, easing: 'linear' });
+        w.box.style.transform = tr(tx, ty); far(w, false); s.anim.onfinish = () => { if (w.seg === s) arrive(w); }; }
+      else { far(w, true); w.timer = setTimeout(() => { if (w.seg === s) arrive(w); }, s.dur); } }; // за краем: без анимации, кот встаёт в конце отрезка
+    const step = w => { w.timer = 0; if (!active()){ w.sleep = true; return; } if (w.node._busy) return later(w, 300); // кота гладят — стоит
+      if (!w.to && w.route){ const R = w.route; if (R[0] === R[R.length - 1]) w.ri = (w.ri + 1) % (R.length - 1); else { if (w.ri + w.rd < 0 || w.ri + w.rd >= R.length) w.rd = -w.rd; w.ri += w.rd; } w.to = R[w.ri]; }
+      if (!w.to){ const nb = TOWN_MAP.edges[w.at]; w.to = nb[(Math.random() * nb.length) | 0]; }
+      walk(w); };
     const W = [...spr.querySelectorAll('.walker, .rwalk')].map(node => { const folk = node.classList.contains('rwalk') ? TOWN_EAST.WALK[+node.dataset.f] : null;
       const at = folk ? folk.route[0] : keys[(Math.random() * keys.length) | 0], [x, y] = TOWN_MAP.nodes[at];
-      const w = { node, box: node.ownerSVGElement, flip: node.querySelector('.flip'), dir: 1, at, to: null, x, y, wait: Math.random() * 2500, speed: folk ? 11 + Math.random() * 6 : 16 + Math.random() * 10, folk, route: folk && folk.route, ri: 0, rd: 1 };
-      node._w = w; pos(w, x, y); return w; });
-    let last = performance.now(), talkT = 4000, sceneT = 45000 + Math.random() * 30000, active = false;
-    // правки 3.2/3.3: город скрыт — шаги прохожих снимаются с цикла кадров (он засыпает); повторный вход будит их (wrap._resume)
-    const loop = t => { if (!spr.isConnected){ active = false; return false; } const dt = Math.min(100, t - last); last = t;
-      if (this.current !== 'town' || !wrap.getClientRects().length){ active = false; return false; }
-      // волна 2: горожане здороваются и болтают, раз в несколько минут — сценка там, куда смотрит игрок
-      if ((talkT -= dt) <= 0){ talkT = 7000 + Math.random() * 6000; this.townChatter(W, scroll, stack); }
-      if ((sceneT -= dt) <= 0) sceneT = this.townScene(null, wrap) ? 150000 + Math.random() * 90000 : 20000;
-      for (const w of W){ if (w.node._busy) continue;
-        if (w.wait > 0){ w.wait -= dt; continue; }
-        if (!w.to && w.route){ const R = w.route; if (R[0] === R[R.length - 1]) w.ri = (w.ri + 1) % (R.length - 1); else { if (w.ri + w.rd < 0 || w.ri + w.rd >= R.length) w.rd = -w.rd; w.ri += w.rd; } w.to = R[w.ri]; }
-        if (!w.to){ const nb = TOWN_MAP.edges[w.at]; w.to = nb[(Math.random() * nb.length) | 0]; }
-        const [tx, ty] = TOWN_MAP.nodes[w.to], dx = tx - w.x, dy = ty - w.y, d = Math.hypot(dx, dy), step = w.speed * dt / 1000;
-        if (Math.abs(dx) > .5 && (dx < 0 ? -1 : 1) !== w.dir){ w.dir = dx < 0 ? -1 : 1; w.flip.setAttribute('transform', `scale(${w.dir} 1)`); } // только при развороте
-        if (d <= step){ w.x = tx; w.y = ty; w.at = w.to; w.to = null; if (Math.random() < .45) w.wait = 1500 + Math.random() * 4000; }
-        else { w.x += dx / d * step; w.y += dy / d * step; }
-        pos(w, w.x, w.y); } };
-    const wake = () => { if (W.length && !active){ active = true; last = performance.now(); Anim.add(loop); } }; wake();
+      const w = { node, box: node.ownerSVGElement, flip: node.querySelector('.flip'), dir: 1, at, to: null, px: x, py: y, seg: null, timer: 0, until: 0, sleep: false,
+        speed: folk ? 11 + Math.random() * 6 : 16 + Math.random() * 10, folk, route: folk && folk.route, ri: 0, rd: 1 };
+      Object.defineProperties(w, { x: { get(){ const s = w.seg; return s ? s.x0 + (s.x1 - s.x0) * prog(s) : w.px; } }, y: { get(){ const s = w.seg; return s ? s.y0 + (s.y1 - s.y0) * prog(s) : w.py; } },
+        wait: { get(){ return w.seg ? 0 : Math.max(0, w.until - performance.now()); }, set(ms){ const rest = w.seg ? 0 : Math.max(0, w.until - performance.now()); stop(w); if (!w.sleep) later(w, Math.max(+ms || 0, rest)); } } });
+      node._w = w; w.box.style.transform = tr(x, y); return w; });
+    // прокрутили к коту, который «шёл» за краем без анимации, — подхватываем его с текущего места
+    const catchUp = () => { for (const w of W){ const s = w.seg; if (s && !s.anim && near(w.x, w.y, s.x1, s.y1)){ stop(w); walk(w); } else if (!s) far(w, !near(w.px, w.py, w.px, w.py)); } };
+    const view = () => { vp.L = scroll.scrollLeft; vp.T = scroll.scrollTop; vp.W = scroll.clientWidth; vp.H = scroll.clientHeight; catchUp(); };
+    // голоса и сценки — раз в секунду (раньше считались в цикле кадров); город скрыт — всё засыпает, повторный вход будит (wrap._resume)
+    const brain = () => { brainT = 0; if (!spr.isConnected) return; shown = this.current === 'town' && !!wrap.getClientRects().length; if (!active()) return;
+      // игра 2.1: коты думают вслух, из окон окликают жители; сценки с котами — 1–2 рядом с тем местом, куда смотрит игрок
+      if ((talkT -= 1000) <= 0){ talkT = 7000 + Math.random() * 6000; this.townChatter(W, scroll, stack); }
+      if ((sceneT -= 1000) <= 0) sceneT = this.townScenes(wrap);
+      brainT = setTimeout(brain, 1000); };
+    const wake = () => { if (!spr.isConnected) return; shown = true; if (!brainT) brainT = setTimeout(brain, 1000);
+      for (const w of W){ if (w.seg && w.seg.anim && w.seg.anim.playState === 'paused'){ w.seg.anim.play(); continue; } if (w.sleep || (!w.seg && !w.timer)){ w.sleep = false; later(w, w.until ? 0 : Math.random() * 2500); } } }; wake();
+    // полировка: ушли с экрана города — идущие коты замирают на месте (иначе браузер ещё до 15 с считал их шаги каждый кадр на скрытом экране)
+    this._townWake = wake; // полировка F: окно закрыли — коты идут дальше
+    this._townHide = () => { if (spr.isConnected) for (const w of W) if (w.seg && w.seg.anim && w.seg.anim.playState === 'running') w.seg.anim.pause(); };
     // правки 3.3: повторный вход в город с той же картой — без перестройки: будим прохожих и возвращаем карту на прежнее место
-    wrap._resume = () => { wake(); requestAnimationFrame(() => { const p = this.townPos; if (p){ scroll.scrollLeft = p[0]; scroll.scrollTop = p[1]; } }); };
+    wrap._resume = () => { wake(); requestAnimationFrame(() => { const p = this.townPos; if (p){ scroll.scrollLeft = p[0]; scroll.scrollTop = p[1]; } view(); }); };
     // панорама: палец двигает карту сам (прокрутка), мышью — перетаскиванием
     // правки 1.2: обработчики на window — с signal одного рендера города; новый рендер снимает старые (как наблюдатель _tio)
     if (this._tac) this._tac.abort(); const ac = this._tac = new AbortController(), sig = { signal: ac.signal };
@@ -147,12 +176,15 @@ Object.assign(UI, {
     addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 6) moved = true;
       scroll.scrollLeft = drag.l - dx; scroll.scrollTop = drag.t - dy; }, sig);
     addEventListener('pointerup', () => { drag = null; }, sig);
-    requestAnimationFrame(() => { const pos = this.townPos; if (pos){ scroll.scrollLeft = pos[0]; scroll.scrollTop = pos[1]; } else { scroll.scrollLeft = 360 - scroll.clientWidth / 2; scroll.scrollTop = 300 - scroll.clientHeight / 2; } });
-    scroll.addEventListener('scroll', () => { this.townPos = [scroll.scrollLeft, scroll.scrollTop]; }, { passive: true });
+    requestAnimationFrame(() => { const pos = this.townPos; if (pos){ scroll.scrollLeft = pos[0]; scroll.scrollTop = pos[1]; } else { scroll.scrollLeft = 360 - scroll.clientWidth / 2; scroll.scrollTop = 300 - scroll.clientHeight / 2; } view(); });
+    scroll.addEventListener('scroll', () => { this.townPos = [scroll.scrollLeft, scroll.scrollTop]; view(); }, { passive: true });
+    addEventListener('resize', view, { passive: true, signal: ac.signal }); // игра 5: размер видимой части — для «за краем»
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && this.current === 'town') wake(); }, sig); // вкладка снова видна — коты идут дальше
     wrap.addEventListener('click', e => { if (moved){ moved = false; return; }
-      const rw = e.target.closest('.rwalk'); if (rw && rw._w){ const w = rw._w; w.wait = 2800; Sound.play('blip'); this.townBubble(stack, City.say({ b: w.folk.d }), [w.x, w.y - 34]); return; }
+      const rw = e.target.closest('.rwalk'); if (rw && rw._w){ const w = rw._w, L = TOWN_EAST.SHEEP_SAY; w.wait = 2800; Sound.play('blip'); this.townBubble(stack, L[(Math.random() * L.length) | 0], [w.x, w.y - 30]); return; }
       const sc = e.target.closest('.scene'); if (sc) return this.sceneTap(sc);
-      const sp = e.target.closest('.sprite'); if (sp){ const cat = Cats.get(sp.dataset.id) || S.strays.list.find(c => c.id === sp.dataset.id); if (cat) this.petSprite(sp, cat); return; }
+      const sp = e.target.closest('.sprite'); if (sp){ const cat = Cats.get(sp.dataset.id) || S.strays.list.find(c => c.id === sp.dataset.id);
+        if (cat){ const calm = sp._busy; this.petSprite(sp, cat); if (sp._w) sp._w.wait = 0; /* игра 5: гладят — гуляющий останавливается */ if (!calm && sp.classList.contains('walker') && Math.random() < .2) this.catFind(cat); } return; }
       const pj = e.target.closest('.proj'); if (pj && this.openProject){ Sound.play('blip'); return this.openProject(pj.dataset.p); } // правки 6: стройка на карте открывает проект
       const ob = e.target.closest('.tobj'); if (ob) return this.townPoke(ob);
       const b = e.target.closest('.bld'); if (b) this.openBuilding(b.dataset.b); });
@@ -184,15 +216,16 @@ Object.assign(UI, {
     if (o === 'gull'){ Sound.play('whoosh'); this.toast(['Чайка возмущённо крикнула и отвернулась.', 'Чайка разглядывает твой бутерброд. Бутерброда нет — она не верит.'][(Math.random() * 2) | 0]); return done(700); }
     if (o === 'boatrent'){ Sound.play('horn'); done(600); if (this.openTrips) return this.openTrips(); this.toast('Лодочный сарай. Лодки чистые, вёсла сухие — коты предпочитают смотреть на воду с берега.'); return; } // этап 3: отсюда уходят экспедиции
     done(800); },
-  /** Атмосфера карты (волна 2). Тени облаков плывут и сдвигаются медленнее карты (параллакс), листья осенью, пыльца и лепестки весной и летом.
-      Частиц не больше 14 (в «Экономно» 6, при «уменьшить движение» — нет). Слой сверху карты, нажатия пропускает. */
+  /** Атмосфера карты (волна 2). Тени облаков лежат на земле и медленно дрейфуют по ветру, листья осенью, пыльца и лепестки весной и летом.
+      Частиц не больше 14 (в «Экономно» 6, при «уменьшить движение» — нет). Нажатия пропускает. */
   townAir(wrap, scroll, rain){ const eco = document.body.classList.contains('eco'), still = DayClock.reduced(), m = new Date().getMonth();
-    const sky = el('div', { class: 'tsky' }), inner = el('div', { class: 'tsky-in' });
-    // правки 3.1: две тени облаков (было 5) — бюджет анимаций города
-    inner.innerHTML = [[60, 80, 1, 0], [980, 120, 1.2, -30]].map(([x, y, k, d]) =>
-      `<svg class="cl" style="left:${x}px;top:${y}px;animation-delay:${d}s" width="${Math.round(220 * k)}" height="${Math.round(110 * k)}" viewBox="0 0 220 110" xmlns="http://www.w3.org/2000/svg"><g fill="#2B1F35"><ellipse cx="70" cy="62" rx="62" ry="34"/><ellipse cx="128" cy="48" rx="56" ry="38"/><ellipse cx="170" cy="70" rx="44" ry="26"/></g></svg>`).join('');
-    sky.append(inner); wrap.append(sky);
-    if (!still){ let q = 0; scroll.addEventListener('scroll', () => { if (q) return; q = requestAnimationFrame(() => { q = 0; inner.style.transform = `translate3d(${(-scroll.scrollLeft * .35).toFixed(0)}px,${(-scroll.scrollTop * .35).toFixed(0)}px,0)`; }); }, { passive: true }); }
+    // игра 1.6: тени облаков — внутри карты (едут вместе с ней, без параллакса), каждая — маленький слой, дрейф по ветру и мягкое появление/исчезание.
+    // Ночью теней нет (и анимаций для них нет). Большой слой 1600×900 с will-change убран. Правки 3.1: две тени (бюджет анимаций города).
+    const stack = scroll.querySelector('.tstack');
+    if (stack && wrap.dataset.time !== 'night'){ const shade = el('div', { class: 'tshade' });
+      shade.innerHTML = [[150, 130, 1, 0], [900, 330, 1.2, -38]].map(([x, y, k, d]) =>
+        `<svg class="cl" style="left:${x}px;top:${y}px;animation-delay:${d}s" width="${Math.round(220 * k)}" height="${Math.round(110 * k)}" viewBox="0 0 220 110" xmlns="http://www.w3.org/2000/svg"><g fill="#2B1F35"><ellipse cx="70" cy="62" rx="62" ry="34"/><ellipse cx="128" cy="48" rx="56" ry="38"/><ellipse cx="170" cy="70" rx="44" ry="26"/></g></svg>`).join('');
+      stack.insertBefore(shade, stack.querySelector('.ttop')); }
     const kind = Holiday.look() || m === 11 || m <= 1 ? '' : m >= 8 && m <= 10 ? 'leaf' : rain ? '' : 'pollen', n = still || !kind ? 0 : eco ? 6 : 14;
     if (n){ const fall = el('div', { class: 'tfall ' + kind }); for (let i = 0; i < n; i++){ const p = el('i'); p.style.cssText = `left:${(i * 97 % 100).toFixed(0)}%;animation-delay:-${(i * 1.7 % 12).toFixed(1)}s;animation-duration:${(10 + i * 1.3 % 5).toFixed(1)}s`; p.className = 'p' + (i % 3); fall.append(p); } wrap.append(fall); } },
   /** Облачко с фразой над жителем или котом на карте (текст — через textContent). */
@@ -203,25 +236,63 @@ Object.assign(UI, {
     // облачко не выходит за край видимой части карты
     const sc = stack.parentElement, half = b.offsetWidth / 2 + 6; if (sc && half > 6){ const lo = sc.scrollLeft + half, hi = sc.scrollLeft + sc.clientWidth - half; if (hi > lo) b.style.left = Math.min(hi, Math.max(lo, x)).toFixed(0) + 'px'; }
     setTimeout(() => b.remove(), ms); return b; },
-  /** Горожане в поле зрения здороваются: двое рядом — короткий разговор, рядом кот — «кис-кис», иначе фраза своего района. */
-  townChatter(W, scroll, stack){ const L = scroll.scrollLeft, T = scroll.scrollTop, seen = w => w.x > L + 30 && w.x < L + scroll.clientWidth - 30 && w.y > T + 50 && w.y < T + scroll.clientHeight - 10;
-    const folk = W.filter(w => w.folk && seen(w) && w.wait <= 0); if (!folk.length) return null;
-    for (const a of folk) for (const b of W) if (b !== a && seen(b) && Math.hypot(a.x - b.x, a.y - b.y) < 70){
-      if (b.folk){ const [p, q] = CITY_TALK.chat[(Math.random() * CITY_TALK.chat.length) | 0]; a.wait = b.wait = 5600; this.townBubble(stack, p, [a.x, a.y - 34]); setTimeout(() => this.townBubble(stack, q, [b.x, b.y - 34]), 2000); return 'chat'; }
-      a.wait = 2800; this.townBubble(stack, CITY_TALK.cat[(Math.random() * CITY_TALK.cat.length) | 0], [a.x, a.y - 34]); return 'cat'; }
-    const a = folk[(Math.random() * folk.length) | 0]; a.wait = 2800; this.townBubble(stack, City.say({ b: a.folk.d }), [a.x, a.y - 34]); return 'hi'; },
-  /** Сценка (волна 2): появляется там, куда смотрит игрок, живёт 30 секунд. id — для тестов (без него выбирается видимая). */
-  townScene(id, wrap = document.querySelector('.townmap')){ const spr = wrap && wrap.querySelector('.tsprites'), scroll = wrap && wrap.querySelector('.tscroll'); if (!spr || spr.querySelector('.scene')) return null;
+  /** Игра 2.1: голоса города без прохожих. Гуляющий кот в поле зрения думает вслух (мысли — по времени суток и погоде),
+      из окна или двери окликает житель (его самого не видно), барашек блеет. Возвращает, кто говорил: 'think' | 'win' | 'sheep' | null. */
+  townChatter(W, scroll, stack){ const L = scroll.scrollLeft, T = scroll.scrollTop, CW = scroll.clientWidth, CH = scroll.clientHeight, wrap = scroll.closest('.townmap');
+    const seen = (x, y) => x > L + 40 && x < L + CW - 40 && y > T + 60 && y < T + CH - 10, pick = a => a[(Math.random() * a.length) | 0], night = !!wrap && wrap.dataset.time === 'night';
+    const cats = W.filter(w => !w.folk && !w.node._busy && seen(w.x, w.y)), sheep = W.filter(w => w.folk && seen(w.x, w.y));
+    const C = TOWN_MAP._cache, wins = C ? [...C.light.wins, ...C.light.doorLamps, ...(C.east ? C.east.sheets.flatMap(s => [...s.light.wins, ...s.light.doorLamps]) : [])].filter(([x, y]) => seen(x, y)) : [];
+    const r = Math.random(), m = new Date().getMonth(), snow = !!Holiday.look() || m === 11 || m <= 1;
+    if (cats.length && (r < .55 || !wins.length)){ const w = pick(cats), C2 = CITY_TALK, list = night ? C2.thinkNight : snow && Math.random() < .5 ? C2.thinkSnow : Town.raining() && Math.random() < .5 ? C2.thinkRain : C2.think;
+      w.wait = Math.max(w.wait, 2600); this.townBubble(stack, pick(list), [w.x, w.y - 40]); return 'think'; }
+    if (wins.length && r < .9){ const [x, y] = pick(wins); this.townBubble(stack, pick(night ? CITY_TALK.winNight : CITY_TALK.win), [x, y - 14]); return 'win'; }
+    if (sheep.length){ const w = pick(sheep); w.wait = Math.max(w.wait, 2400); this.townBubble(stack, pick(TOWN_EAST.SHEEP_SAY), [w.x, w.y - 30]); return 'sheep'; }
+    return null; },
+  /** Игра 2.1: сценки с котами — одновременно 1–2 рядом с тем местом, куда смотрит игрок. Каждая живёт 2,5–4 минуты, потом тихо уходит;
+      ушедшие далеко от взгляда — тоже. Возвращает паузу до следующей проверки (мс). */
+  townScenes(wrap){ const spr = wrap && wrap.querySelector('.tsprites'), scroll = wrap && wrap.querySelector('.tscroll'); if (!spr || !scroll) return 5000;
+    const L = scroll.scrollLeft, T = scroll.scrollTop, CW = scroll.clientWidth, CH = scroll.clientHeight, now = Date.now(), night = wrap.dataset.time === 'night';
+    const dist = k => { const [x, y] = TOWN_EAST.SCENES[k].at; return Math.max(L + 50 - x, x - (L + CW - 50), T + 70 - y, y - (T + CH - 20), 0); }; // 0 — сценка в кадре
+    let live = [...spr.querySelectorAll('.scene:not(.bye)')];
+    for (const n of live) if (n._until < now || dist(n.dataset.s) > 700) this.sceneBye(n);
+    live = live.filter(n => !n.classList.contains('bye'));
+    const have = new Set(live.map(n => n.dataset.s)), cand = Object.keys(TOWN_EAST.SCENES).filter(k => !have.has(k) && k !== this._sceneLast && (!night || TOWN_EAST.SCENES[k].night) && dist(k) <= 160);
+    if (!cand.length || live.length >= 2 && live.some(n => !dist(n.dataset.s))) return 5000;
+    if (live.length >= 2) this.sceneBye(live.sort((a, b) => dist(b.dataset.s) - dist(a.dataset.s))[0]); // место уступает сценка за кадром
+    const inView = cand.filter(k => !dist(k)), pool = inView.length ? inView : cand, id = pool[(Math.random() * pool.length) | 0];
+    return this.townScene(id, wrap) ? 20000 + Math.random() * 10000 : 5000; },
+  /** Сценка уходит: тает и убирается. */
+  sceneBye(n){ if (!n || n.classList.contains('bye')) return; n.classList.add('bye'); this._sceneLast = n.dataset.s; if (this._fio) this._fio.unobserve(n); setTimeout(() => n.remove(), 500); },
+  /** Сценка с котами (игра 2.1). В сценку идёт свой взрослый кот, которого сейчас нет на карте (не мифический и не занятый), иначе — соседский.
+      Котята с клубком — всегда соседские. id — какая сценка (для тестов); без id выбирается видимая. */
+  townScene(id, wrap = document.querySelector('.townmap')){ const spr = wrap && wrap.querySelector('.tsprites'), scroll = wrap && wrap.querySelector('.tscroll'); if (!spr) return null;
     if (!id){ const L = scroll.scrollLeft, T = scroll.scrollTop, vis = Object.keys(TOWN_EAST.SCENES).filter(k => { const [x, y] = TOWN_EAST.SCENES[k].at;
         return x > L + 50 && x < L + scroll.clientWidth - 50 && y > T + 70 && y < T + scroll.clientHeight - 20; }); if (!vis.length) return null; id = vis[(Math.random() * vis.length) | 0]; }
-    const S0 = TOWN_EAST.SCENES[id]; if (!S0) return null; const [x, y] = S0.at, tmp = document.createElement('div');
-    tmp.innerHTML = `<svg class="tspr scene" data-s="${id}" viewBox="-60 -64 120 84" width="120" height="84" xmlns="http://www.w3.org/2000/svg" style="transform:translate(${x - 60}px,${y - 64}px)">${TOWN_EAST.sceneArt(id)}` +
-      `<g class="scstar"><circle cx="44" cy="-52" r="8" fill="#F5C04A" stroke="${THEME.outline}" stroke-width="2"/><path d="M44 -57 l1.5 3.5 l3.5 .5 l-2.5 2.5 l.6 3.5 l-3.1 -1.7 l-3.1 1.7 l.6 -3.5 l-2.5 -2.5 l3.5 -.5 z" fill="#FFFFFF"/></g></svg>`;
-    const node = tmp.firstElementChild; spr.append(node); node._t = setTimeout(() => node.remove(), 30000); return node; },
-  /** Нажатие на сценку: маленькая награда (не больше 5 в сутки) или просто улыбка. */
-  sceneTap(node){ if (node._busy) return null; node._busy = true; clearTimeout(node._t); const S0 = TOWN_EAST.SCENES[node.dataset.s] || { text: '' }, r = City.sceneReward();
-    const tail = r.coins ? ` +${r.coins} ${r.coins === 1 ? 'монета' : 'монеты'}.` : r.treat ? ' Тебе досталось угощение!' : ' 😊';
-    Sound.play(r.smile ? 'soft' : 'coin'); this.toast(S0.text + tail); node.classList.add('bye'); setTimeout(() => node.remove(), 500); return r; },
+    const S0 = TOWN_EAST.SCENES[id]; if (!S0 || spr.querySelector(`.scene[data-s="${id}"]:not(.bye)`)) return null;
+    const R = mulberry32(randSeed()), shown = new Set([...spr.querySelectorAll('.sprite[data-id]')].map(n => n.dataset.id)), cats = [];
+    const free = S0.cats ? Cats.list().filter(c => (c.home === 'house' || c.home === 'town') && !c.myth && !c.job && Cats.isGrown(c) && !shown.has(c.id) && !Cats.busy(c)) : [];
+    let n1, n2;
+    if (free.length){ const c = free[(R() * free.length) | 0]; cats.push(c); n1 = n2 = c.name; }
+    else { for (let i = 0; i < (S0.kits || S0.cats || 1); i++) cats.push(Cats.make({ g: Genetics.wildGenotype(R), name: CAT_NAMES[(R() * CAT_NAMES.length) | 0], seed: (R() * 4294967296) >>> 0, origin: 'scene' }));
+      n2 = cats[0].name; n1 = 'Соседский кот ' + n2; }
+    const m = new Date().getMonth(), winter = !!Holiday.look() || m === 11 || m <= 1, [x, y] = S0.at, tmp = document.createElement('div');
+    const star = City.st().n < BALANCE.income.life.perDay; // звёздочка — пока сегодня ещё бывают находки
+    tmp.innerHTML = `<svg class="tspr scene" data-s="${id}" viewBox="-60 -64 120 92" width="120" height="92" xmlns="http://www.w3.org/2000/svg" style="transform:translate(${x - 60}px,${y - 64}px)">${TOWN_EAST.sceneArt(id, cats, winter)}` +
+      (star ? `<g class="scstar"><circle cx="44" cy="-52" r="8" fill="#F5C04A" stroke="${THEME.outline}" stroke-width="2"/><path d="M44 -57 l1.5 3.5 l3.5 .5 l-2.5 2.5 l.6 3.5 l-3.1 -1.7 l-3.1 1.7 l.6 -3.5 l-2.5 -2.5 l3.5 -.5 z" fill="#FFFFFF"/></g>` : '') + '</svg>';
+    const node = tmp.firstElementChild; Object.assign(node, { _cat: cats[0], _n1: n1, _n2: n2, _winter: winter && !!S0.winter, _until: Date.now() + 150000 + Math.random() * 90000 });
+    spr.append(node); if (this._fio) this._fio.observe(node); return node; },
+  /** Нажатие на сценку: кот мурчит, сердечки. В первый раз — маленькая находка (общий предел — 5 в сутки) или просто улыбка. Сценка остаётся. */
+  sceneTap(node){ if (node._busy) return null; node._busy = true; setTimeout(() => { node._busy = false; }, 1200);
+    const S0 = TOWN_EAST.SCENES[node.dataset.s] || { text: '' }, b = node.getBoundingClientRect();
+    Sound.lastAt = performance.now(); if (node._cat) Sound.catPurr(node._cat, 1.6, .8); else Sound.play('soft'); FX.hearts(b.left + b.width / 2, b.top + b.height * .4, 5);
+    if (node._tapped) return { again: true };
+    node._tapped = true; const st = node.querySelector('.scstar'); if (st) st.remove();
+    const r = City.sceneReward(), text = (node._winter ? S0.winter : S0.text).replace('{n}', node._n1 || 'Кот').split('{n}').join(node._n2 || 'кот');
+    const tail = r.coins ? ` Находка: +${r.coins} ${plural(r.coins, 'монета', 'монеты', 'монет')}.` : r.treat ? ' Находка: угощение!' : '';
+    if (!r.smile) Sound.play('coin'); this.toast(text + tail); return r; },
+  /** Иногда гуляющий кот делится находкой у дороги (тот же предел — 5 в сутки). */
+  catFind(cat){ setTimeout(() => { if (this.current !== 'town') return; const r = City.sceneReward(); if (r.smile) return;
+      Sound.play('coin'); this.toast(`Находка у дороги! ${cat.name} делится: ${r.coins ? `+${r.coins} ${plural(r.coins, 'монета', 'монеты', 'монет')}` : 'угощение'}.`); }, 1400); },
   /** Ярмарка: сменный товар на сегодня (угощение и два предмета декора со скидкой). Меняется раз в сутки. */
   openFair(){ let sh; const box = el('div', { class: 'shop' });
     const draw = () => { box.replaceChildren(); for (const it of City.fairStock()){ const name = it.kind === 'treat' ? ITEMS.treat.name : DECOR[it.id].name;

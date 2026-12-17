@@ -49,7 +49,7 @@ Object.assign(UI, {
             el('button', { class: 'btn small alt', text: PHOTO.poses[c.pose], onclick: () => { c.pose = (c.pose + 1) % PHOTO.poses.length; draw(); } }),
             el('button', { class: 'btn small alt', text: PHOTO.moods[c.mood], onclick: () => { c.mood = (c.mood + 1) % PHOTO.moods.length; if (c.mood === 0 || c.mood === 5) Sound.play('blip'); draw(); } }),
             el('button', { class: 'btn small alt', text: '✕', onclick: () => { P.cats.splice(i, 1); draw(); } })); }),
-          P.cats.length < 3 && pool.length ? el('button', { class: 'btn small', text: '+ Добавить кота', onclick: () => this.pickCat('Кто будет в кадре?', pool.filter(c => !P.cats.some(x => x.id === c.id)), c => { P.cats.push({ id: c.id, x: [30, 70, 50][P.cats.length] || 50, pose: 0, mood: 0 }); draw(); }) }) : null),
+          P.cats.length < 3 && pool.length ? el('button', { class: 'btn small', text: '+ Добавить кота', onclick: () => this.pickCat('Кто будет в кадре?', pool.filter(c => !P.cats.some(x => x.id === c.id)), id => { if (!Cats.get(id) || P.cats.length >= 3 || P.cats.some(x => x.id === id)) return; P.cats.push({ id, x: [50, 74, 26][P.cats.length] || 50, pose: 0, mood: 0 }); draw(); }) }) : null), // правки 1.2: pickCat отдаёт id; второй и третий кот — по бокам от первого
         el('div', { class: 'row' }, el('button', { class: 'btn', text: 'Сохранить картинку', onclick: () => this.makePng(() => this.photoCanvas(P), 'Мурград-фото', out) }))); };
     if (pool.length) P.cats.push({ id: pool[0].id, x: 50, pose: 0, mood: 2 });
     draw(); sh = this.sheet(el('div', { class: 'title', text: 'Фото-ателье' }), pic, ctl, out, el('div', { class: 'row' }, el('button', { class: 'btn alt', text: 'Закрыть', onclick: () => sh.close() }))); },

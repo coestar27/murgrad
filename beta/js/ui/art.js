@@ -44,7 +44,17 @@ const Art = {
 <pattern id="aCarpet" width="9" height="7" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".7" fill="${W}" fill-opacity=".35"/><circle cx="6.5" cy="5" r=".7" fill="${D}" fill-opacity=".09"/></pattern>
 <pattern id="aStripeV" width="24" height="10" patternUnits="userSpaceOnUse"><rect width="12" height="10" fill="${W}" fill-opacity=".28"/><path d="M12.5 0 V10" stroke="${D}" stroke-opacity=".05"/></pattern>
 <pattern id="aGrain" width="40" height="12" patternUnits="userSpaceOnUse"><path d="M0 4 q10 -2 20 0 t20 0 M0 9 q10 2 20 0 t20 0" fill="none" stroke="${D}" stroke-opacity=".07"/></pattern>
+<linearGradient id="aWinLit" x1="0" y1="0" x2="0" y2="1">${s(0, '#FFF4C8', 1)}${s(.5, '#FAD27A', 1)}${s(1, '#E9A048', 1)}</linearGradient>
+<linearGradient id="aMoonPath" x1="0" y1="0" x2="0" y2="1">${s(0, '#E6EEFF', .85)}${s(1, '#B9CCFF', .15)}</linearGradient>
+<symbol id="aCatWin" viewBox="0 0 20 20"><path d="M5.6 20 C4.8 15.4 6.4 11.8 8 10.6 C6.8 9.7 6.5 7.7 7.1 6.3 L6.6 2.8 L9 4.8 C9.7 4.6 10.4 4.6 11.1 4.8 L13.5 2.8 L13 6.3 C13.6 7.7 13.3 9.7 12.1 10.6 C13.8 11.8 15.3 15.4 14.5 20 Z" fill="#3A2B4A"/><path d="M14 19.3 C17.4 18.9 18.8 16.2 17.1 14.2" stroke="#3A2B4A" stroke-width="1.7" fill="none" stroke-linecap="round"/></symbol>
 </defs></svg>`; },
+  /** Полировка: эллипсы одной заливки — одним контуром (пятна травы и т. п.: картинка та же, элементов в разы меньше). */
+  ellD(cx, cy, rx, ry){ const f = v => (+v).toFixed(1); return `M${f(cx - rx)} ${f(cy)} a${f(rx)} ${f(ry)} 0 1 0 ${f(2 * rx)} 0 a${f(rx)} ${f(ry)} 0 1 0 ${f(-2 * rx)} 0 Z `; },
+  /** Полировка: цепочка кошачьих следов от (x0, y0) к (x1, y1) — контур для одного <path>: подушечка и три пальчика, шаг влево-вправо. */
+  paws(x0, y0, x1, y1, step = 9){ const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, n = Math.floor(L / step); let d = '';
+    for (let i = 0; i <= n; i++){ const side = i % 2 ? 2.2 : -2.2, cx = x0 + ux * i * step - uy * side, cy = y0 + uy * i * step + ux * side, P = (a, b) => [cx + ux * a - uy * b, cy + uy * a + ux * b];
+      const [mx, my] = P(0, 0); d += this.ellD(mx, my, 1.7, 1.7); for (const [a, b] of [[2.3, -1.5], [2.9, 0], [2.3, 1.5]]){ const [tx, ty] = P(a, b); d += this.ellD(tx, ty, .75, .75); } }
+    return d; },
   /** Мягкая контактная тень под предметом или котом: «ставит» его на пол. */
   contact(cx, cy, rx, ry = rx * .3, o = 1){ return `<ellipse cx="${(+cx).toFixed(1)}" cy="${(+cy).toFixed(1)}" rx="${(+rx).toFixed(1)}" ry="${(+ry).toFixed(1)}" fill="url(#aShadow)" opacity="${o}" pointer-events="none"/>`; },
   /** Пятно света: warm — лампа, окно ночью; cool — луна. */
@@ -90,7 +100,27 @@ const Art = {
       s += veg === 0 ? `<path d="${d}" stroke="${O}" stroke-width="8.4" stroke-linecap="round"/><path d="${d}" stroke="#7FCB8F" stroke-width="6.6" stroke-linecap="round"/><path d="${d.replace(/h\.01/g, 'h.01')}" stroke="#3FA885" stroke-width="3" stroke-linecap="round"/>`
         : `<path d="${d}" stroke="#3FA885" stroke-width="1.8" stroke-linecap="round"/>` + (veg === 1 ? `<path d="${d.replace(/ l-2\.4 -6 M[\d.]+ [\d.]+ l2\.4 -6 M[\d.]+ [\d.]+ v-7 /g, ' v.01 ')}" stroke="#F08A4B" stroke-width="3.2" stroke-linecap="round"/>` : ''); }
     if (can) s += `<g>${Art.contact(x + w + 12, y + H - 1, 7, 2)}<path d="M${x + w + 6} ${y + H - 2} v-9 h11 v9 z" fill="#8FC9E8" stroke="${O}" stroke-width="1.6"/><path d="M${x + w + 17} ${y + H - 9} l6 -5" stroke="${O}" stroke-width="2.2"/><path d="M${x + w + 8} ${y + H - 11} q4.5 -6 9 0" fill="none" stroke="${O}" stroke-width="1.4"/></g>`;
-    return s; },  /** Куст (полировка 2): 3–4 купола разного оттенка, блик сверху, тень снизу, трава у основания, по желанию цветы. form: 0 — круглый, 1 — вытянутый, 2 — низкий. */
+    return s; },
+  /** Игра 2.3: печная труба на скате крыши. x — левый край, w — ширина, yL/yR — где скат проходит у левого и правого края трубы
+      (низ трубы идёт ровно по скату, без зазора), top — верх кладки. Кирпичная кладка рядами, шапка с бликом, мягкая тень на крыше
+      со стороны от света, оклад у основания. Возвращает { base, live }: live — дым из 2–3 мягких клубков, одна CSS-анимация на трубу. */
+  chimney(x, w, yL, yR, top, o = {}){ const O = THEME.outline, f = v => (+v).toFixed(1), c = o.color || '#B65A48', jn = Art.dark(c, .28), lo = Math.max(yL, yR), k = (yR - yL) / w, yb = X => yL + (X - x) * k;
+    let s = `<path d="M${f(x - 1)} ${f(yb(x - 1))} L${f(x + w + 10)} ${f(yb(x + w + 10))} L${f(x + w + 6)} ${f(yb(x + w + 6) + 5)} L${f(x - 1)} ${f(yb(x - 1) + 5)} Z" fill="#2B1F35" opacity=".2" pointer-events="none"/>` +
+      // тело с контуром — один элемент; тёмный бок и швы держатся внутри контура (отступ в полширины линии), поэтому контур не перекрывается
+      `<path d="M${f(x)} ${f(yL)} V${f(top)} H${f(x + w)} V${f(yR)} Z" fill="${c}" stroke="${O}" stroke-width="2.2" stroke-linejoin="round"/>`;
+    const e = 1.1, es = e * Math.sqrt(1 + k * k), yi = X => yb(X) - es, xl = x + e, xr = x + w - e;
+    s += `<path d="M${f(x + w * .62)} ${f(top + e)} H${f(xr)} V${f(yi(xr))} L${f(x + w * .62)} ${f(yi(x + w * .62))} Z" fill="${Art.dark(c, .14)}"/>`;
+    let d = ''; for (let yy = top + 5, r = 0; yy < lo - 1; yy += 5, r++){ // ряды кирпича обрываются по скату
+      const xa = k < 0 ? xl : Math.max(xl, x + (yy - yL + es) / (k || 1e-9)), xb = k > 0 ? xr : Math.min(xr, k ? x + (yy - yL + es) / k : xr);
+      if (xb - xa < 1.5) continue; d += `M${f(xa)} ${f(yy)} H${f(xb)} `;
+      for (let jx = x + (r % 2 ? w * .3 : w * .62); jx < x + w; jx += w * .64) if (jx > xa + .5 && jx < xb - .5 && yy - 5 < yi(jx) - .5) d += `M${f(jx)} ${f(Math.max(top + e, yy - 5))} V${f(Math.min(yy, yi(jx)))} `; }
+    s += `<path d="${d}" stroke="${jn}" stroke-width="1" fill="none" pointer-events="none"/>` +
+      `<path d="M${f(x - 2)} ${f(yL - k * 2)} L${f(x + w + 2)} ${f(yR + k * 2)}" stroke="${Art.dark(c, .4)}" stroke-width="2.4" stroke-linecap="round"/>` +
+      `<rect x="${f(x - 2.5)}" y="${f(top - 4)}" width="${f(w + 5)}" height="5" rx="1.2" fill="${Art.dark(c, .3)}" stroke="${O}" stroke-width="1.8"/><path d="M${f(x - .5)} ${f(top - 2.6)} H${f(x + w + .5)}" stroke="#FFFFFF" stroke-width="1.1" opacity=".45"/>`;
+    const cx = x + w / 2, puffs = o.smoke === false ? '' : `<circle cx="${f(cx)}" cy="${f(top - 9)}" r="3.6" fill="#FFFFFF" opacity=".75"/><circle cx="${f(cx + 3.5)}" cy="${f(top - 16)}" r="4.8" fill="#FFFFFF" opacity=".55"/><circle cx="${f(cx + 8)}" cy="${f(top - 24)}" r="6" fill="#FFFFFF" opacity=".35"/>`;
+    // puffs — клубки без обёртки: дым всех труб одного листа карты собирается в одну группу smoke3 (одна анимация на лист)
+    return { base: s, puffs, live: puffs ? `<g class="smoke3">${puffs}</g>` : '' }; },
+  /** Куст (полировка 2): 3–4 купола разного оттенка, блик сверху, тень снизу, трава у основания, по желанию цветы. form: 0 — круглый, 1 — вытянутый, 2 — низкий. */
   shrub(x, y, r = 8, fl = false, form = 0){ const O = THEME.outline, f = v => v.toFixed(1), sx = form === 1 ? .8 : form === 2 ? 1.35 : 1, sy = form === 1 ? 1.3 : form === 2 ? .7 : 1;
     const P = [[-.6, .1, .7], [.55, .15, .66], [0, -.35, .82], [form === 1 ? .1 : -.15, form === 1 ? -.95 : -.7, .45]];
     const d = P.map(([a, b, k]) => `M${f(x + a * r * sx)} ${f(y + b * r * sy)} h.01`).join(' ');

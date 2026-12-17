@@ -118,5 +118,5 @@ const DayCap = {
   text(key){ const F = this.B().full; return `Сегодня по полной цене: ${Math.min(F, this.used(key))} из ${F}`; },
   valid(v){ if (v == null) return true; const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
     return isObj(v) && Object.keys(v).every(k => ['d', 'g', 'fish'].includes(k)) && typeof v.d === 'string' && v.d.length <= 12 && (v.fish == null || isInt(v.fish, 0, 1e6))
-      && (v.g == null || (isObj(v.g) && Object.entries(v.g).every(([k, n]) => own(PLAY_GAMES, k) && isInt(n, 0, 1e6)))); },
+      && (v.g == null || (isObj(v.g) && Object.entries(v.g).every(([k, n]) => (own(PLAY_GAMES, k) || k === 'match') && isInt(n, 0, 1e6)))); }, // игра 4.3: + «Сокровища» (match)
 };

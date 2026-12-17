@@ -55,7 +55,7 @@ const TOWN_MAP = {
   /** Слои города: { base, live, top, light } — строятся один раз на набор (праздник, открытые здания, подарок) и кэшируются.
       light — данные для слоя света фазы (окна, фонари, огоньки), см. TOWN_MAP.light(phase). */
   _cache: null,
-  layers(isOpen){ const key = JSON.stringify([Holiday.look(), typeof TownDecor !== 'undefined' ? JSON.stringify(TownDecor.st().at) : '', Object.keys(BUILDING_SLOTS).map(b => isOpen(b) ? 1 : Town.lockOf(b)), Holiday.giftReady(), typeof Projects !== 'undefined' ? Projects.sig() + Season.id() : '']); // правки 6: стадии проектов (и сезон — для катка)
+  layers(isOpen){ const key = JSON.stringify([Holiday.look(), typeof TownDecor !== 'undefined' ? JSON.stringify(TownDecor.st().at) : '', Object.keys(BUILDING_SLOTS).map(b => isOpen(b) ? 1 : Town.lockOf(b)), Holiday.giftReady(), typeof Projects !== 'undefined' ? Projects.sig() + Season.id() : '', typeof Places !== 'undefined' ? Places.openRooms().join() : '', S && S.lights ? Object.keys(S.lights).join() : '']); // правки 6: стадии проектов (и сезон — для катка); игра 2.2: комнаты Кошатника
     if (!this._cache || this._cache.key !== key) this._cache = { key, ...this.build(isOpen), east: typeof TOWN_EAST !== 'undefined' ? TOWN_EAST.build(isOpen) : null };
     return this._cache; },
   /** Вся карта одной строкой (для проверок): основа, живой слой, ночной свет, верх. */
@@ -70,9 +70,25 @@ const TOWN_MAP = {
     let s = `<svg class="tlight" data-phase="${phase}" viewBox="${X} ${Y} ${W} ${H}" width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg" style="--t-lamp:${k}">`;
     if (P.o) s += `<rect x="${X}" y="${Y}" width="${W}" height="${H}" fill="${P.tint}" opacity="${P.o}"/>`;
     if (k && D){ let cross = '';
-      for (const [t, x, y, w, h] of D.winR){ if (t === 'c'){ s += `<circle cx="${x}" cy="${y}" r="${w}" fill="#F5C04A" opacity="${(.85 * k).toFixed(2)}"/>`; cross += `M${x} ${y - w} V${y + w} M${x - w} ${y} H${x + w} `; }
-        else { s += `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="#F5C04A" opacity="${(.85 * k).toFixed(2)}"/>`; if (t === 'r') cross += `M${x + w / 2} ${y} V${y + h} M${x} ${y + h / 2} H${x + w} `; } }
+      for (const [t, x, y, w, h, G] of D.winR){
+        if (t === 'g' && G){ // игра 1.7: оранжерея — тёплое стекло с прозрачностью, растения светятся изнутри, мягкое пятно света вокруг
+          s += Art.glow(x + w / 2, y + h * .6, w * .85, 'Warm', .5 * k) + `<path d="${G.dome}" fill="#FFE9A8" opacity="${(.3 * k).toFixed(2)}"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="#FFE9A8" opacity="${(.34 * k).toFixed(2)}"/>` +
+            G.plants.map(([px, py, r, c]) => `<circle cx="${px}" cy="${py}" r="${r}" fill="${c}" opacity="${(.62 * k).toFixed(2)}"/>`).join('') +
+            (G.frame ? `<path d="${G.frame}" stroke="#FFF1C4" stroke-width="2.2" opacity="${(.7 * k).toFixed(2)}"/>` : '') +
+            `<path d="M${f(x + 4)} ${f(y + 3)} l5 9 M${f(x + w - 12)} ${f(y + 2)} l4 8" stroke="#FFF6D0" stroke-width="2" stroke-linecap="round" opacity="${(.55 * k).toFixed(2)}"/>`; continue; }
+        if (t === 'k'){ // игра 2.2: комната Кошатника в разрезе — тёплый свет внутри, мебель видна; свет мягко выходит за стены
+          s += (G && G.d ? `<path d="${G.d}" fill="#FFD36B" opacity="${(.2 * k).toFixed(2)}"/>` : `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#FFD36B" opacity="${(.2 * k).toFixed(2)}"/>`) +
+            Art.glow(x + w / 2, y + h * .45, Math.max(w, h) * .62, 'Warm', .7 * k); continue; }
+        // полировка A: окно светится мягко — тёплый градиент сверху вниз, а не сплошная плашка; в части окон на подоконнике сидит кот (силуэт за переплётом)
+        if (t === 'c'){ s += `<circle cx="${x}" cy="${y}" r="${w}" fill="url(#aWinLit)" opacity="${(.85 * k).toFixed(2)}"/>`; cross += `M${x} ${y - w} V${y + w} M${x - w} ${y} H${x + w} `; }
+        else { s += `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="url(#aWinLit)" opacity="${(.85 * k).toFixed(2)}"/>`;
+          if (t === 'r'){ cross += `M${x + w / 2} ${y} V${y + h} M${x} ${y + h / 2} H${x + w} `; const z = Math.min(w * .62, h * .7);
+            if (phase === 'night' && w >= 12 && h >= 14 && (Math.round(x * 3 + y) % 7) === 2) s += `<use href="#aCatWin" x="${f(x + (Math.round(y) % 2 ? w - z - 1 : 1))}" y="${f(y + h - z)}" width="${f(z)}" height="${f(z)}" opacity=".78"/>`; } } }
       s += `<path d="${cross}" stroke="${O}" stroke-width="1.6" opacity="${(.8 * k).toFixed(2)}"/>`;
+      // полировка A: на воде — дорожка луны ночью и тёплая дорожка солнца на закате (полоски и мягкое пятно, без анимации)
+      if (D.moon) for (const [mx, y0, y1] of D.moon){ const night = phase === 'night', c = night ? 'url(#aMoonPath)' : '#FFC27A'; let d = '';
+        for (let yy = y0, i = 0; yy < y1; yy += 7, i++){ const w = 6 + (yy - y0) / (y1 - y0) * 22 + (i % 3) * 3; d += `M${f(mx - w / 2 + (i % 2 ? 3 : -3))} ${yy} h${f(w)} `; }
+        s += `<ellipse cx="${mx}" cy="${f((y0 + y1) / 2)}" rx="34" ry="${f((y1 - y0) / 2)}" fill="url(#aGlow${night ? 'Cool' : 'Warm'})" opacity="${(.55 * k).toFixed(2)}"/><path d="${d}" stroke="${c}" stroke-width="2.4" stroke-linecap="round" opacity="${(.8 * k).toFixed(2)}"/>`; }
       s += D.wins.map(([wx, wy]) => Art.glow(wx, wy, 20, 'Warm', .75 * k)).join('');
       s += D.doorLamps.map(([dx, dy, gy]) => `<ellipse cx="${f(dx - 10)}" cy="${f(gy || dy + 30)}" rx="28" ry="7" fill="url(#aGlowWarm)" opacity="${(.55 * k).toFixed(2)}"/>` + Art.glow(dx, dy, 16, 'Warm', .85 * k) + `<circle cx="${f(dx)}" cy="${f(dy)}" r="2.6" fill="#FFF6D0" opacity="${k}"/>`).join('');
       s += (D.lamps || this.lamps).map(([lx, ly]) => Art.glow(lx, ly - 16, 30, 'Warm', .9 * k) + `<ellipse cx="${lx}" cy="${ly + 3}" rx="30" ry="11" fill="url(#aGlowWarm)" opacity="${(.6 * k).toFixed(2)}"/>`).join('');
@@ -95,17 +111,23 @@ const TOWN_MAP = {
       let wave = `M${x0} ${y0 - 10} H${x1} V${(y0 + h).toFixed(1)}`; for (let x = x1, k = 0; x > x0; x -= 11, k++) wave += ` Q${(x - 5.5).toFixed(1)} ${(y0 + h + (k % 2 ? 6 : 2.5)).toFixed(1)} ${(x - 11).toFixed(1)} ${(y0 + h).toFixed(1)}`;
       return `<clipPath id="${id}"><path d="${d}"/></clipPath><g clip-path="url(#${id})" pointer-events="none"><path d="${wave} Z" fill="${SNOW}" stroke="${O}" stroke-width="2"/><path d="${wave} Z" fill="url(#aTop)" opacity=".6"/></g><path d="${d}" fill="none" ${st()} pointer-events="none"/>`; };
     /** Гирлянда-провисание с лампочками разных цветов; ночью лампочки светятся и мигают. */
-    const garland = (x1, y1, x2, y2, n) => { const mx = (x1 + x2) / 2, my = (y1 + y2) / 2 + 7 + (x2 - x1) * .04; let s = `<path d="M${x1} ${y1} Q${mx} ${my} ${x2} ${y2}" fill="none" stroke="${O}" stroke-width="1.3"/>`;
-      for (let i = 1; i < n; i++){ const t = i / n, x = (1 - t) * (1 - t) * x1 + 2 * (1 - t) * t * mx + t * t * x2, y = (1 - t) * (1 - t) * y1 + 2 * (1 - t) * t * my + t * t * y2 + 2.2, c = ['#E86A86', '#F5C04A', '#3FA885', '#8FC9E8', '#FFFFFF'][i % 5];
-        s += `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="2" ry="2.6" fill="${c}" stroke="${O}" stroke-width="1"/>`; nyGlow.push([x, y, 9, i % 3]); }
-      return `<g pointer-events="none">${s}</g>`; };
+    // полировка A: лампочки всех гирлянд — по одному контуру на цвет плюс общая обводка (было ~80 отдельных элементов); провод — у каждой гирлянды свой
+    const BULB = ['#E86A86', '#F5C04A', '#3FA885', '#8FC9E8', '#FFFFFF'], bulbs = ['', '', '', '', ''];
+    const garland = (x1, y1, x2, y2, n) => { const mx = (x1 + x2) / 2, my = (y1 + y2) / 2 + 7 + (x2 - x1) * .04;
+      for (let i = 1; i < n; i++){ const t = i / n, x = (1 - t) * (1 - t) * x1 + 2 * (1 - t) * t * mx + t * t * x2, y = (1 - t) * (1 - t) * y1 + 2 * (1 - t) * t * my + t * t * y2 + 2.2;
+        bulbs[i % 5] += `M${x.toFixed(1)} ${(y - .6).toFixed(1)} v1.2 `; nyGlow.push([x, y, 9, i % 3]); }
+      return `<path d="M${x1} ${y1} Q${mx} ${my} ${x2} ${y2}" fill="none" stroke="${O}" stroke-width="1.3" pointer-events="none"/>`; };
+    const bulbSvg = () => bulbs.some(Boolean) ? `<g pointer-events="none"><path d="${bulbs.join('')}" stroke="${O}" stroke-width="5" stroke-linecap="round"/>${bulbs.map((d, i) => d ? `<path d="${d}" stroke="${BULB[i]}" stroke-width="4" stroke-linecap="round"/>` : '').join('')}</g>` : '';
     // Art: тень здания мягче — лёгкая заливка плюс густая контактная тень у основания
     // Art: тень здания отбрасывается от солнца (длина зависит от времени суток, см. .cast) + густая тень у основания
     const shadow = (x, y, w, h) => `<rect class="cast" x="${x + 2}" y="${y}" width="${w}" height="${h}" rx="4" fill="#2B1F35"/>` + Art.contact(x + w / 2 + 4, y + h + 3, w * .62, 9, .9);
     // окно (Art): перемычка, шторки, блик на стекле, подоконник; у части окон ящик с цветами; ночью светится
     const FLW = ['#E86A86', '#F5C04A', '#FFFFFF', '#8C7FE0'], doorLamps = [];
+    // игра 2: одинаковые по стилю и не перекрывающиеся мелочи рисуем одним контуром (картинка та же, элементов меньше)
+    const rr = (x, y, w, h, r) => `M${x + r} ${y} H${x + w - r} A${r} ${r} 0 0 1 ${x + w} ${y + r} V${y + h - r} A${r} ${r} 0 0 1 ${x + w - r} ${y + h} H${x + r} A${r} ${r} 0 0 1 ${x} ${y + h - r} V${y + r} A${r} ${r} 0 0 1 ${x + r} ${y} Z `;
+    const dot = (cx, cy, r) => `M${cx - r} ${cy} a${r} ${r} 0 1 0 ${2 * r} 0 a${r} ${r} 0 1 0 ${-2 * r} 0 Z `;
     const win = (x, y, w = 18, h = 20, sh = null) => { wins.push([x + w / 2, y + h / 2]); winR.push(['r', x, y, w, h]); const k = Math.abs(Math.round(x * 13 + y * 7)) % 5;
-      return (sh ? `<rect x="${x - 7}" y="${y}" width="7" height="${h}" rx="1.5" fill="${sh}" ${st(2)}/><rect x="${x + w}" y="${y}" width="7" height="${h}" rx="1.5" fill="${sh}" ${st(2)}/>` +
+      return (sh ? `<path d="${rr(x - 7, y, 7, h, 1.5)}${rr(x + w, y, 7, h, 1.5)}" fill="${sh}" ${st(2)}/>` +
           `<path d="M${x - 5} ${y + 4} h3 M${x - 5} ${y + h / 2} h3 M${x - 5} ${y + h - 4} h3 M${x + w + 2} ${y + 4} h3 M${x + w + 2} ${y + h / 2} h3 M${x + w + 2} ${y + h - 4} h3" stroke="${O}" stroke-width="1" opacity=".35"/>` : '') +
         `<rect x="${x - 2}" y="${y - 5}" width="${w + 4}" height="5" rx="1.5" fill="#FFFFFF" opacity=".75" ${st(1.6)}/>` +
         `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" style="fill:var(--t-win)"/>` +
@@ -120,8 +142,7 @@ const TOWN_MAP = {
     const door = (x, y, w, h, f, arch = true) => { const dk = Art.dark(f, .28), top = arch ? w / 2 : 4; doorLamps.push([x + w + 6, y + h * .3, y + h + 6]);
       return `<rect x="${x - 4}" y="${y + h}" width="${w + 8}" height="5" rx="1.5" fill="#C9BDB0" ${st(2)}/><rect x="${x - 4}" y="${y + h + 5}" width="${w + 8}" height="3" fill="url(#aAO)"/>` +
         `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${arch ? w / 2 : 3}" fill="${f}" ${st(2.5)}/>` +
-        (w >= 20 ? `<rect x="${x + 4}" y="${y + top + 2}" width="${w / 2 - 6}" height="${h * .3}" rx="2" fill="none" stroke="${dk}" stroke-width="1.6"/><rect x="${x + w / 2 + 2}" y="${y + top + 2}" width="${w / 2 - 6}" height="${h * .3}" rx="2" fill="none" stroke="${dk}" stroke-width="1.6"/>` +
-          `<rect x="${x + 4}" y="${y + h * .62}" width="${w - 8}" height="${h * .28}" rx="2" fill="none" stroke="${dk}" stroke-width="1.6"/>` : '') +
+        (w >= 20 ? `<path d="${rr(x + 4, y + top + 2, w / 2 - 6, h * .3, 2)}${rr(x + w / 2 + 2, y + top + 2, w / 2 - 6, h * .3, 2)}${rr(x + 4, y + h * .62, w - 8, h * .28, 2)}" fill="none" stroke="${dk}" stroke-width="1.6"/>` : '') +
         `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${arch ? w / 2 : 3}" fill="url(#aSide)" pointer-events="none"/>` +
         `<circle cx="${x + w * .75}" cy="${y + h * .55}" r="2" fill="#F5C04A" stroke="${O}" stroke-width="1"/>` +
         `<path d="M${x + w + 2} ${y + h * .3 - 6} h4 v3" ${st(1.4)} fill="none"/><rect x="${x + w + 3.5}" y="${y + h * .3 - 3}" width="5" height="7" rx="1.5" fill="#FFE08A" ${st(1.4)}/>`; };
@@ -130,7 +151,7 @@ const TOWN_MAP = {
     const sign = (x, y, w, t, bg = '#FFF8E6', fs = 11) => `<path d="M${x - w / 2 + 1} ${y - 14} H${x + w / 2 - 1} M${x - w / 2 + 9} ${y - 14} v5 M${x + w / 2 - 9} ${y - 14} v5" stroke="${O}" stroke-width="3" stroke-linecap="round"/><path d="M${x - w / 2 + 1} ${y - 14} H${x + w / 2 - 1}" stroke="#7A6E8E" stroke-width="1.4" stroke-linecap="round"/><rect x="${x - w / 2 + 2}" y="${y - 6}" width="${w}" height="18" rx="6" fill="#2B1F35" opacity=".16"/>` +
       `<rect x="${x - w / 2}" y="${y - 9}" width="${w}" height="18" rx="6" fill="${bg}" ${st(2.2)}/><rect x="${x - w / 2 + 3}" y="${y - 6.5}" width="${w - 6}" height="13" rx="4" fill="none" stroke="${Art.dark(bg, .14)}" stroke-width="1"/>` +
       `<path d="M${x - w / 2 + 6} ${y - 7} H${x + w / 2 - 6}" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" opacity=".8"/><path d="M${x - w / 2 + 5} ${y + 7.5} H${x + w / 2 - 5}" stroke="${Art.dark(bg, .25)}" stroke-width="1.4" stroke-linecap="round" opacity=".7"/>` +
-      `<circle cx="${x - w / 2 + 4.5}" cy="${y}" r="1.2" fill="${O}" opacity=".55"/><circle cx="${x + w / 2 - 4.5}" cy="${y}" r="1.2" fill="${O}" opacity=".55"/><text x="${x}" y="${y + 4}" text-anchor="middle" font-size="${fs}" font-weight="900" fill="${O}">${t}</text>`;
+      `<path d="${dot(x - w / 2 + 4.5, y, 1.2)}${dot(x + w / 2 - 4.5, y, 1.2)}" fill="${O}" opacity=".55"/><text x="${x}" y="${y + 4}" text-anchor="middle" font-size="${fs}" font-weight="900" fill="${O}">${t}</text>`;
     // Art: дерево в три тона — тень снизу справа, кроны-«облачка», блик слева сверху; крона чуть качается
     const tree = (x, y, r = 14) => `<g class="cast-t">${Art.contact(x + r * .6, y + r - 2, r * 1.3, r * .42)}</g>${Art.contact(x, y + r - 1, r * .7, r * .25)}<rect x="${(x - r * .14).toFixed(1)}" y="${(y + r * .35).toFixed(1)}" width="${(r * .28).toFixed(1)}" height="${(r * .72).toFixed(1)}" rx="1" fill="#8A5A2E" ${st(2)}/><g class="sway" style="transform-origin:${x}px ${y + r}px;animation-delay:${((x * 7 + y) % 30) / 10}s">` +
       `<circle cx="${x}" cy="${y}" r="${r}" fill="#3FA885" ${st()}/><path d="M${x + r * .95} ${y + r * .2} A${r} ${r} 0 0 1 ${x - r * .3} ${y + r * .95} Q${x + r * .45} ${y + r * .45} ${x + r * .95} ${y + r * .2} Z" fill="#2E8A6C"/>` +
@@ -177,7 +198,9 @@ const TOWN_MAP = {
     const roundWin = (cx, cy, r) => { wins.push([cx, cy]); winR.push(['c', cx, cy, r - 1]);
       return `<circle cx="${cx}" cy="${cy}" r="${r + 2.5}" fill="#FFFDF6" ${st(2)}/><circle cx="${cx}" cy="${cy}" r="${r}" style="fill:var(--t-win)" ${st(2)}/><path d="M${cx - r} ${cy} h${2 * r} M${cx} ${cy - r} v${2 * r}" stroke="${O}" stroke-width="1.3"/>`; };
     const chim = (x, y, h = 22) =>`<rect x="${x}" y="${y}" width="12" height="${h}" fill="#B65A48" ${st(2.5)}/><path d="M${x} ${y + 6} h12 M${x} ${y + 12} h12 M${x} ${y + 18} h12 M${x + 6} ${y} v6 M${x + 3} ${y + 6} v6 M${x + 8} ${y + 12} v6" stroke="#8A3F30" stroke-width="1"/><rect x="${x - 2}" y="${y - 3}" width="16" height="5" rx="1" fill="#8A4A32" ${st(1.8)}/>`;
-    const B = {};
+    const B = {}, smk = []; // smk — клубки дыма всех труб западной половины (одна группа, одна анимация)
+    // игра 2.3: труба на скате — низ по линии крыши (xs — край крыши, ys — его высота, xp/yp — конёк), рисуется после крыши
+    const pipe = (bx, w, top, [xs, ys], [xp, yp], smoke = true) => { const yAt = X => ys + (X - xs) * (yp - ys) / (xp - xs), c = Art.chimney(bx, w, yAt(bx), yAt(bx + w), top, { smoke }); if (c.puffs) smk.push(c.puffs); return c.base; };
     { // Библиотека: портик с колоннами, фронтон с книгой, ступени
       const [x, y] = this.rect.library; B.library = shadow(x + 10, y + 58, 190, 117) +
       `<rect x="${x + 12}" y="${y + 62}" width="186" height="104" fill="#EEE9F6" ${st()}/>` + tiles(`M${x + 2} ${y + 64} L${x + 105} ${y + 14} L${x + 208} ${y + 64} Z`, '#8C7FE0', `M${x + 30} ${y + 52} H${x + 180} M${x + 55} ${y + 40} H${x + 155} M${x + 80} ${y + 28} H${x + 130}`) +
@@ -187,8 +210,7 @@ const TOWN_MAP = {
       `<rect x="${x + 4}" y="${y + 162}" width="202" height="7" rx="2" fill="#DCD3EC" ${st(2)}/><rect x="${x - 2}" y="${y + 168}" width="214" height="7" rx="2" fill="#C9BDB0" ${st(2)}/>` + sign(x + 105, y + 82, 78, 'Библиотека'); }
     { // Пекарня: черепичная крыша, труба с дымом, полосатый навес, крендель
       const [x, y] = this.rect.bakery; B.bakery = shadow(x + 6, y + 70, 88, 105) +
-      `<rect x="${x + 68}" y="${y + 22}" width="14" height="34" fill="#B96B4A" ${st()}/><rect x="${x + 65}" y="${y + 18}" width="20" height="7" fill="#8A4A32" ${st(2)}/><circle class="smoke" cx="${x + 75}" cy="${y + 10}" r="7" fill="#fff" opacity=".8"/>` +
-      tiles(`M${x} ${y + 74} L${x + 50} ${y + 30} L${x + 100} ${y + 74} Z`, '#C9693F', `M${x + 14} ${y + 62} H${x + 86} M${x + 27} ${y + 50} H${x + 73} M${x + 40} ${y + 39} H${x + 60}`) +
+      tiles(`M${x} ${y + 74} L${x + 50} ${y + 30} L${x + 100} ${y + 74} Z`, '#C9693F', `M${x + 14} ${y + 62} H${x + 86} M${x + 27} ${y + 50} H${x + 73} M${x + 40} ${y + 39} H${x + 60}`) + pipe(x + 68, 14, y + 22, [x + 100, y + 74], [x + 50, y + 30]) +
       `<rect x="${x + 6}" y="${y + 72}" width="88" height="100" fill="#F7D3DC" ${st()}/>` + win(x + 41, y + 50, 18, 14) +
       awning(x + 2, y + 98, 96, '#E86A86', '#FFFFFF', 6) + `<rect x="${x + 12}" y="${y + 118}" width="40" height="32" rx="4" fill="#FFF1C9" ${st(2.5)}/>` +
       `<circle cx="${x + 24}" cy="${y + 140}" r="6" fill="#E0A85E" ${st(1.8)}/><circle cx="${x + 38}" cy="${y + 141}" r="5" fill="#F0C27A" ${st(1.8)}/><ellipse cx="${x + 31}" cy="${y + 131}" rx="8" ry="4" fill="#E0A85E" ${st(1.8)}/>` +
@@ -201,8 +223,9 @@ const TOWN_MAP = {
       [[x + 18, y + 168], [x + 76, y + 168]].map(([tx, ty]) => `<path d="M${tx} ${ty - 22} V${ty}" ${st(2)}/><path d="M${tx - 13} ${ty - 20} q13 -14 26 0 z" fill="#E86A86" ${st(2)}/><ellipse cx="${tx}" cy="${ty - 2}" rx="8" ry="3" fill="#fff" ${st(1.8)}/>`).join('') +
       `<path d="M${x + 45} ${y + 30} h10 v6 q0 6 -5 6 q-5 0 -5 -6 z M${x + 55} ${y + 32} q4 0 3 3 q-1 2 -3 2" fill="#fff" ${st(2)}/><path d="M${x + 48} ${y + 26} q2 -3 0 -6 M${x + 52} ${y + 26} q2 -3 0 -6" stroke="#fff" stroke-width="2" fill="none"/>` + sign(x + 50, y + 88, 70, 'Кафе «Сливки»', '#FFF8E6', 9); winR.push(['v', x + 12, y + 116, 34, 30]); }
     { // Ратуша: башня с часами и флюгером, флаг, красная черепица
-      const [x, y] = this.rect.townhall; B.townhall = shadow(x + 6, y + 70, 198, 100) + chim(x + 34, y + 42, 18) + chim(x + 164, y + 42, 18) +
+      const [x, y] = this.rect.townhall; B.townhall = shadow(x + 6, y + 70, 198, 100) +
       tiles(`M${x} ${y + 76} L${x + 26} ${y + 50} H${x + 184} L${x + 210} ${y + 76} Z`, '#C9693F', `M${x + 14} ${y + 64} H${x + 196}`) +
+      pipe(x + 34, 12, y + 39, [x + 26, y + 50], [x + 184, y + 50]) + pipe(x + 164, 12, y + 39, [x + 26, y + 50], [x + 184, y + 50]) + // трубы стоят на плоском коньке
       `<rect x="${x + 8}" y="${y + 74}" width="194" height="96" fill="#F3E6CC" ${st()}/><rect x="${x + 8}" y="${y + 74}" width="194" height="8" fill="#E2D2B4" ${st(2)}/>` +
       `<rect x="${x + 80}" y="${y + 18}" width="50" height="80" fill="#F3E6CC" ${st()}/>` + tiles(`M${x + 74} ${y + 22} L${x + 105} ${y - 8} L${x + 136} ${y + 22} Z`, '#5B4BC4') +
       `<circle cx="${x + 105}" cy="${y + 46}" r="16" fill="#FFFFFF" ${st()}/><path d="M${x + 105} ${y + 46} V${y + 36} M${x + 105} ${y + 46} L${x + 112} ${y + 49}" stroke="${O}" stroke-width="2.5" stroke-linecap="round"/>` +
@@ -210,14 +233,65 @@ const TOWN_MAP = {
       `<path d="M${x + 186} ${y + 50} V${y + 20}" ${st(2.5)}/><path d="M${x + 186} ${y + 20} h18 l-5 6 l5 6 h-18 z" fill="#E86A86" ${st(2)}/>` +
       [24, 52, 146, 174].map(cx => win(x + cx, y + 94, 14, 22, '#5B4BC4')).join('') + [24, 52, 146, 174].map(cx => win(x + cx, y + 130, 14, 18)).join('') +
       door(x + 90, y + 110, 30, 56, '#8C5A3C') + `<rect x="${x + 82}" y="${y + 164}" width="46" height="6" rx="2" fill="#C9BDB0" ${st(2)}/>` + sign(x + 105, y + 102, 64, 'Ратуша', '#FFF8E6', 10); }
-    { // Питомник: дом игрока — жёлтый, с сердечком, забором и клумбой
-      const [x, y] = this.rect.home; B.home = shadow(x + 20, y + 60, 170, 110) +
-      `<rect x="${x + 150}" y="${y + 20}" width="16" height="36" fill="#B96B4A" ${st()}/>` + tiles(`M${x + 8} ${y + 70} L${x + 105} ${y + 12} L${x + 202} ${y + 70} Z`, '#5B4BC4', `M${x + 30} ${y + 57} H${x + 180} M${x + 55} ${y + 42} H${x + 155} M${x + 80} ${y + 27} H${x + 130}`) +
-      `<rect x="${x + 22}" y="${y + 66}" width="166" height="104" fill="#F5C04A" ${st()}/><path d="M${x + 105} ${y + 34} c-5 -6 -13 -1 -8 6 l8 7 l8 -7 c5 -7 -3 -12 -8 -6 z" fill="#E86A86" ${st(2)}/>` +
-      win(x + 40, y + 84, 22, 22, '#E86A86') + win(x + 148, y + 84, 22, 22, '#E86A86') + win(x + 40, y + 124, 22, 20, '#E86A86') + win(x + 148, y + 124, 22, 20, '#E86A86') +
-      door(x + 88, y + 112, 34, 54, '#F08A4B') + `<path d="M${x + 98} ${y + 158} h14 v8 h-14 z" fill="#2B1F35" opacity=".5"/>` +
-      `<path d="M${x + 4} ${y + 178} H${x + 84} M${x + 126} ${y + 178} H${x + 206}" stroke="#FFFFFF" stroke-width="4"/>` + Array.from({ length: 10 }, (_, i) => `<path d="M${x + 8 + i * 8} ${y + 184} V${y + 170} l3 -4 l3 4 V${y + 184}" fill="#fff" ${st(1.5)}/>`).join('') +
-      Array.from({ length: 10 }, (_, i) => `<path d="M${x + 126 + i * 8} ${y + 184} V${y + 170} l3 -4 l3 4 V${y + 184}" fill="#fff" ${st(1.5)}/>`).join('') + flowers(x + 30, y + 160, 4) + flowers(x + 150, y + 160, 4) + sign(x + 105, y + 76, 70, 'Питомник'); }
+    { // Игра 2.2: Кошатник — дом игрока в разрезе, как «кукольный домик» на экране дома (house-ui.js, HOUSE_LAYOUT): три этажа
+      // (гостиная, кухня, зимний сад; спальня, игровая, купальня; кабинет, мастерская), чердак под крышей и башенка-обсерватория с куполом
+      // и телескопом. Цвета комнат — те же, что в доме (ROOMS, ROOM_STYLE). Купленные комнаты ночью светятся (winR 'k'), закрытые притушены.
+      const [x, y] = this.rect.home, RM = typeof ROOMS !== 'undefined' ? ROOMS : {}, RS = typeof ROOM_STYLE !== 'undefined' ? ROOM_STYLE : {};
+      const OPEN = new Set(typeof Places !== 'undefined' && S ? Places.openRooms() : Object.keys(RM)), wallC = r => (RM[r] && RM[r].wall) || '#F6E7D8';
+      const floorC = r => (RS[r] && RS[r].fA) || (RM[r] && RM[r].floor) || '#E8C9A0', boardC = r => (RS[r] && RS[r].board) || (RM[r] && RM[r].line) || '#C98A4B';
+      const kitty = (cx, cy, c) => `<ellipse cx="${cx}" cy="${cy}" rx="5" ry="3.1" fill="${c}" ${st(1.2)}/><path d="M${cx - 7.4} ${cy - 3.2} l.7 -3.4 l2 2 l1.6 -2.2 l.8 3.4 z" fill="${c}" ${st(1)}/><circle cx="${cx - 4.6}" cy="${cy - 1.6}" r="2.8" fill="${c}" ${st(1.2)}/><path d="M${cx + 4.6} ${cy + 1} q3 0 2.6 -3" stroke="${O}" stroke-width="1.2" fill="none"/>`;
+      const GL = { // мини-мебель комнат (как HouseArt.glyph, но под маленькие комнаты карты); f — верх пола
+        living: (X, Y, W, H, f) => `<rect x="${X + 8}" y="${f - 10}" width="26" height="10" rx="3" fill="#8C7FE0" ${st(1.5)}/><rect x="${X + 6}" y="${f - 6}" width="30" height="6" rx="3" fill="#7A6CD0" ${st(1.5)}/>` + kitty(X + 22, f - 9, '#F08A4B') +
+          `<rect x="${X + W - 22}" y="${Y + 6}" width="14" height="10" rx="1.5" fill="#FFF8E6" ${st(1.3)}/><path d="M${X + W - 21} ${Y + 15} l4 -4 l3 2 l3 -3 l3 5 z" fill="#7FCB8F"/><path d="M${X + W - 9} ${f} v-12 m-3 0 h6 l-1.5 -4 h-3 z" fill="#F5C04A" ${st(1.2)}/>`,
+        kitchen: (X, Y, W, H, f) => `<rect x="${X + 5}" y="${f - 13}" width="15" height="13" rx="1.5" fill="#FFFFFF" ${st(1.4)}/><circle cx="${X + 9}" cy="${f - 10}" r="1.6" fill="#8C82A3"/><circle cx="${X + 16}" cy="${f - 10}" r="1.6" fill="#8C82A3"/><rect x="${X + 7}" y="${f - 18}" width="9" height="5" rx="1.5" fill="#E2453C" ${st(1.1)}/>` +
+          `<rect x="${X + W - 15}" y="${f - 21}" width="11" height="21" rx="2" fill="#E8F4FA" ${st(1.4)}/><path d="M${X + W - 15} ${f - 12} h11 M${X + W - 6} ${f - 17} v3 M${X + W - 6} ${f - 9} v3" stroke="${O}" stroke-width="1"/>`,
+        garden: (X, Y, W, H, f) => `<path d="M${X + W / 3} ${Y} V${f} M${X + W * 2 / 3} ${Y} V${f} M${X} ${Y + 10} H${X + W}" stroke="#FFFFFF" stroke-width="2" opacity=".85"/>` +
+          [10, 24, 38].map(dx => `<path d="M${X + dx} ${f - 4} c-6 -9 -2 -15 0 -17 c2 2 6 8 0 17" fill="#3FA885" ${st(1.3)}/><rect x="${X + dx - 4}" y="${f - 5}" width="8" height="5" rx="1.2" fill="#F08A4B" ${st(1.2)}/>`).join(''),
+        bedroom: (X, Y, W, H, f) => `<rect x="${X + 6}" y="${f - 8}" width="32" height="8" rx="2" fill="#E86A86" ${st(1.4)}/><rect x="${X + 6}" y="${f - 14}" width="4" height="14" rx="1.5" fill="#B9A0D6" ${st(1.2)}/><rect x="${X + 11}" y="${f - 11}" width="8" height="4" rx="2" fill="#FFFFFF" ${st(1)}/>` +
+          kitty(X + 30, f - 10, '#9A93AE') + `<rect x="${X + W - 16}" y="${Y + 6}" width="10" height="9" rx="1.5" fill="#BFE3F5" ${st(1.2)}/><circle cx="${X + W - 9}" cy="${Y + 9}" r="1.6" fill="#FFF1C9"/>`,
+        playroom: (X, Y, W, H, f) => `<circle cx="${X + 9}" cy="${f - 4}" r="4" fill="#F5C04A" ${st(1.4)}/><path d="M${X + 18} ${f} l6 -11 l6 11 z" fill="#5B4BC4" ${st(1.3)}/>` +
+          `<rect x="${X + W - 13}" y="${f - 18}" width="6" height="18" fill="#FFFDF6" ${st(1.2)}/><path d="M${X + W - 13} ${f - 13} h6 M${X + W - 13} ${f - 8} h6" stroke="#C98A4B" stroke-width="1.2"/><rect x="${X + W - 17}" y="${f - 21}" width="14" height="4" rx="1.5" fill="#E86A86" ${st(1.2)}/>`,
+        spa: (X, Y, W, H, f) => `<path d="M${X + 6} ${f - 9} h28 v3 q0 6 -6 6 h-16 q-6 0 -6 -6 z" fill="#FFFFFF" ${st(1.4)}/><ellipse cx="${X + 20}" cy="${f - 9}" rx="13" ry="1.8" fill="#8FC9E8"/>` +
+          `<circle cx="${X + 15}" cy="${f - 13}" r="2" fill="#FFFFFF" ${st(.8)}/><circle cx="${X + 21}" cy="${f - 15}" r="1.5" fill="#FFFFFF" ${st(.8)}/><path d="M${X + W - 14} ${Y + 6} v10 q0 2 2 2 h5 q2 0 2 -2 v-10" fill="#F2A3B5" ${st(1.2)}/>`,
+        study: (X, Y, W, H, f) => `<rect x="${X + 5}" y="${Y + 4}" width="20" height="${H - 9}" fill="#7A4E2E" ${st(1.4)}/><path d="M${X + 7} ${Y + 10} h16 M${X + 7} ${Y + 17} h16" stroke="#F5C04A" stroke-width="3.4"/><path d="M${X + 11} ${Y + 10} v.01 M${X + 17} ${Y + 17} v.01" stroke="#5B4BC4" stroke-width="3.4"/>` +
+          `<rect x="${X + W - 36}" y="${f - 9}" width="28" height="4" rx="1" fill="#8A5A2E" ${st(1.2)}/><path d="M${X + W - 33} ${f - 5} v5 M${X + W - 11} ${f - 5} v5" stroke="${O}" stroke-width="1.6"/><path d="M${X + W - 15} ${f - 9} v-5 l-4 -3 h8 z" fill="#3FA885" ${st(1)}/>`,
+        workshop: (X, Y, W, H, f) => `<rect x="${X + 8}" y="${f - 10}" width="36" height="4" rx="1" fill="#B07A48" ${st(1.4)}/><path d="M${X + 11} ${f - 6} v6 M${X + 41} ${f - 6} v6" stroke="${O}" stroke-width="1.8"/><circle cx="${X + 34}" cy="${f - 13}" r="3" fill="#E86A86" ${st(1.1)}/>` +
+          `<rect x="${X + W - 28}" y="${Y + 5}" width="20" height="13" rx="1.5" fill="#D9B68A" ${st(1.2)}/><path d="M${X + W - 23} ${Y + 8} v7 M${X + W - 16} ${Y + 8} l3 6" stroke="${O}" stroke-width="1.4"/>`,
+        observatory: (X, Y, W, H, f) => `<circle cx="${X + 4}" cy="${Y + 4}" r=".9" fill="#FFFFFF"/><circle cx="${X + W - 5}" cy="${Y + 7}" r="1.1" fill="#FFFFFF"/><path d="M${X + 7} ${f} l3 -6 l3 6" fill="none" stroke="#C98A4B" stroke-width="1.5"/>` +
+          `<path d="M${X + 6} ${f - 7} L${X + 17} ${f - 13}" stroke="${O}" stroke-width="5.4" stroke-linecap="round"/><path d="M${X + 6} ${f - 7} L${X + 17} ${f - 13}" stroke="#5B7FB8" stroke-width="3.4" stroke-linecap="round"/>` };
+      // комната: стена, пол с планкой, мебель, тень под потолком, контур; закрытая — притушена (как замок на экране дома)
+      const room = (r, X, Y, W, H, d) => { const open = OPEN.has(r), f = Y + H - 5, cut = d ? `<clipPath id="tkh_${r}"><path d="${d}"/></clipPath>` : '';
+        if (open && (typeof RoomLight === 'undefined' || RoomLight.on(r))) winR.push(['k', X, Y, W, H, d ? { d } : null]); // игра 3.2: свет выключен — окно не горит
+        // пол с планкой — один элемент: штрих только по верхней кромке (stroke-dasharray); обёртка <g> — только при обрезке
+        return cut + (d ? `<g clip-path="url(#tkh_${r})">` : '') + `<rect x="${X}" y="${Y}" width="${W}" height="${H}" fill="${wallC(r)}"/><rect x="${X}" y="${f}" width="${W}" height="5" fill="${floorC(r)}" stroke="${boardC(r)}" stroke-width="1.6" stroke-dasharray="${W} ${W + 20}"/>` +
+          (GL[r] ? GL[r](X, Y, W, H, f) : '') + `<rect x="${X}" y="${Y}" width="${W}" height="5" fill="url(#aAO)"/>` + (open ? '' : RO ? (DM.push(`M${X} ${Y} h${W} v${H} h${-W} Z`), '') : `<rect x="${X}" y="${Y}" width="${W}" height="${H}" fill="#2B1F35" opacity=".42"/>`) + (d ? '</g>' : '') +
+          (d ? `<path d="${d}" fill="none" ${st(2)}/>` : RO ? (RO.push(`M${X} ${Y} H${X + W} V${Y + H} H${X} Z`), '') : `<rect x="${X}" y="${Y}" width="${W}" height="${H}" fill="none" ${st(2)}/>`); };
+      let RO = null, DM = []; // контуры соседних комнат этажей и притушка закрытых — по одному пути (сразу после комнат, как и раньше — поверх них)
+      const floors = () => { RO = []; DM = []; const s = room('study', x + 23, y + 80, 82, 28) + room('workshop', x + 105, y + 80, 82, 28) +
+        room('bedroom', x + 23, y + 111, 57, 28) + room('playroom', x + 80, y + 111, 52, 28) + room('spa', x + 132, y + 111, 55, 28) +
+        room('living', x + 23, y + 142, 66, 28) + room('kitchen', x + 89, y + 142, 50, 28) + room('garden', x + 139, y + 142, 48, 28) + (DM.length ? `<path d="${DM.join(' ')}" fill="#2B1F35" opacity=".42"/>` : '') + `<path d="${RO.join(' ')}" fill="none" ${st(2)}/>`; RO = null; return s; };
+      const attic = `M${x + 58} ${y + 56} H${x + 152} L${x + 187} ${y + 77} H${x + 23} Z`, roofD = `M${x + 8} ${y + 80} L${x + 105} ${y + 22} L${x + 202} ${y + 80} Z`;
+      const plate = (px, py, w, t) => sign(px, py, w, t).replace(/^(<path[^>]*\/>){2}/, ''); // табличка без подвеса
+      const ch = Art.chimney(x + 166, 14, y + 22 + 61 / 1.672, y + 22 + 75 / 1.672, y + 38); smk.push(ch.puffs);
+      B.home = shadow(x + 20, y + 70, 170, 112) +
+        // башенка-обсерватория: стоит на коньке, низ закрывает крыша; купол с прорезью, телескоп смотрит в небо, сердечко на шпиле
+        `<rect x="${x + 91}" y="${y + 10}" width="28" height="40" fill="#E9D7B0" ${st(2.4)}/><rect x="${x + 91}" y="${y + 10}" width="28" height="40" fill="url(#aPlaster)" pointer-events="none"/>` +
+        room('observatory', x + 95, y + 13, 20, 16) +
+        `<path d="M${x + 88} ${y + 11} A17 15 0 0 1 ${x + 122} ${y + 11} Z" fill="#8C82A3" ${st(2.4)}/><path d="M${x + 96} ${y + 2} A10 8 0 0 1 ${x + 104} ${y - 2}" stroke="#FFFFFF" stroke-width="1.6" fill="none" opacity=".45"/>` +
+        `<path d="M${x + 106} ${y - 3} L${x + 110} ${y + 11} H${x + 116} L${x + 113} ${y - 1} Z" fill="#3B3566" ${st(1.4)}/><path d="M${x + 110} ${y + 4} L${x + 125} ${y - 7}" stroke="${O}" stroke-width="5.6" stroke-linecap="round"/><path d="M${x + 110} ${y + 4} L${x + 125} ${y - 7}" stroke="#5B7FB8" stroke-width="3.6" stroke-linecap="round"/>` +
+        `<path d="M${x + 105} ${y - 4} V${y - 9}" ${st(2)}/><path d="M${x + 105} ${y - 11} c-2.4 -3 -6.4 -.6 -4 3 l4 3.6 l4 -3.6 c2.4 -3.6 -1.6 -6 -4 -3 z" fill="#E86A86" ${st(1.4)}/>` +
+        // дом: стены, перекрытия (балки), комнаты трёх этажей
+        `<rect x="${x + 18}" y="${y + 76}" width="174" height="106" fill="#F5C04A" ${st()}/>` +
+        `<path d="M${x + 18} ${y + 108} h174 v3 h-174 Z M${x + 18} ${y + 139} h174 v3 h-174 Z" fill="#8A5A2E"/>` +
+        floors() +
+        // крыша с черепицей, под ней чердак в разрезе (круглое окошко, сундук, чемодан), труба на скате
+        tiles(roofD, '#5B4BC4', `M${x + 30} ${y + 67} H${x + 180} M${x + 55} ${y + 52} H${x + 155} M${x + 80} ${y + 37} H${x + 130}`) +
+        room('attic', x + 23, y + 56, 164, 21, attic) +
+        `<g clip-path="url(#tkh_attic)"><circle cx="${x + 105}" cy="${y + 64}" r="5.5" fill="#BFE3F5" ${st(1.4)}/><path d="M${x + 99.5} ${y + 64} h11 M${x + 105} ${y + 58.5} v11" stroke="${O}" stroke-width="1"/>` +
+        `<rect x="${x + 52}" y="${y + 64}" width="16" height="8" rx="1.5" fill="#8A5A2E" ${st(1.3)}/><rect x="${x + 58}" y="${y + 66}" width="4" height="3" fill="#F5C04A"/><rect x="${x + 140}" y="${y + 63}" width="14" height="9" rx="2" fill="#5B7FB8" ${st(1.3)}/><path d="M${x + 144} ${y + 63} v-2 h6 v2" fill="none" ${st(1.1)}/>` +
+        (OPEN.has('attic') ? '' : `<path d="${attic}" fill="#2B1F35" opacity=".42"/>`) + '</g>' + ch.base +
+        `<rect x="${x + 12}" y="${y + 77}" width="186" height="5" rx="2" fill="#7A6CD0" ${st(2)}/><path d="M${x + 15} ${y + 78.5} H${x + 195}" stroke="#fff" stroke-width="1.2" opacity=".5"/>` +
+        flowers(x + 30, y + 187, 3) + flowers(x + 164, y + 187, 3) + plate(x + 105, y + 80, 74, 'Кошатник'); }
     { // Парк с фонтаном: дорожки, клумбы, скамейки, голуби
       const [x, y] = this.rect.park; B.park = `<circle cx="${x + 104}" cy="${y + 95}" r="58" fill="#F3E6CC" ${st(2.5)}/>` +
       `<path d="M${x} ${y + 95} H${x + 46} M${x + 162} ${y + 95} H${x + 208} M${x + 104} ${y} V${y + 37} M${x + 104} ${y + 153} V${y + 190}" stroke="#F3E6CC" stroke-width="16"/>` +
@@ -233,11 +307,14 @@ const TOWN_MAP = {
       const [x, y] = this.rect.market; B.market = `<rect x="${x}" y="${y + 20}" width="210" height="170" rx="6" fill="#EFE3C8"/><rect x="${x}" y="${y + 20}" width="210" height="170" rx="6" fill="url(#aCobble)" opacity=".5" pointer-events="none"/><rect x="${x}" y="${y + 20}" width="210" height="170" rx="6" fill="none" stroke="#D9CBB0" stroke-width="3"/>` +
       `<path d="M${x + 6} ${y + 38} H${x + 204}" stroke="#E2D2B4" stroke-width="2"/><path d="M${x + 20} ${y + 40} V${y + 8} M${x + 190} ${y + 40} V${y + 8}" ${st(4)}/>` + sign(x + 105, y + 10, 110, 'Рынок', '#F5C04A', 12) +
       [[x + 14, '#E86A86'], [x + 80, '#3FA885'], [x + 146, '#5B4BC4']].map(([sx, c], i) => shadow(sx, y + 70, 54, 60) +
-        `<rect x="${sx + 4}" y="${y + 100}" width="46" height="34" fill="#C98F5E" ${st(2.5)}/>` + awning(sx - 2, y + 64, 58, c, '#FFFFFF', 4) + `<path d="M${sx} ${y + 64} L${sx + 27} ${y + 48} L${sx + 56} ${y + 64} Z" fill="${c}" ${st(2.5)}/>` +
+        `<rect x="${sx + 4}" y="${y + 100}" width="46" height="34" fill="#C98F5E" ${st(2.5)}/><path d="M${sx + 5.5} ${y + 101.5} h43 v31 h-43 z" fill="url(#aBoards)" pointer-events="none"/>` + Art.side(sx + 5.5, y + 101.5, 43, 31, 0, .9) + awning(sx - 2, y + 64, 58, c, '#FFFFFF', 4) + `<path d="M${sx} ${y + 64} L${sx + 27} ${y + 48} L${sx + 56} ${y + 64} Z" fill="${c}" ${st(2.5)}/>` +
         `<path d="M${sx + 4} ${y + 80} V${y + 100} M${sx + 50} ${y + 80} V${y + 100}" ${st(2.5)}/>` +
         (i === 0 ? flowers(sx + 10, y + 98, 4).replace(/#FFFFFF|#8C7FE0/g, '#E86A86') : i === 1 ? `<ellipse cx="${sx + 16}" cy="${y + 98}" rx="9" ry="4" fill="#3FA885" ${st(1.8)}/><ellipse cx="${sx + 34}" cy="${y + 98}" rx="9" ry="4" fill="#7FCB8F" ${st(1.8)}/>`
           : `<path d="M${sx + 8} ${y + 98} q8 -7 16 0 q-8 7 -16 0 z M${sx + 26} ${y + 98} q8 -7 16 0 q-8 7 -16 0 z" fill="#8FC9E8" ${st(1.8)}/>`)).join('') +
-      [[x + 40, y + 160], [x + 104, y + 166], [x + 170, y + 160]].map(([bx, by]) => `<rect x="${bx - 10}" y="${by - 8}" width="20" height="14" rx="2" fill="#C98F5E" ${st(2)}/><path d="M${bx - 10} ${by - 1} h20" stroke="#8A5A2E" stroke-width="1.5"/>`).join(''); }
+      [[x + 40, y + 160], [x + 104, y + 166], [x + 170, y + 160]].map(([bx, by]) => Art.contact(bx + 2, by + 7, 13, 3, .8) + `<rect x="${bx - 10}" y="${by - 8}" width="20" height="14" rx="2" fill="#C98F5E" ${st(2)}/><path d="M${bx - 10} ${by - 1} h20" stroke="#8A5A2E" stroke-width="1.5"/>`).join('') +
+      // полировка A: в ящиках товар горкой — яблоки, апельсины, капуста (по одному контуру на цвет)
+      (ny ? '' : [['#E2453C', x + 40, y + 160], ['#F08A4B', x + 104, y + 166], ['#7FCB8F', x + 170, y + 160]].map(([c, bx, by]) => { const d = [-6, 0, 6, -3, 3].map((dx, i) => `M${bx + dx} ${by - (i < 3 ? 9 : 12.5)} h.01 `).join('');
+        return `<path d="${d}" stroke="${THEME.outline}" stroke-width="6.4" stroke-linecap="round"/><path d="${d}" stroke="${c}" stroke-width="4.6" stroke-linecap="round"/>`; }).join('')); }
     { // Ветеринар: белая клиника, зелёный карниз, крест
       // правки 5: вместо плоского карниза — вальмовая черепичная крыша со свесом, крест на круглой табличке, вывеска над коньком
       const [x, y] = this.rect.vet, vr = `M${x - 3} ${y + 50} L${x + 14} ${y + 28} H${x + 86} L${x + 103} ${y + 50} Z`;
@@ -246,7 +323,8 @@ const TOWN_MAP = {
       `<circle cx="${x + 50}" cy="${y + 74}" r="15" fill="#FFF8F8" ${st(2.5)}/><path d="M${x + 50} ${y + 65} v18 M${x + 41} ${y + 74} h18" stroke="#E86A86" stroke-width="7" stroke-linecap="round"/>` +
       win(x + 14, y + 100, 18, 18) + win(x + 68, y + 100, 18, 18) + door(x + 36, y + 128, 28, 48, '#8FC9E8', false) + sign(x + 50, y + 16, 84, 'Ветеринар', '#FFF8E6', 10); }
     { // Почта: синяя, шиферная крыша, конверт, почтовый ящик
-      const [x, y] = this.rect.post; B.post = shadow(x + 6, y + 60, 88, 120) + chim(x + 68, y + 30) + tiles(`M${x} ${y + 64} L${x + 50} ${y + 26} L${x + 100} ${y + 64} Z`, '#6E6480', `M${x + 16} ${y + 52} H${x + 84} M${x + 32} ${y + 40} H${x + 68}`) +
+      const [x, y] = this.rect.post; B.post = shadow(x + 6, y + 60, 88, 120) + tiles(`M${x} ${y + 64} L${x + 50} ${y + 26} L${x + 100} ${y + 64} Z`, '#6E6480', `M${x + 16} ${y + 52} H${x + 84} M${x + 32} ${y + 40} H${x + 68}`) +
+      pipe(x + 68, 12, y + 30, [x + 100, y + 64], [x + 50, y + 26], false) + // дым не идёт: над трубой — вывеска
       `<rect x="${x + 6}" y="${y + 62}" width="88" height="118" fill="#8FC9E8" ${st()}/><rect x="${x + 34}" y="${y + 70}" width="32" height="22" rx="2" fill="#fff" ${st(2.5)}/><path d="M${x + 34} ${y + 70} l16 12 l16 -12" fill="none" ${st(2)}/>` +
       win(x + 14, y + 104, 18, 18, '#5B4BC4') + win(x + 68, y + 104, 18, 18, '#5B4BC4') + door(x + 36, y + 132, 28, 44, '#5B4BC4', false) +
       `<rect x="${x + 70}" y="${y + 150}" width="16" height="18" rx="5" fill="#E86A86" ${st(2.2)}/><path d="M${x + 78} ${y + 168} v10" ${st(2.5)}/><path d="M${x + 73} ${y + 157} h10" stroke="#fff" stroke-width="2"/>` + sign(x + 50, y + 16, 60, 'Почта', '#FFF8E6', 10); }
@@ -273,14 +351,14 @@ const TOWN_MAP = {
     { // Рыбная лавка: сине-белый навес, вывеска-рыбка, витрина со льдом
       // правки 5: двускатная крыша с трубой коптильни и круглым окном во фронтоне, свес, вывеска над коньком
       const [x, y] = this.rect.fish, fr = `M${x - 3} ${y + 60} L${x + 50} ${y + 26} L${x + 103} ${y + 60} Z`;
-      B.fish = shadow(x + 6, y + 30, 88, 150) + chim(x + 72, y + 28, 18) +
-      `<rect x="${x + 6}" y="${y + 54}" width="88" height="126" fill="#E8F4FA" ${st()}/>` + tiles(fr, '#4F7FB8', `M${x + 16} ${y + 50} H${x + 84}`) + eave(x + 1, y + 58, 98, '#DCEBF5') + roundWin(x + 50, y + 44, 6.5) + `<path d="M${x + 22} ${y + 74} q22 -18 44 0 q-22 18 -44 0 z M${x + 66} ${y + 74} l14 -10 v20 z" fill="#8FC9E8" ${st(2.5)}/><circle cx="${x + 32}" cy="${y + 72}" r="2.5" fill="${O}"/>` +
+      B.fish = shadow(x + 6, y + 30, 88, 150) +
+      `<rect x="${x + 6}" y="${y + 54}" width="88" height="126" fill="#E8F4FA" ${st()}/>` + tiles(fr, '#4F7FB8', `M${x + 16} ${y + 50} H${x + 84}`) + pipe(x + 72, 12, y + 30, [x + 103, y + 60], [x + 50, y + 26], false) + eave(x + 1, y + 58, 98, '#DCEBF5') + roundWin(x + 50, y + 44, 6.5) + `<path d="M${x + 22} ${y + 74} q22 -18 44 0 q-22 18 -44 0 z M${x + 66} ${y + 74} l14 -10 v20 z" fill="#8FC9E8" ${st(2.5)}/><circle cx="${x + 32}" cy="${y + 72}" r="2.5" fill="${O}"/>` +
       awning(x + 4, y + 100, 92, '#5B8FD0', '#FFFFFF', 6) + `<rect x="${x + 10}" y="${y + 126}" width="42" height="18" rx="3" fill="#FFFFFF" ${st(2.2)}/><path d="M${x + 14} ${y + 135} q6 -5 12 0 q-6 5 -12 0 z M${x + 30} ${y + 135} q6 -5 12 0 q-6 5 -12 0 z" fill="#A79FB5" ${st(1.5)}/>` +
       door(x + 60, y + 126, 26, 50, '#5B8FD0', false) + sign(x + 50, y + 14, 90, 'Рыбная лавка', '#FFF8E6', 10); }
     { // Дома жителей: два домика с разными крышами
-      const [x, y] = this.rect.houses; B.houses = shadow(x + 4, y + 70, 44, 110) + shadow(x + 54, y + 50, 44, 130) + chim(x + 32, y + 40, 22) + chim(x + 86, y + 18, 24) +
-      tiles(`M${x} ${y + 72} L${x + 24} ${y + 44} L${x + 48} ${y + 72} Z`, '#3FA885') + `<rect x="${x + 4}" y="${y + 70}" width="40" height="110" fill="#FFF1C9" ${st()}/>` + win(x + 15, y + 86, 18, 18, '#3FA885') + win(x + 15, y + 114, 18, 16, '#3FA885') + door(x + 14, y + 140, 20, 36, '#3FA885') +
-      tiles(`M${x + 50} ${y + 54} L${x + 76} ${y + 22} L${x + 102} ${y + 54} Z`, '#E86A86') + `<rect x="${x + 54}" y="${y + 52}" width="44" height="128" fill="#E8E3F0" ${st()}/>` + win(x + 67, y + 66, 18, 18, '#E86A86') + win(x + 67, y + 100, 18, 18, '#E86A86') + door(x + 66, y + 138, 20, 38, '#E86A86') +
+      const [x, y] = this.rect.houses; B.houses = shadow(x + 4, y + 70, 44, 110) + shadow(x + 54, y + 50, 44, 130) +
+      tiles(`M${x} ${y + 72} L${x + 24} ${y + 44} L${x + 48} ${y + 72} Z`, '#3FA885') + pipe(x + 31, 11, y + 42, [x + 48, y + 72], [x + 24, y + 44]) + `<rect x="${x + 4}" y="${y + 70}" width="40" height="110" fill="#FFF1C9" ${st()}/>` + win(x + 15, y + 86, 18, 18, '#3FA885') + win(x + 15, y + 114, 18, 16, '#3FA885') + door(x + 14, y + 140, 20, 36, '#3FA885') +
+      tiles(`M${x + 50} ${y + 54} L${x + 76} ${y + 22} L${x + 102} ${y + 54} Z`, '#E86A86') + pipe(x + 85, 11, y + 20, [x + 102, y + 54], [x + 76, y + 22]) + `<rect x="${x + 54}" y="${y + 52}" width="44" height="128" fill="#E8E3F0" ${st()}/>` + win(x + 67, y + 66, 18, 18, '#E86A86') + win(x + 67, y + 100, 18, 18, '#E86A86') + door(x + 66, y + 138, 20, 38, '#E86A86') +
       `<path d="M${x + 85} ${y + 76} q-14 4 -18 -2" stroke="#fff" stroke-width="2" fill="none"/>`; }
     { // Порт: мостки, склад с флюгером-рыбкой, маяк, лодки
       const [x, y] = this.rect.port; B.port = `<rect x="${x - 10}" y="${y + 6}" width="230" height="22" fill="#C98A4B" ${st()}/>` + Array.from({ length: 12 }, (_, i) => `<path d="M${x - 4 + i * 19} ${y + 6} V${y + 28}" stroke="#A86B35" stroke-width="2"/>`).join('') +
@@ -290,7 +368,7 @@ const TOWN_MAP = {
       `<g class="tobj wvane" data-o="vane" style="transform-origin:${x + 90}px ${y + 4}px"><path d="M${x + 90} ${y + 18} V${y}" ${st(2.5)}/><path d="M${x + 80} ${y + 4} q10 -8 20 0 q-10 8 -20 0 z M${x + 100} ${y + 4} l5 -4 v8 z" fill="#8FC9E8" ${st(1.8)}/></g>` +
       sign(x + 90, y + 54, 50, 'Порт', '#FFF8E6', 10) + `<ellipse cx="${x + 170}" cy="${y + 20}" rx="7" ry="5" fill="#B96B4A" ${st(2)}/><ellipse cx="${x + 186}" cy="${y + 20}" rx="7" ry="5" fill="#B96B4A" ${st(2)}/>`; }
     // Art: фасады с объёмом (свет слева, тень справа) — по прямоугольникам стен
-    const FACADE = { library:[12, 62, 186, 104], bakery:[6, 72, 88, 100], cafe:[6, 50, 88, 108], townhall:[8, 74, 194, 96], home:[22, 66, 166, 104], vet:[6, 44, 88, 136],
+    const FACADE = { library:[12, 62, 186, 104], bakery:[6, 72, 88, 100], cafe:[6, 50, 88, 108], townhall:[8, 74, 194, 96], home:[18, 76, 174, 106], vet:[6, 44, 88, 136],
       post:[6, 62, 88, 118], salon:[6, 58, 88, 122], casino:[6, 44, 88, 136], fish:[6, 54, 88, 126], port:[30, 40, 120, 62] };
     // фактура стены, цоколь и угловые камни вставляются сразу после стены — под окна и двери
     const TEX = { library:'aStone', bakery:'aBrick', cafe:'aPlaster', townhall:'aStone', home:'aSiding', vet:'aPlaster', post:'aSiding', salon:'aPlaster', casino:'aStone', fish:'aSiding', port:'aBoards' };
@@ -316,16 +394,17 @@ const TOWN_MAP = {
       // гирлянды под карнизами части зданий
       // (вывески не перекрываем: гирлянды висят по бокам от них)
       G('library', 8, 71, 62, 71, 7); G('library', 148, 71, 202, 71, 7); G('cafe', 4, 55, 96, 55, 11);
-      G('townhall', 8, 80, 80, 80, 9); G('townhall', 130, 80, 202, 80, 9); G('home', 22, 72, 66, 72, 6); G('home', 144, 72, 188, 72, 6);
+      G('townhall', 8, 80, 80, 80, 9); G('townhall', 130, 80, 202, 80, 9); G('home', 20, 84, 66, 84, 6); G('home', 144, 84, 190, 84, 6);
       G('post', 6, 66, 94, 66, 10); G('houses', 2, 74, 46, 74, 6); G('houses', 52, 56, 100, 56, 6);
-      // венок на двери Питомника
-      { const [x, y] = R.home, cx = x + 105, cy = y + 127; B.home += `<g pointer-events="none"><circle cx="${cx}" cy="${cy}" r="8" fill="none" stroke="${O}" stroke-width="7"/><circle cx="${cx}" cy="${cy}" r="8" fill="none" stroke="#2E8A6C" stroke-width="4.4"/>` +
-        [0, 1, 2, 3, 4].map(i => `<circle cx="${(cx + Math.cos(i * 1.26 - 1) * 8).toFixed(1)}" cy="${(cy + Math.sin(i * 1.26 - 1) * 8).toFixed(1)}" r="1.7" fill="#E2453C"/>`).join('') +
-        `<path d="M${cx - 5} ${cy + 9} l5 -3 l5 3 l-5 2.5 z" fill="#E2453C" stroke="${O}" stroke-width="1.2"/></g>`; }
+      // венок в гостиной Кошатника (над диваном)
+      { const [x, y] = R.home, cx = x + 50, cy = y + 151; B.home += `<g pointer-events="none"><circle cx="${cx}" cy="${cy}" r="4.6" fill="none" stroke="${O}" stroke-width="4.6"/><circle cx="${cx}" cy="${cy}" r="4.6" fill="none" stroke="#2E8A6C" stroke-width="2.8"/>` +
+        [0, 1, 2, 3, 4].map(i => `<circle cx="${(cx + Math.cos(i * 1.26 - 1) * 4.6).toFixed(1)}" cy="${(cy + Math.sin(i * 1.26 - 1) * 4.6).toFixed(1)}" r="1.1" fill="#E2453C"/>`).join('') +
+        `<path d="M${cx - 3} ${cy + 5.4} l3 -2 l3 2 l-3 1.6 z" fill="#E2453C" stroke="${O}" stroke-width="1"/></g>`; }
       // площадь: фонтан замёрз, в его чаше стоит ёлка; газон парка под снегом
       B.park = B.park.replace('fill="#A9D98F"', 'fill="#E4ECF5"').replace(/<g class="tobj fountain"[\s\S]*?<\/g><\/g>/, this.xtree(R.park[0] + 104, R.park[1], st, nyGlow)); }
     // живые (бесконечно анимированные) мелочи уходят в живой слой, чтобы основа не перерисовывалась
     const pull = (b, re) => { if (B[b]) B[b] = B[b].replace(re, m => { live.push(m); return ''; }); };
+    if (smk.join('')) live.push(`<g class="smoke3">${smk.join('')}</g>`); // игра 2.3: дым всех труб — одна группа
     pull('bakery', /<circle class="smoke"[^>]*\/>/g); pull('casino', /<g class="bulb"[^>]*>[\s\S]*?<\/g>/g); pull('park', /<g class="ngift">[\s\S]*?<\/g>/);
     const lampSvg = ([lx, ly], i) => `<g class="tobj lamp" data-o="lamp" data-i="${i}"><circle cx="${lx}" cy="${ly - 16}" r="22" fill="url(#aGlowWarm)" class="halo" style="opacity:0"/>${Art.contact(lx + 2, ly + 1, 6, 2)}<path d="M${lx} ${ly} V${ly - 14}" ${st(2.5)}/><path d="M${lx - 4} ${ly - 14} h8 l-1 -6 h-6 z" fill="#F5C04A" ${st(1.8)}/></g>`;
     const boat = (bx, by, c, o) => `<g class="tobj boat" data-o="boat" style="animation-delay:${o}s"><ellipse cx="${bx + 30}" cy="${by + 16}" rx="40" ry="6" fill="none" stroke="#FFFFFF" stroke-width="1.8" opacity=".55"/><path d="M${bx + 8} ${by + 16} H${bx + 52} L${bx + 46} ${by + 27} H${bx + 14} Z" fill="${c}" opacity=".25"/><path d="M${bx + 30} ${by + 19} V${by + 44} L${bx + 46} ${by + 23} Z" fill="#FFFFFF" opacity=".18"/><path d="M${bx} ${by} H${bx + 60} L${bx + 52} ${by + 16} H${bx + 8} Z" fill="${c}" ${st()}/><path d="M${bx + 30} ${by - 2} V${by - 40} L${bx + 54} ${by - 6} Z" fill="#fff" ${st(2.5)}/><path d="M${bx + 30} ${by - 2} V${by - 42}" ${st(3)}/></g>`;
@@ -350,7 +429,8 @@ const TOWN_MAP = {
     const base = `${svgOpen('tbase')}${treeDefs}
 <rect width="${this.WW}" height="${this.H}" style="fill:var(--t-grass)"/>
 ${(() => { const R = mulberry32(0x6A55); let g = ''; // Art: трава не плоская — светлые и тёмные пятна, кочки
-  for (let i = 0; i < 26; i++){ const x = R() * 720, y = R() * 650, r = 30 + R() * 60; g += `<ellipse cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" rx="${r.toFixed(0)}" ry="${(r * .6).toFixed(0)}" fill="${i % 3 ? '#FFFFFF' : '#2E8A6C'}" opacity="${i % 3 ? .1 : .08}"/>`; }
+  { let lt = '', dk = ''; for (let i = 0; i < 26; i++){ const x = Math.round(R() * 720), y = Math.round(R() * 650), r = Math.round(30 + R() * 60), e = Art.ellD(x, y, r, Math.round(r * .6)); if (i % 3) lt += e; else dk += e; }
+    g += `<path d="${lt}" fill="#FFFFFF" opacity=".1"/><path d="${dk}" fill="#2E8A6C" opacity=".08"/>`; } // полировка A: пятна одним контуром на цвет (было 26 элементов)
   // травинки и сугробы — одним контуром каждый (одинаковый цвет и толщина — один элемент вместо десятков)
   let t = ''; for (let i = 0; i < 46; i++){ const x = R() * 716, y = R() * 650; t += `M${x.toFixed(0)} ${y.toFixed(0)} l2.5 -6 l2.5 6 m2 0 l2.5 -4.5 l2.5 4.5 `; }
   t = `<path d="${t}" stroke="#5DAE74" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/>`;
@@ -367,15 +447,16 @@ ${[[229, 200], [469, 200], [229, 425], [469, 425]].map(([rx, ry]) => `<rect x="$
 <path d="M-5 225 H${this.WW + 5} M-5 450 H${this.WW + 5} M254 -5 V655 M494 -5 V690" stroke="#2B1F35" stroke-width="5" opacity=".1"/><path d="M-5 203 H${this.WW + 5} M-5 428 H${this.WW + 5} M232 -5 V655 M472 -5 V690" stroke="#FFFFFF" stroke-width="1.6" opacity=".45"/></g>
 ${ny ? `<path d="M-5 199 H${this.WW + 5} M-5 223 H${this.WW + 5} M-5 424 H${this.WW + 5} M-5 448 H${this.WW + 5} M228 -5 V652 M252 -5 V652 M468 -5 V688 M492 -5 V688" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-dasharray="34 9 18 12 26 8" pointer-events="none"/>` : ''}
 <path d="M8 211 H222 M258 211 H462 M498 211 H712 M8 436 H222 M258 436 H462 M498 436 H712 M240 8 V192 M240 230 V417 M240 455 V650 M480 8 V192 M480 230 V417 M480 455 V650" stroke="#E3CFA8" stroke-width="2" stroke-dasharray="7 9"/>
+<path d="${Art.paws(64, 215, 156, 207) + Art.paws(512, 431, 604, 441) + Art.paws(244, 292, 236, 384) + Art.paws(330, 210, 392, 214)}" fill="#2B1F35" opacity="${ny ? .2 : .15}" pointer-events="none"/>
 <g pointer-events="none"><path d="M30 742 q6 -16 20 -14 q10 -10 22 0 q12 -2 14 14 z" fill="#9C93A8" ${st(2.5)}/><path d="M38 736 q6 -8 12 -6 M58 730 q6 -4 10 2" stroke="#fff" stroke-width="2" fill="none" opacity=".5"/><path d="M24 748 q30 -6 66 0" stroke="#fff" stroke-width="2.5" fill="none" opacity=".6" stroke-linecap="round"/></g>
 <g pointer-events="none">${bgTrees}</g>
 ${this.fringe('top', [[-4, 224], [256, 464], [496, 724]])}${this.fringe('left', [[-4, 196], [227, 421], [452, 648]])}
-${Object.entries(B).map(([b, svg]) => `<g class="bld" data-b="${b}">${svg}</g>`).join('\n')}
+${Object.entries(B).map(([b, svg]) => `<g class="bld" data-b="${b}">${svg}</g>`).join('\n')}${bulbSvg()}
 ${[[230, 40], [470, 40], [8, 444], [710, 444], [350, 646], [700, 650], [10, 650]].map(([tx, ty]) => swayTree(tx, ty, 11)).join('')}
 ${this.lamps.map(lampSvg).join('')}</svg>`;
     // замки — в верхнем слое (над кронами и светом), чтобы закрытые здания читались всегда
     // этап 5: украшения города, которые поставил игрок (TDECOR_SPOTS — свободные места западной половины); фонари светятся ночью
     const decoGlows = []; if (typeof TownDecor !== 'undefined' && typeof TDECOR_ART !== 'undefined') for (const [k, id] of Object.entries(TownDecor.st().at).sort((p, q) => TDECOR_SPOTS[+p[0]][1] - TDECOR_SPOTS[+q[0]][1])){ const p = TDECOR_SPOTS[+k]; if (p){ live.push(TDECOR_ART(id, p[0], p[1], ny)); if (id === 'lantern') decoGlows.push([p[0], p[1] - 34, 26, .9]); } }
-    return { base, live: svgOpen('tlive') + live.join('') + '</svg>', top: svgOpen('ttop') + lockSvg + '<g class="cats"></g><g class="bangs"></g></svg>', locks: lockSvg, light: { winR, wins, doorLamps, nyGlow, glows: decoGlows } }; },
+    return { base, live: svgOpen('tlive') + live.join('') + '</svg>', top: svgOpen('ttop') + lockSvg + '<g class="cats"></g><g class="bangs"></g></svg>', locks: lockSvg, light: { winR, wins, doorLamps, nyGlow, glows: decoGlows, moon: [[330, 690, 774]] } }; },
 };
 

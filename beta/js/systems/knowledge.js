@@ -1,9 +1,9 @@
 const Wait = {
   add(cat, why){ cat.home = 'house'; cat.wait = why || 'gift'; if (Dev.on()) cat.dev = 1;
-    if (Places.free() > 0 && !Breeding.tutorialActive()){ delete cat.wait; Cats.add(cat); Codex.observe(cat); Album.add('home', cat, `${cat.name} заселился в питомник.`); Orders.checkBreed([cat], 900); return 'home'; }
+    if (Places.free() > 0 && !Breeding.tutorialActive()){ delete cat.wait; Cats.add(cat); Codex.observe(cat); Album.add('home', cat, `${cat.name} заселился в кошатник.`); Orders.checkBreed([cat], 900); return 'home'; }
     S.wait.push(cat); if (S.wait.length > CONFIG.waitMax) S.wait.shift().home = 'house'; Save.schedule(); return 'wait'; },
   letIn(id){ const c = S.wait.find(x => x.id === id); if (!c) return null; if (Places.free() < 1) return { error: Places.noRoomText };
-    S.wait = S.wait.filter(x => x !== c); delete c.wait; c.born = Date.now(); Cats.add(c); Codex.observe(c); Album.add('home', c, `${c.name} дождался места и заселился в питомник.`); Orders.checkBreed([c], 900); Save.schedule(); return c; },
+    S.wait = S.wait.filter(x => x !== c); delete c.wait; c.born = Date.now(); Cats.add(c); Codex.observe(c); Album.add('home', c, `${c.name} дождался места и заселился в кошатник.`); Orders.checkBreed([c], 900); Save.schedule(); return c; },
 };
 
 /* Знания игрока: факты (ветеринар, авто-отметка носителей) и проверка гипотез блокнота.

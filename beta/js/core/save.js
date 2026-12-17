@@ -152,6 +152,7 @@ function validateSave(s){
   if (isObj(s.flags) && s.flags.dev != null && !isInt(s.flags.dev, 0, 1)) errs.push('режим разработчика');
   if (isObj(s.casino) && (!isInt(s.casino.again || 0, 0, 999) || !isInt(s.casino.slotFree || 0, 0, 999) || !isInt(s.casino.guests || 0, 0, 1e7))) errs.push('казино');
   if (isObj(s.casino) && s.casino.legAt != null && !isInt(s.casino.legAt, 0, Date.now() + 864e5)) errs.push('казино: время легендарного кота'); // правки 2.1: необязательное поле
+  if (isObj(s.casino) && s.casino.jackTip != null && s.casino.jackTip !== 1) errs.push('казино: подсказка мурджека'); // игра 1.5: необязательное поле (подсказка показана)
   if (s.w3 != null && !(typeof W3 !== 'undefined' && W3.valid(s.w3))) errs.push('выставки и экспедиции');
   if (typeof Garden !== 'undefined' && !Garden.valid(s.garden)) errs.push('сад'); // этап 5
   if (typeof TownDecor !== 'undefined' && !TownDecor.valid(s.tdeco)) errs.push('украшения города');
@@ -173,6 +174,7 @@ function validateSave(s){
   if (typeof Projects !== 'undefined' && !Projects.valid(s.proj)) errs.push('городские проекты');
   if (typeof Finish !== 'undefined' && !Finish.valid(s.finish)) errs.push('отделка комнат');
   if (typeof AccShop !== 'undefined' && !AccShop.valid(s.accOwn)) errs.push('украшения салона');
+  if (typeof RoomLight !== 'undefined' && !RoomLight.valid(s.lights)) errs.push('свет в комнатах'); // игра 3.2: необязательное поле
   if (s.dynName != null && (typeof s.dynName !== 'string' || !s.dynName || s.dynName.length > 24)) errs.push('название династии'); // пункт 1
   if (isObj(s.dyn) && ((s.dyn.pr != null && !isInt(s.dyn.pr, 0, 99)) || (s.dyn.prAt != null && !isNum(s.dyn.prAt, 0, 1e14)))) errs.push('новая династия'); if (isObj(s.dyn) && typeof LevelChoice !== 'undefined' && !LevelChoice.valid(s.dyn.pk)) errs.push('выбор наград'); // Ядро 5
   if (isObj(s.settings) && s.settings.advGen != null && s.settings.advGen !== true) errs.push('режим генетики'); if (isObj(s.settings) && s.settings.fastBirth != null && s.settings.fastBirth !== true) errs.push('быстрое рождение'); // Ядро 3
@@ -291,8 +293,8 @@ const REPAIR_OPT = { 'выставки и экспедиции':'w3', 'сад':'
   'детектив генов':'det', 'доска заданий':'board', 'ночные дела':'night', 'происшествия':'incident', 'комнаты для гостей':'guest', 'тайные следы':'trace', 'поручения':'errands',
   'свои породы':'mybreeds', 'открытие города':'cg', 'лаборатория':'lab', 'название династии':'dynName', 'дневной предел монет':'daycap', 'игровой дворик':'play', 'праздник':'hol',
   'районы города':'city', 'праздничное оформление':'settings.holiday', 'время суток':'settings.dayMode', 'качество графики':'settings.gfx', 'крупный текст':'settings.bigText',
-  'режим генетики':'settings.advGen', 'быстрое рождение':'settings.fastBirth', 'казино: время легендарного кота':'casino.legAt',
-  'городские проекты':'proj', 'отделка комнат':'finish', 'украшения салона':'accOwn' }; // правки 6
+  'режим генетики':'settings.advGen', 'быстрое рождение':'settings.fastBirth', 'казино: время легендарного кота':'casino.legAt', 'казино: подсказка мурджека':'casino.jackTip',
+  'городские проекты':'proj', 'отделка комнат':'finish', 'украшения салона':'accOwn', 'свет в комнатах':'lights' }; // правки 6; игра 3.2
 function repairSave(s){
   const out = { n: 0, m: 0 }; if (!isObj(s)) return out; const L = CONFIG.limits;
   // текст чинится, только если он сломан: не строка, длиннее предела или пустое имя (исправные сохранения не меняются)

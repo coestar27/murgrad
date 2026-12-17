@@ -3,15 +3,15 @@ Object.assign(UI, {
   /** Блок в карточке кота: где живёт, теги, друзья и соперники. */
   catLifeBox(cat){
     const box = el('div', { class: 'box' }), re = () => { this.openCat(cat.id, { quiet: true }); this.refresh(); };
-    if (cat.home === 'guest'){ box.append(el('div', { class: 'muted', text: `Гость от ${cat.owner || 'друга'}. Живёт в питомнике и иногда гуляет по Мурграду с подписью хозяина. С ним можно разводить котят — они запомнят, от чьего кота родились.` })); return box; }
+    if (cat.home === 'guest'){ box.append(el('div', { class: 'muted', text: `Гость от ${cat.owner || 'друга'}. Живёт в кошатнике и иногда гуляет по Мурграду с подписью хозяина. С ним можно разводить котят — они запомнят, от чьего кота родились.` })); return box; }
     if (cat.home === 'retired'){ box.append(el('div', { class: 'lvrow' }, el('span', { text: `На пенсии: дремлет в кресле у окна, не занимает спального места, иногда даёт советы и поднимает настроение дома (+${Math.round(CONFIG.retiredMood.each * 100)}% монет за заказы, всего не больше ${Math.round(CONFIG.retiredMood.max * 100)}%).` }),
         el('button', { class: 'btn small alt', text: 'Вернуть с пенсии', onclick: () => { const r = Cats.unretire(cat); if (r.error){ Sound.play('soft'); return this.toast(r.error); }
           Sound.catMeow(cat); this.toast(`${cat.name} снова в строю!`); re(); } }))); return box; }
-    const where = cat.home === 'house' ? `Живёт в питомнике, комната «${ROOMS[Places.roomOf(cat)].name}».` : cat.job ? `Работает: ${BUILDINGS[cat.job]} · +${CONFIG.town.coinsPerHour} монеты в час.` : 'Живёт в Мурграде: гуляет и иногда присылает открытки.';
+    const where = cat.home === 'house' ? `Живёт в кошатнике, комната «${ROOMS[Places.roomOf(cat)].name}».` : cat.job ? `Работает: ${BUILDINGS[cat.job]} · +${CONFIG.town.coinsPerHour} монеты в час.` : 'Живёт в Мурграде: гуляет и иногда присылает открытки.';
     box.append(el('div', { class: 'lvrow' }, el('span', { text: where }),
       cat.home === 'house' ? el('button', { class: 'btn small alt', text: `Переселить в Мурград (мест: ${Places.townFree()})`, onclick: () => { const r = Town.moveToTown(cat);
           if (r.error){ Sound.play('soft'); return this.toast(r.error); } Sound.play('whoosh'); this.toast(`${cat.name} переехал в Мурград и работает: ${BUILDINGS[r.job]}. Позвать обратно можно в любой момент.`); re(); } })
-        : el('button', { class: 'btn small alt', text: 'Позвать домой', onclick: () => { const r = Town.callHome(cat); if (r.error){ Sound.play('soft'); return this.toast(r.error); } Sound.catMeow(cat); this.toast(`${cat.name} вернулся в питомник!`); re(); } })));
+        : el('button', { class: 'btn small alt', text: 'Позвать домой', onclick: () => { const r = Town.callHome(cat); if (r.error){ Sound.play('soft'); return this.toast(r.error); } Sound.catMeow(cat); this.toast(`${cat.name} вернулся в кошатник!`); re(); } })));
     if (cat.home === 'house' && Places.openRooms().length > 1){ const rr = el('div', { class: 'chips', style: 'margin-top:8px' });
       for (const r of Places.openRooms()){ const on = Places.roomOf(cat) === r;
         rr.append(el('button', { class: 'chip' + (on ? ' on' : ''), text: ROOMS[r].name, onclick: () => { const x = Cats.moveRoom(cat, r); if (x.error){ Sound.play('soft'); return this.toast(x.error); }
@@ -120,7 +120,7 @@ Object.assign(UI, {
       for (const [gid, h] of Object.entries(n)) rows.append(el('div', { class: 'order', onclick: () => this.openCat(cid) },
         el('div', { text: `${cat.name} · ${GENES[gid].name}: ${h.sure ? 'уверен' : 'думаю'}, что есть «${GENES[gid].alleles[h.a].name}»` }),
         h.note ? el('div', { class: 'muted', text: h.note }) : null)); }
-    if (!rows.children.length) rows.append(el('p', { class: 'muted', text: 'Пока пусто. Нажми «?» в ячейке гена у любого кота, чтобы записать догадку.' }));
+    if (!rows.children.length) rows.append(this.emptyState('Пока пусто. Нажми «?» в ячейке гена у любого кота, чтобы записать догадку.'));
     const sh = this.sheet(el('div', { class: 'title', text: 'Блокнот' }), el('div', { class: 'sub', text: `Подтверждённых догадок (Знаток): ${S.flags.expert || 0}` }), rows,
       el('div', { class: 'row' }, el('button', { class: 'btn', text: 'Закрыть', onclick: () => sh.close() })));
     return sh;

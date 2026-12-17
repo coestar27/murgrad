@@ -102,8 +102,10 @@ function drawCat(ph, seed, opts = {}){
   const EY = 84, EX = [84, 116];
   const eyeCol = i => opts.myth === 'star' ? '#FFE08A' : ph.eyes === 'odd' ? (i ? EYE_COLORS.amber : EYE_COLORS.blue) : (EYE_COLORS[ph.eyes] || EYE_COLORS.amber);
   const pj = J(1);
+  // игра 3.3: прищур хитрого — редкость (1 из 20 хитрых по seed, ≈0,75% всех котов); остальные хитрые смотрят вбок с открытыми глазами и ухмыляются
+  const squint = expr === 'sly' && drawCat.squint(seed), side = expr === 'sly' && !squint ? 2.6 : 0;
   EX.forEach((x, i) => {
-    const px = x + pj + (expr === 'cross' ? (i ? -3.5 : 3.5) : 0);
+    const px = x + pj + side + (expr === 'cross' ? (i ? -3.5 : 3.5) : 0);
     const E = fx && fx.eye, ec = eyeCol(i);
     if (E === 'glow') out.push(`<ellipse cx="${x}" cy="${EY}" rx="14" ry="15.5" fill="${ec}" opacity=".45"/><ellipse cx="${x}" cy="${EY}" rx="11.5" ry="13" fill="${ec}" opacity=".5"/>`);
     if (E === 'goldring') out.push(`<ellipse cx="${x}" cy="${EY}" rx="12.5" ry="14" fill="${GOLD}" opacity=".6"/>`);
@@ -118,7 +120,7 @@ function drawCat(ph, seed, opts = {}){
   // деловой — мягкий сосредоточенный прищур дугой (не прямая «хмурая» линия); гордый — без век, смотрит чуть вверх и улыбается.
   const lidLine = (x, eL, eR) => `<path d="M${x - 11} ${eL} Q${x} ${EY - 27} ${x + 11} ${eR} Z" fill="${col.base}"/><path d="M${x - 10} ${eL} L${x + 10} ${eR}" stroke="${O}" stroke-width="3" stroke-linecap="round"/>`;
   if (expr === 'sleepy') EX.forEach(x => out.push(lidLine(x, EY + 2, EY + 2)));
-  if (expr === 'sly') out.push(lidLine(EX[1], EY - 1, EY + 2)); // один глаз прищурен
+  if (squint) out.push(lidLine(EX[1], EY - 1, EY + 2)); // один глаз прищурен — только у редких хитрецов (игра 3.3)
   if (expr === 'busy') EX.forEach(x => out.push(`<path d="M${x - 11} ${EY - 5} Q${x} ${EY - 12} ${x + 11} ${EY - 5} L${x + 11} ${EY - 15} L${x - 11} ${EY - 15} Z" fill="${col.base}"/><path d="M${x - 10} ${EY - 5} Q${x} ${EY - 11.5} ${x + 10} ${EY - 5}" fill="none" stroke="${O}" stroke-width="3" stroke-linecap="round"/>`));
   // моргание (скрыто, включается анимацией)
   out.push(`<g class="blink" style="display:none">` + EX.map(x => `<ellipse cx="${x}" cy="${EY}" rx="11" ry="12.5" fill="${col.base}"/><path d="M${x - 9} ${EY + 1} Q${x} ${EY + 6} ${x + 9} ${EY + 1}" fill="none" stroke="${O}" stroke-width="3" stroke-linecap="round"/>`).join('') + `</g>`);
@@ -190,7 +192,9 @@ function drawCat(ph, seed, opts = {}){
     for (let i = 0; i < n; i++){ let a = a0 + i * 6.283 / n + (FR() - .5) * .5; const s = Math.sin(a); if (s > .55) a += s > 0 ? 1.1 : 0; // не под лапами
       pts.push([100 + Math.cos(a) * (rx - FR() * 12), cy + Math.sin(a) * (ry - FR() * 12)]); }
     return pts; }
-  function anim(k, s){ return fx.anim ? `<g class="fxp" style="animation-delay:${(k * .45 % 3).toFixed(2)}s">${s}</g>` : s; }
+  // полировка C: частицы кольца — две группы с одной анимацией на каждую (было по анимации на частицу: в Котопедии набиралось 30)
+  var fxRaw; function anim(k, s){ return fx.anim && !fxRaw ? `<g class="fxp" style="animation-delay:${(k * .45 % 3).toFixed(2)}s">${s}</g>` : s; }
+  function fxGroups(ps, n = 2){ return fx.anim ? Array.from({ length: n }, (_, j) => `<g class="fxp fxg" style="animation-delay:-${(j * 1.8).toFixed(1)}s">${ps.filter((_, k) => k % n === j).join('')}</g>`).join('') : ps.join(''); }
   function particle(kind, x, y, k){ const c = fx.col, f = v => v.toFixed(1), s = .8 + FR() * .5;
     switch (kind){
       case 'petals': return anim(k, `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(4.5 * s)}" ry="${f(7.5 * s)}" fill="${k % 2 ? '#F7B6C8' : c}" stroke="${O}" stroke-width="1.6" transform="rotate(${(FR() * 180) | 0} ${f(x)} ${f(y)})"/>`);
@@ -214,7 +218,7 @@ function drawCat(ph, seed, opts = {}){
       else if (A){ if (A === 'stars') o.push(`<circle cx="100" cy="110" r="94" fill="#2E3A7A" opacity=".16"/>`);
         if (A === 'embers') o.push(`<ellipse cx="100" cy="176" rx="74" ry="22" fill="#F08A4B" opacity=".16"/>`);
         if (A === 'fireflies' || A === 'petals' || A === 'leaves' || A === 'notes') o.push(`<circle cx="100" cy="110" r="90" fill="${c}" opacity=".12"/>`);
-        ring(A === 'notes' ? 5 : 8).forEach(([x, y], k) => o.push(particle(A, x, y, k))); }
+        fxRaw = true; const ps = ring(A === 'notes' ? 5 : 8).map(([x, y], k) => particle(A, x, y, k)); fxRaw = false; o.push(fxGroups(ps)); }
       if (AC === 'cape') o.push(`<path d="M68 116 Q46 156 54 192 L146 192 Q154 156 132 116 Q100 130 68 116 Z" ${st(c)}/><path d="M60 186 L140 186" stroke="${O}" stroke-width="2" opacity=".3"/>`);
     }
     if (part === 'body' || part === 'head'){ const hd = part === 'head', F = fx.fur;
@@ -229,7 +233,7 @@ function drawCat(ph, seed, opts = {}){
           pts.forEach(p => o.push(`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.2" fill="#fff" stroke="#6F8FD0" stroke-width="1"/>`)); } }
     }
     if (part === 'front'){
-      if (A && !['halo', 'rainbow', 'moonlight', 'clouds'].includes(A)) [[30, 156], [172, 150]].forEach(([x, y], k) => o.push(particle(A, x + FR() * 8, y + FR() * 10, k + 9)));
+      if (A && !['halo', 'rainbow', 'moonlight', 'clouds'].includes(A)){ fxRaw = true; const ps = [[30, 156], [172, 150]].map(([x, y], k) => particle(A, x + FR() * 8, y + FR() * 10, k + 9)); fxRaw = false; o.push(fxGroups(ps, 1)); }
       if (AC === 'crown') o.push(`<path d="M84 48 L81 30 L91 38 L100 25 L109 38 L119 30 L116 48 Z" ${st(GOLD, 3)}/><circle cx="100" cy="41" r="3.4" fill="${c}" stroke="${O}" stroke-width="1.6"/><path d="M84 47 L116 47" stroke="${O}" stroke-width="2"/>`);
       if (AC === 'tiara') o.push(`<path d="M76 54 Q100 40 124 54" fill="none" stroke="${O}" stroke-width="6.5" stroke-linecap="round"/><path d="M76 54 Q100 40 124 54" fill="none" stroke="#EEF0FA" stroke-width="3" stroke-linecap="round"/><path d="M100 34 L105 42 L100 50 L95 42 Z" ${st(c, 2)}/><circle cx="86" cy="47" r="2.6" ${st(c, 1.4)}/><circle cx="114" cy="47" r="2.6" ${st(c, 1.4)}/>`);
       if (AC === 'laurel') for (const m of [0, 1]){ const lv = [[72, 58], [76, 50], [82, 44], [89, 40], [96, 38]].map(([x, y], i) => `<ellipse cx="${x}" cy="${y}" rx="3.4" ry="6.5" fill="#8CCB66" stroke="${O}" stroke-width="1.6" transform="rotate(${-60 + i * 22} ${x} ${y})"/>`).join('');
@@ -297,4 +301,6 @@ function drawCat(ph, seed, opts = {}){
     }
   }
 }
+/** Игра 3.3: прищуренный глаз у хитрого — только по seed, у 1 из 20 хитрых (≈0,75% всех котов). Свой хеш: не зависит от других случайностей облика. */
+drawCat.squint = seed => (Math.imul(((seed >>> 0) ^ 0x5A17C0DE) >>> 0, 2654435761) >>> 0) % 1000 < 50;
 

@@ -20,7 +20,7 @@ Object.assign(UI, {
       item('🐾', 'Позвать бродяг сейчас', 'Новая компания бродячих котов — без ожидания.', B.strays, false, () => done(Lab.callStrays(), 'В город пришли новые бродячие коты!')),      el('h3', { text: 'Книги библиотеки' }),
       ...Object.entries(LAB_BOOKS).map(([id, b]) => Lab.has('b', id) ? el('div', { class: 'labrow' }, el('span', { class: 'labi', text: b.icon }), el('div', { class: 'labt' }, el('b', { text: b.name }), el('div', { class: 'muted', text: b.text })))
         : item(b.icon, b.name, id === 'carriers' ? 'Подсказки, как искать носителей, и шансы носительства в карточке кота.' : 'Подсказки о генетике котов.', B.books[id], false, () => done(Lab.buyBook(id), `«${b.name}» — на полке. Открой лабораторию, чтобы прочитать.`))),
-      el('h3', { text: 'Улучшения питомника' }),
+      el('h3', { text: 'Улучшения кошатника' }),
       item('🔆', 'Тёплая детская', `Новые котята растут на ${Math.round(B.nurseryCut * 100)}% быстрее.`, B.upgrades.nursery, Lab.has('u', 'nursery'), () => done(Lab.buyUpgrade('nursery'), 'Детская стала тёплой и уютной')),
       item('🩺', 'Кабинет ветеринара', `Проверка гена дешевле на ${Math.round(B.cabinetCut * 100)}% (${Math.max(1, Math.round(CONFIG.vetPrice * (1 - B.cabinetCut)))} вместо ${CONFIG.vetPrice}).`, B.upgrades.cabinet, Lab.has('u', 'cabinet'), () => done(Lab.buyUpgrade('cabinet'), 'Ветеринар обустроил кабинет — проверки дешевле')),
       el('div', { class: 'row' }, el('button', { class: 'btn', text: 'Закрыть', onclick: () => sh.close() })));

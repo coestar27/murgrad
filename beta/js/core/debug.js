@@ -300,5 +300,7 @@ const Debug = {
   _tests: null,
   loadTests(){ if (typeof this.runTests === 'function') return Promise.resolve(true);
     if (this._tests) return this._tests;
-    return this._tests = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'js/core/tests.js';
-      s.onload = () => res(true); s.onerror = () => { this._tests = null; rej(new Error('tests.js не загрузился')); }; document.head.append(s); }); },};
+    // игра 6: сначала образцы старых сохранений (test-saves.js), потом сами проверки
+    return this._tests = new Promise((res, rej) => { const add = (src, next) => { const s = document.createElement('script'); s.src = src; s.onload = next;
+        s.onerror = () => { this._tests = null; rej(new Error(src.split('/').pop() + ' не загрузился')); }; document.head.append(s); };
+      add('js/core/test-saves.js', () => add('js/core/tests.js', () => res(true))); }); },};

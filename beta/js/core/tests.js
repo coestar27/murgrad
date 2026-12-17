@@ -1,4 +1,4 @@
-/* Самопроверки Мурграда: Debug.runTests(). Игрокам не загружается (пункт 16): Debug.loadTests() подключает файл в режиме разработчика, на экране отладки и в tools/run-tests.ps1. */
+﻿/* Самопроверки Мурграда: Debug.runTests(). Игрокам не загружается (пункт 16): Debug.loadTests() подключает файл в режиме разработчика, на экране отладки и в tools/run-tests.ps1. */
 Object.assign(Debug, {
   runTests(){
     // правки 1.3: на новой игре (начальный экран, котов нет) сначала начинаем игру, как кнопка «Пропустить»
@@ -301,7 +301,7 @@ Object.assign(Debug, {
       const a = mk(), b = mk(); ok(Places.total() === ROOMS.living.beds && Places.free() === ROOMS.living.beds - 2, `места: в первой комнате ${ROOMS.living.beds}`);
       while (Places.free() >= 2) mk(); ok(!Places.canBreed() && Breeding.breed(a.id, b.id).error, 'нет 2 свободных мест — скрещивание мягко отказывает');
       S.coins = 100; Decor.buy('bed'); Decor.place('bed', 0); ok(Places.free() === 2 && Places.canBreed(), 'лежанка даёт спальное место');
-      const br = Breeding.breed(a.id, b.id); ok(br && br.kittens && br.kittens.every(k => k.grownAt - Date.now() <= 60 * 60000 + 5000 && k.grownAt - Date.now() >= 30 * 60000 - 5000), 'котята растут 30–60 минут');
+      const br = Breeding.breed(a.id, b.id); ok(br && br.kittens && br.kittens.every(k => k.grownAt - Date.now() <= CONFIG.growMinutes.max * 60000 + 5000 && k.grownAt - Date.now() >= CONFIG.growMinutes.min * 60000 - 5000), `котята растут ${CONFIG.growMinutes.min}–${CONFIG.growMinutes.max} минут`);
       for (const k of br.kittens) k.grownAt = 0;
       const used = Places.used(), r = Town.moveToTown(a); ok(r.ok && a.job && Places.used() === used - 1, 'переселение в Мурград освобождает место и даёт работу в здании');
       for (let i = 0; i < 20; i++){ const x = mk(); Town.moveToTown(x); } ok(Places.townFree() === 0 && Town.moveToTown(mk()).error, 'в городе ограничены рабочие места');
@@ -395,7 +395,7 @@ Object.assign(Debug, {
       ok(C.wheel.filter(x => x.kind === 'cat').length === 1 && C.wheel.find(x => x.kind === 'cat').tier === 'legendary' && C.wheel.length >= 7 && C.wheel.length <= 9, 'на колесе из котов — только легендарный, 6–8 других секторов');
       ok(Math.abs(cs.slotAny - Casino.slotOdds().any) < .02 && cs.slotAny >= .4 && cs.slotAny <= .6, `слот 3×3, ${N} прокрутов: выигрыш хоть на одной линии ${(cs.slotAny * 100).toFixed(1)}% (точно ${(Casino.slotOdds().any * 100).toFixed(1)}%)`);
       ok(cs.slotJackpotPerPaid >= .013 && cs.slotJackpotPerPaid <= .017 && Math.abs(Casino.slotOdds().crown - .0145) < .003, `слот (правки 2.1): джекпот ${(cs.slotJackpotPerPaid * 100).toFixed(2)}% оплаченных, три короны (три короны) ${(cs.slotJackpot * 100).toFixed(2)}% (точно ${(Casino.slotOdds().crown * 100).toFixed(2)}%), возврат монетами ${(cs.slotReturn * 100).toFixed(0)}%`);
-      ok(cs.slotReturn >= .82 && cs.slotReturn <= .93 && Casino.slotOdds().coinReturn >= .85 && Casino.slotOdds().coinReturn <= .9 && Casino.slotOdds().coinReturn < .95, `слот: возврат монетами ${(cs.slotReturn * 100).toFixed(1)}% по симуляции (точно ${(Casino.slotOdds().coinReturn * 100).toFixed(1)}%), не прибылен в среднем`);
+      ok(cs.slotReturn >= .86 && cs.slotReturn <= .99 && Casino.slotOdds().coinReturn >= .92 && Casino.slotOdds().coinReturn <= .94 && Casino.slotOdds().coinReturn < 1 /* игра 4.2: 92–94%, строго меньше 100% */, `слот: возврат монетами ${(cs.slotReturn * 100).toFixed(1)}% по симуляции (точно ${(Casino.slotOdds().coinReturn * 100).toFixed(1)}%), не прибылен в среднем`);
       ok(cs.slotFree > 0 && C.line.paw.free === 3, `слот: «три лапки» — 3 бесплатных прокрута (выпало бесплатных: ${cs.slotFree} на ${N} оплаченных)`);
       { const k0 = S.coins; S.casino.slotFree = 1; const fs = Casino.spinSlot(mulberry32(3)); ok(!fs.error && fs.free && S.coins === k0 + ((fs.prize && fs.prize.coins) || 0) && Casino.slotFreeLeft() === ((fs.prize && fs.prize.free) || 0), 'слот: бесплатный прокрут не снимает ставку'); S.casino.slotFree = 0; }
       ok(Casino.slotLines(['crown', 'fish', 'yarn', 'paw', 'crown', 'fish', 'bowl', 'yarn', 'crown']).map(w => w.i).join() === '3' && Casino.slotLines(['fish', 'fish', 'fish', 'fish', 'fish', 'fish', 'fish', 'fish', 'fish']).length === 5, 'слот: 3 горизонтали + 2 диагонали');
@@ -450,6 +450,9 @@ Object.assign(Debug, {
       ok(L.legendary.filter(c => rareFx(Cats.pheno(c), c.seed, 'legendary').acc === 'crown').length < 6, 'А9: корона — только у части котов');
       const star = L.legendary[0], fxs = rareFx(Cats.pheno(star), star.seed, 'legendary'); ok(fxs.fur === 'constellation' && fxs.aura === 'stars' && rareFx(Cats.pheno(L.legendary[1]), 1, 'legendary').acc === 'ribbons' && rareFx(Cats.pheno(L.legendary[2]), 1, 'legendary').eye === 'mark', 'А9: эффект связан с причиной редкости (звёздный мех, два хвоста, третий глаз)');
       const sv = drawCat(Cats.pheno(L.legendary[3]), 5, { rarity: 'legendary' }); ok(!sv.includes('stroke-width="16" opacity=".45"') && sv.includes('fxp'), 'А9: нет общего золотого набора, у легендарных — мягкая анимация');
+      { const per = L.legendary.concat(L.rare).map(c => (drawCat(Cats.pheno(c), c.seed, { rarity: rarityOf(Cats.pheno(c)).tier }).match(/class="fxp/g) || []).length), worst = Math.max(...per);
+        ok(worst <= 3 && per.some(n => n > 0), `Полировка C: частицы редких котов плывут группами — не больше 3 анимаций на кота (было до 10; сейчас самый «живой»: ${worst})`); }
+      { const s = UI.emptyCushion ? UI.emptyCushion() : ''; ok(/^<svg/.test(s) && !/NaN|undefined|filter/.test(s) && (s.match(/<[a-z]/g) || []).length < 12, 'Полировка C: пустое место родителя — маленькая лежанка с плюсиком (без фильтров, меньше 12 узлов)'); }
       const tw = Cats.make({ g: L.rare[0].g, seed: L.rare[0].seed }); const g2 = JSON.parse(JSON.stringify(tw.g)); const hid = GENE_IDS.find(g => tw.g[g][0] !== tw.g[g][1] && Genetics.phenoOf(g, tw.g[g][1], tw.g[g][1]) === Genetics.phenoOf(g, tw.g[g][0], tw.g[g][1]));
       if (hid){ const tw2 = Cats.make({ g: { ...g2, [hid]: [tw.g[hid][1], tw.g[hid][1]] }, seed: tw.seed }); ok(JSON.stringify(rareFx(Cats.pheno(tw), tw.seed, 'rare')) === JSON.stringify(rareFx(Cats.pheno(tw2), tw2.seed, 'rare')), 'А9: особый вид не выдаёт скрытые гены (подмена скрытого аллеля не меняет эффектов)'); }
       ok(!validateSave(S).length, 'Д2а: сохранение проходит проверку: ' + validateSave(S).join(','));
@@ -708,10 +711,13 @@ Object.assign(Debug, {
       { const hf0 = Holiday.force; Holiday.force = false; /* этап 5: снег теперь всю зиму — без снега считаем отдельно, со снегом ниже */ const L = TOWN_MAP.build(() => true), Lw = (Holiday.force = true, TOWN_MAP.build(() => true)); Holiday.force = hf0; const lt = PHASE_IDS.map(p => TOWN_MAP.light(p, L.light));
         ok(!/--t-tint|--t-lamp\)|data-time/.test(L.base) && L.base.includes('class="tbase"') && L.live.includes('class="tlive"') && L.top.includes('class="cats"'),
           'Город слоями: основа не зависит от фазы суток (строится один раз)');
-        ok(lt.every((s, i) => s.includes(`data-phase="${PHASE_IDS[i]}"`) && s.startsWith('<svg class="tlight"')) && lt[3].includes('#F5C04A') && !lt[1].includes('aGlowWarm') && lt.every(s => !/filter|<script/.test(s)),
+        ok(lt.every((s, i) => s.includes(`data-phase="${PHASE_IDS[i]}"`) && s.startsWith('<svg class="tlight"')) && lt[3].includes('url(#aWinLit)') /* полировка A: окна — мягкий тёплый градиент */ && !lt[1].includes('aGlowWarm') && lt.every(s => !/filter|<script/.test(s)),
           'Город слоями: свой слой света на каждую фазу, днём без огней, ночью окна и фонари горят, без фильтров');
         const nb = (s => { const d = document.createElement('div'); d.innerHTML = s; return d.querySelectorAll('*').length; })(L.base);
-        ok(nb < 1600 && (L.base.match(/<use /g) || []).length > 30, /* полировка: деревья группами по 2–3, а не стеной — их стало меньше */ `Город слоями: деревья — заготовки <use>, в основе ${nb} элементов (< 1600)`); { const nw = (s => { const d = document.createElement('div'); d.innerHTML = s; return d.querySelectorAll('*').length; })(Lw.base); ok(nw < 1800, `Город слоями: зимой (снег, гирлянды) в основе ${nw} элементов (< 1800, на экране видна только часть)`); }
+        ok(nb < 1600 && (L.base.match(/<use /g) || []).length > 30, /* полировка: деревья группами по 2–3, а не стеной — их стало меньше */ `Город слоями: деревья — заготовки <use>, в основе ${nb} элементов (< 1600)`); { const nw = (s => { const d = document.createElement('div'); d.innerHTML = s; return d.querySelectorAll('*').length; })(Lw.base); ok(nw < 1800, `Город слоями: зимой (снег, гирлянды) в основе ${nw} элементов (< 1800, на экране видна только часть)`);
+          const cw = (lt[3].match(/href="#aCatWin"/g) || []).length, bl = (Lw.base.match(/<ellipse[^>]*rx="2" ry="2.6"/g) || []).length;
+          ok(cw >= 1 && cw <= 8 && !lt[1].includes('aCatWin') && lt[3].includes('aMoonPath') && lt[2].includes('#FFC27A') && !lt[1].includes('aMoonPath') && bl === 0 && nw < nb + 130 && Lw.base.includes('a1.7 1.7'),
+            `Полировка A: ночью в ${cw} окнах сидят коты, на воде лунная дорожка (на закате — солнечная, днём нет), лампочки гирлянд одним контуром (зимой +${nw - nb} элементов), на дорогах следы лап`); }
         ok(!/class="(sway|glint|foam|smoke|bulb|boat|ngift|tw)\b/.test(L.base), 'Город слоями: всё, что движется само, — в живом слое, не в основе'); }
       { const Lk = TOWN_MAP.build(() => false), bad = [];
         for (const m of Lk.top.matchAll(/<g class="bld locked" data-b="(\w+)">[\s\S]*?<circle cx="[^"]+" cy="([-\d.]+)"/g)){ const b = m[1], ly = +m[2];
@@ -737,7 +743,7 @@ Object.assign(Debug, {
       const cnt = s => (s.match(/<(rect|path|circle|ellipse|g|polygon|line|clipPath)\b/g) || []).length;
       ok(new Set(bgs).size === ids.length && ids.every((r, i) => bgs[i] !== night[i]), 'Волна 1: все комнаты нарисованы по-разному, днём и ночью — разный свет');
       ok(bgs.concat(night).every(s => !/<filter|filter=|feGaussian|feTurbulence/.test(s) && cnt(s) < 260), 'Волна 1: фон комнаты без SVG-фильтров и не больше 260 элементов (самый большой: ' + Math.max(...bgs.concat(night).map(cnt)) + ')');
-      ok(RoomArt.bg('kitchen', 'day') === RoomArt.bg('kitchen', 'day') && RoomArt._c.has('kitchen|day|0|' + (typeof Finish !== 'undefined' ? Finish.lv('kitchen') : 0)), 'Волна 1: фон комнаты строится один раз и берётся из кеша');
+      ok(RoomArt.bg('kitchen', 'day') === RoomArt.bg('kitchen', 'day') && [...RoomArt._c.keys()].some(k => k.startsWith('kitchen|day|0|' + (typeof Finish !== 'undefined' ? Finish.lv('kitchen') : 0) + '|')), /* полировка B: в ключе ещё мелочи на полу и сезон */ 'Волна 1: фон комнаты строится один раз и берётся из кеша');
       ok(ids.every(r => ROOM_STYLE[r] && ROOM_WIN[r]), 'Волна 1: у каждой комнаты есть стиль и окно'); }
     { // Волна 1: все предметы перерисованы — у каждого есть рисунок, без фильтров, в разумном числе элементов, с объёмом
       const ids = Object.keys(DECOR), svg = id => DECOR_ART[id].back + DECOR_ART[id].front, cnt = s => (s.match(/<(rect|path|circle|ellipse|g|polygon|line)\b/g) || []).length;
@@ -1085,7 +1091,7 @@ Object.assign(Debug, {
         const c0 = Cats.make({ g: Genetics.wildGenotype(mulberry32(8)), name: 'Шкафик' }), w1 = CasinoArt.wardrobe(c0), w0 = CasinoArt.wardrobe(null);
         ok(/class="ccat"/.test(w1) && /class="cpose"/.test(w1) && /class="cwow"/.test(w1) && /<svg[^>]*>[\s\S]*<svg/.test(w1) && !/filter/.test(w1 + w0), 'Пункт 8: на шкафу — кот из catSprite (свой или котик казино), позы и «!», без фильтров');
         const cards = JACK_SUITS.map(s => CasinoArt.card('7:' + s.id) + CasinoArt.card('king:' + s.id)).join(''), back = CasinoArt.card('2:ginger', true);
-        ok(JACK_SUITS.every(s => cards.includes(s.c)) && (cards.match(/rotate\(180\)/g) || []).length === 8 && (back.match(/<path/g) || []).length >= 2 && !/filter/.test(cards + back), 'Пункт 9: карты — лапки четырёх окрасов, угловые значки сверху и снизу, узорная рубашка');
+        ok(cards.includes(CasinoArt.RED) && cards.includes(CasinoArt.INK) && (cards.match(/rotate\(180\)/g) || []).length === 8 && (back.match(/<path/g) || []).length >= 2 && !/filter/.test(cards + back), 'Пункт 9 (игра 1.5): карты — обычные масти красного и чёрного цвета, угловые значки сверху и снизу, узорная рубашка');
         ok(/МУРДЖЕК ПЛАТИТ 3 К 2/.test(CasinoArt.arcs()) && /Дилер берёт до 17/.test(CasinoArt.arcs()) && (CasinoArt.chips(40).match(/<g transform/g) || []).length === 1 && (CasinoArt.chips(30).match(/<g transform/g) || []).length === 2 && /class="jshoe"/.test(CasinoArt.shoe()), 'Пункт 9: надписи дугой, фишки разных номиналов, футляр с колодой'); }
       { // Пункт 10: интерьеры зданий — богатый фон, окна по игровым суткам, всё нажимаемое нарисовано и откликается
         let bad = [], maxEl = 0; for (const b of Object.keys(INTERIORS)){ const I = INTERIORS[b], svg = interiorSvg(b, []), n = (svg.match(/<[a-z]/g) || []).length; maxEl = Math.max(maxEl, n);
@@ -1095,8 +1101,16 @@ Object.assign(Debug, {
         ok(bad.length === 0, `Пункт 10: 13 интерьеров — у каждого фон в стиле Art, 3+ нажимаемых предмета с откликом, до ${maxEl} элементов${bad.length ? ' — ' + bad.slice(0, 4).join(', ') : ''}`);
         const d = InteriorArt.build('cafe', 'day'), n = InteriorArt.build('cafe', 'night'); ok(d !== n && /aGlowWarm/.test(n), 'Пункт 10: вид из окна и свет ламп меняются по игровым суткам'); }
       { // Пункт 12: дружелюбные мордочки — опущенные веки только у сонного, хитрый щурит один глаз, гордый улыбается, деловой без «хмурой» линии
-        const ph = Codex.samplePheno({}), face = ch => drawCat(ph, 3, { char: ch, uid: 'f' + ch }), droop = s => (s.match(/Q(84|116) 57 /g) || []).length;
-        ok(droop(face('sleepy')) === 2 && droop(face('sly')) === 1 && droop(face('proud')) === 0 && droop(face('busy')) === 0 && droop(face('calm')) === 0, 'Пункт 12: опущенные веки — только у сонного; хитрый щурит один глаз');
+        const ph = Codex.samplePheno({}), face = (ch, sd = 3) => drawCat(ph, sd, { char: ch, uid: 'f' + ch }), droop = s => (s.match(/Q(84|116) 57 /g) || []).length;
+        // игра 3.3: прищур — только у редких хитрецов (по seed); остальные хитрые — с открытыми глазами
+        let sqS = 0, opS = 0; for (let i = 1; i < 5000 && (!sqS || !opS); i++){ if (drawCat.squint(i)) sqS = sqS || i; else opS = opS || i; }
+        ok(droop(face('sleepy')) === 2 && droop(face('sly', sqS)) === 1 && droop(face('sly', opS)) === 0 && droop(face('proud')) === 0 && droop(face('busy')) === 0 && droop(face('calm')) === 0, 'Пункт 12: опущенные веки — только у сонного; редкий хитрый щурит один глаз');
+        { const R = mulberry32(3303), N = 20000; let sly = 0, sq = 0; for (let i = 0; i < N; i++){ const c = Cats.make({ g: Genetics.randomGenotype(R), name: 'К', seed: (R() * 4294967296) >>> 0 }); if (c.char === 'sly'){ sly++; if (drawCat.squint(c.seed)) sq++; } }
+          const w = CHARACTERS.find(c => c.id === 'sly').w / CHARACTERS.reduce((a, c) => a + c.w, 0), pAll = sq / N * 100;
+          ok(Math.abs(sly / N - w) < .012 && pAll >= .45 && pAll <= 1.1, `Игра 3.3: хитрых ${(sly / N * 100).toFixed(1)}% (частота характера прежняя), с прищуром — ${pAll.toFixed(2)}% всех котов (нужно 0,5–1%)`); }
+        { const D = Debug.GALLERY.concat(Debug.GALLERY2).filter(d => d.char === 'sly'), same = D.every(d => { const c = Cats.make({ g: Debug.geno(d.g), name: d.name, seed: d.seed, char: d.char, quirk: 0 }), v = playerView(c);
+            return v.seed === d.seed && v.char === 'sly' && droop(drawCat(v.pheno, v.seed, { char: v.char, uid: 'q' })) === (drawCat.squint(d.seed) ? 1 : 0); });
+          ok(D.length >= 3 && same, `Игра 3.3: тестовые коты режима разработчика (${D.length} хитрых) считают прищур так же, как обычные — по seed`); }
         ok(/Q109 106 111 100\.5/.test(face('proud')) && /Q110 103 112 98\.5/.test(face('sly')) && /Q84 72\.5 94 79/.test(face('busy')), 'Пункт 12: гордый — лёгкая улыбка, хитрый — ухмылка, деловой — мягкий сосредоточенный прищур'); }
       { // Пункт 13: крупный текст, контраст подписей, высокие кнопки фильтров
         const b0 = S.settings.bigText; BigText.set(true); const on = document.body.classList.contains('bigtext') && S.settings.bigText === true && !validateSave(S).length;
@@ -1446,10 +1460,11 @@ Object.assign(Debug, {
           ok(Garden.harvest(0).error && Garden.water(0).ok && Garden.water(0).error, 'Этап 5: сад — незрелое не собрать, полить можно один раз');
           g.beds[0].at -= 20 * 60e3 * .67 + 1000; const h = Garden.harvest(0); ok(h.n === 2 && g.bag.catgrass === 2 && g.beds[0] === null, 'Этап 5: полив ускоряет рост на треть, урожай — в мешок сада');
           Season.force = 'autumn'; Garden.plant(1, 'catgrass'); g.beds[1].at -= 21 * 60e3; ok(Garden.harvest(1).n === 3, 'Этап 5: осенью урожай на один больше');
-          Season.force = 'spring'; Garden.plant(2, 'mint'); ok(Math.abs(Garden.need(g.beds[2]) - 30 * 60e3 * .8) < 1, 'Этап 5: весной растёт на 20% быстрее');
+          Season.force = 'spring'; Garden.plant(2, 'mint'); ok(Math.abs(Garden.need(g.beds[2]) - PLANTS.mint.min * 60e3 * .8) < 1, 'Этап 5: весной растёт на 20% быстрее');
           const t0 = Items.count('treat'); ok(Garden.cook('salad').ok && Items.count('treat') === t0 + 1 && g.bag.catgrass === 3 && Garden.cook('pie').error, 'Этап 5: кухня — рецепт тратит урожай и даёт угощение');
           S.fish.bag = { gold: 2 }; g.bag.strawberry = 2; const c1 = S.coins; ok(Garden.cook('pie').ok && S.coins === c1 + 30 && !S.fish.bag.gold === false && S.fish.bag.gold === 1 && !g.bag.strawberry, 'Этап 5: пирог с рыбкой — монеты, рыба берётся из ведёрка');
-          const perHour = Math.max(...Object.entries(RECIPES).map(([, R]) => ((R.give.coins || 0) + (R.give.treat || 0) * BALANCE.spend.fair.treat) / Object.entries(R.need).reduce((t, [k, n]) => t + (k === 'fish' ? 20 : PLANTS[k].min / PLANTS[k].yield) * n, 0) * 60));
+          // игра 4.1: грядки втрое быстрее — считаем монеты кухни (угощения монет не приносят: только блеск на 6 ч и +20% к заказу, их польза ограничена числом котов)
+          const perHour = Math.max(...Object.entries(RECIPES).map(([, R]) => (R.give.coins || 0) / Object.entries(R.need).reduce((t, [k, n]) => t + (k === 'fish' ? 20 : PLANTS[k].min / PLANTS[k].yield) * n, 0) * 60));
           ok(perHour < 60, `Этап 5: кухня не выгоднее других занятий (~${Math.round(perHour)} монет в час с грядки)`);
           S.coins = 100; ok(TownDecor.buy('bench', 3).ok && S.coins === 50 && TownDecor.buy('lantern', 3).error && TownDecor.buy('__proto__', 4).error && TownDecor.buy('bench', 99).error && TownDecor.buy('fountain2', 4).error, 'Этап 5: украшение города — место одно, деньги проверяются');
           ok(TOWN_MAP.build(() => true).live.includes('translate(' + TDECOR_SPOTS[3].join(' ') + ')') && TownDecor.remove(3).ok && !TownDecor.st().at[3], 'Этап 5: украшение рисуется на карте и убирается');
@@ -1517,7 +1532,7 @@ Object.assign(Debug, {
         const j = Debug.jackSim(30000, 7), c2 = Debug.crashSim(30000, 9, 2), c5 = Debug.crashSim(30000, 10, 5);
         ok(j.rtp > .965 && j.rtp < 1.0, `Этап 2: «Мурджек» возвращает ${(j.rtp * 100).toFixed(1)}% ставок (цель 97–99%)`);
         ok(c2.rtp > .92 && c2.rtp < .99 && c5.rtp > .9 && c5.rtp < 1.01 && c2.max <= 50, `Этап 2: «Кот на шкафу» возвращает ${(c2.rtp * 100).toFixed(1)}% (×2) и ${(c5.rtp * 100).toFixed(1)}% (×5), максимум ×${c2.max}`);
-        ok(Jack.total(['ace:ginger', 'king:black']) === 21 && Jack.isJack(['ace:ginger', 'kit:tabby']) && Jack.total(['ace:ginger', 'ace:black', '9:calico']) === 21 && Jack.total(['king:black', 'queen:tabby', '5:ginger']) === 25 && Jack.shoe().length === 52 * CONFIG.casino.jack.decks, 'Этап 2: счёт муров (Мурлыка 1 или 11, картинки по 10), колода 52 × колоды');
+        ok(Jack.total(['ace:ginger', 'king:black']) === 21 && Jack.isJack(['ace:ginger', 'kit:tabby']) && Jack.total(['ace:ginger', 'ace:black', '9:calico']) === 21 && Jack.total(['king:black', 'queen:tabby', '5:ginger']) === 25 && Jack.shoe().length === 52 * CONFIG.casino.jack.decks, 'Этап 2: счёт очков (туз 1 или 11, картинки по 10), колода 52 × колоды');
         const keep = S, uc = UI.updateCoins; S = newState(); UI.updateCoins = () => {}; S.coins = 100;
         try { Casino.jackStart(20); const c0 = S.coins; Casino.settlePending(); const okJ = !S.casino.jack && S.coins >= c0;
           Casino.crashStart(40); const c1 = S.coins; Casino.settlePending(); const okC = !S.casino.crash && S.coins === c1 + 40;
@@ -1536,11 +1551,12 @@ Object.assign(Debug, {
         ok(FISH_IDS.every(id => FISH[id].desc && drawFish(id).length > 300 && !/filter|<script/.test(drawFish(id)) && Fishing.where(id).length > 2), 'Этап 2: у каждой рыбы своя картинка, описание и подпись «где клюёт»'); }
       ok(Math.abs(cnt.herring / 4000 - Fishing.chance('herring', 'cape', 1, 'all')) < .03, 'Волна 2: у маяка селёдка клюёт так часто, как написано');
       // живой город: маршруты горожан идут по дорогам, сценки внутри карты, нажатие на сценку даёт награду не чаще лимита
-      ok(TOWN_EAST.WALK.length >= 6 && TOWN_EAST.WALK.every(w => TOWN_EAST.FIG[w.kind] && w.route.every((k, i) => TOWN_MAP.nodes[k] && (i === 0 || TOWN_MAP.edges[w.route[i - 1]].includes(k)))), 'Волна 2: у каждого горожанина свой маршрут по дорогам');
+      ok(TOWN_EAST.WALK.length >= 1 && TOWN_EAST.WALK.every(w => w.kind === 'sheep' && TOWN_EAST.FIG[w.kind] && w.route.every((k, i) => TOWN_MAP.nodes[k] && (i === 0 || TOWN_MAP.edges[w.route[i - 1]].includes(k)))), 'Игра 2.1: гуляют только барашки, у каждого свой маршрут по дорогам');
       ok(Object.entries(TOWN_EAST.SCENES).length >= 5 && Object.entries(TOWN_EAST.SCENES).every(([id, s]) => s.at[0] > 40 && s.at[0] < TOWN_MAP.W - 40 && s.at[1] > 60 && s.at[1] < TOWN_MAP.H - 10 && s.text && TOWN_EAST.sceneArt(id).length > 50 && !/filter|<script|on\w+=/.test(TOWN_EAST.sceneArt(id))), 'Волна 2: сценки нарисованы внутри карты, без фильтров и скриптов');
       const cur1 = UI.current, c1 = S.coins, city1 = S.city ? JSON.parse(JSON.stringify(S.city)) : undefined, t1 = Items.count('treat'); UI.show('town');
-      const map = document.querySelector('.townmap'), node = map && UI.townScene('apples', map), r1 = node && UI.sceneTap(node);
-      ok(map && map.querySelectorAll('.rwalk').length >= 2 && node && r1 && (r1.coins >= 1 && r1.coins <= 3 || r1.treat || r1.smile), 'Волна 2: горожане гуляют, сценка появляется и по нажатию даёт маленькую награду или улыбку');
+      const map = document.querySelector('.townmap'), node = map && UI.townScene('nap', map), r1 = node && UI.sceneTap(node);
+      ok(map && map.querySelectorAll('.rwalk').length >= 1 && node && r1 && (r1.coins >= 1 && r1.coins <= 3 || r1.treat || r1.smile), 'Волна 2: барашки гуляют, сценка появляется и по нажатию даёт маленькую награду или улыбку');
+      if (node) UI.sceneBye(node);
       S.coins = c1; S.city = city1; if (Items.count('treat') > t1) Items.add('treat', t1 - Items.count('treat')); UI.show(cur1 || 'home'); }
     { // Правки 1.1: занятый кот (экспедиция, «Котик в гости») не скрещивается и не меняет дом; вернулся — снова можно
       const keep = S, ss = Save.schedule, pc = Places.canBreed, pair0 = UI.pair.slice(); S = newState(); S.flags.tutorial = TUTORIAL.done; Dynasty.quiet = true; Save.schedule = () => {}; Places.canBreed = () => true;
@@ -1571,7 +1587,7 @@ Object.assign(Debug, {
         S.casino.legAt = Date.now() - 7 * 864e5 - 1000; ok(!Casino.legWait() && /можно выиграть/.test(Casino.legText()) && Casino.give({ cat: 'legendary' }, mulberry32(4), 'wheel').cat, 'Правки 2.1: через 7 дней легендарный кот снова можно выиграть');
         ok(validateSave(S).length === 0 && (S.casino.legAt = 'x', validateSave(S).length > 0) && (S.casino.legAt = Date.now() + 9e9, validateSave(S).length > 0), 'Правки 2.1: поле S.casino.legAt строго проверяется');
         delete S.casino.legAt;
-        const z = Debug.casinoSim(200000); ok(z.slotJackpotPerPaid >= .013 && z.slotJackpotPerPaid <= .017 && z.slotReturn <= .9 && z.slotReturn >= .85 && Math.abs(z.wheelLegendary - .015) < .002 && Math.abs(z.wheelReturn - .78) < .03,
+        const z = Debug.casinoSim(200000); ok(z.slotJackpotPerPaid >= .013 && z.slotJackpotPerPaid <= .017 && z.slotReturn <= .95 && z.slotReturn >= .91 && Math.abs(z.wheelLegendary - .015) < .002 && z.wheelReturn >= .85 && z.wheelReturn <= .885, // игра 4.2: колесо 85–88%, слот 92–94%
           `Правки 2.1: casinoSim(200000) — слот: джекпот ${(z.slotJackpotPerPaid * 100).toFixed(2)}%, возврат ${(z.slotReturn * 100).toFixed(1)}%; колесо: ${(z.wheelLegendary * 100).toFixed(2)}% / ${(z.wheelReturn * 100).toFixed(1)}%`);
         // 2.2: 200 монет за день в одной игре — сверх 150 четверть; задание дня и первые проходы не урезаются; другая игра — свой счёт
         const B = BALANCE.daycap, per = BALANCE.play.per.drop, cap = BALANCE.play.cap.drop; let got = 0, raw = 0; const tk = Play.task; Play.task = () => ({ d: Casino.today(), g: 'sort', need: 1, done: 1 });
@@ -1625,6 +1641,211 @@ Object.assign(Debug, {
         ok(L2.state && Save.repaired && Save.repaired.m === 1 && b && b.reason === 'перед починкой' && b.raw === JSON.stringify(s2) && Object.keys(JSON.parse(localStorage.getItem(KEYS.save)).cats).length === 9,
           'Правки 4.1: при загрузке — исходник в резервной копии «перед починкой», починенное записано');
       } finally { K.forEach((k, i) => { if (keepLS[i] === null) localStorage.removeItem(k); else localStorage.setItem(k, keepLS[i]); }); Save.repaired = rp0; } }
+    { // Игра 1.1: розовый «!» происшествия нажимается (значок ловит касание сам, а не rect под ним); гуляющие коты и сценки — тоже
+      const keep = S, ss = Save.schedule, cur = UI.current, so = UI.openIncident, tp = UI.townPos; S = newState(); S.flags.tutorial = TUTORIAL.done; Save.schedule = () => {}; let opened = null;
+      try { const c = Cats.make({ g: Genetics.wildGenotype(mulberry32(8)), name: 'Тест', seed: 8 }); c.born = Date.now() - 864e5; c.grownAt = Date.now() - 1000; c.home = 'house'; S.cats[c.id] = c;
+        S.incident = { cur: INCIDENTS[0].id, at: Date.now(), last: 0, n: 0, prev: null }; UI.townPos = null; UI.show('home'); UI.show('town');
+        const map = document.querySelector('#scr-town .townmap'), sc = map.querySelector('.tscroll'), x = INCIDENTS[0]; sc.scrollLeft = x.at[0] - sc.clientWidth / 2; sc.scrollTop = x.at[1] - sc.clientHeight / 2;
+        const mk = map.querySelector('.tspr.incident'); mk.scrollIntoView({ block: 'center', inline: 'nearest' }); const b = mk.getBoundingClientRect(), hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height * .45);
+        UI.openIncident = z => { opened = z; }; hit && hit.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        const pe = n => n ? getComputedStyle(n).pointerEvents : '', wk = map.querySelector('.walker'), sn = UI.townScene(Object.keys(TOWN_EAST.SCENES)[0], map);
+        ok(hit && hit.closest('.tspr.incident') === mk && opened && opened.id === x.id && (!wk || pe(wk) !== 'none') && sn && pe(sn.querySelector('g')) !== 'none',
+          'Игра 1.1: elementFromPoint в центре «!» — сам значок, нажатие открывает происшествие; коты и сценки по-прежнему ловят нажатия');
+      } finally { S = keep; Save.schedule = ss; UI.openIncident = so; UI.townPos = tp; UI.show(cur || 'home'); } }
+    { // Игра 1.2: «+ Добавить кота» в фотоателье — в кадре 2 и 3 кота с правильными id (pickCat отдаёт id); «Забег» тоже получает кота
+      const keep = S, ss = Save.schedule; S = newState(); S.flags.tutorial = TUTORIAL.done; Save.schedule = () => {};
+      try { const R = mulberry32(12), ids = []; for (let i = 0; i < 4; i++){ const c = Cats.make({ g: Genetics.wildGenotype(R), name: 'Фото' + i, seed: 40 + i }); c.born = Date.now() - 864e5; c.grownAt = Date.now() - 1000; c.home = 'house'; S.cats[c.id] = c; ids.push(c.id); }
+        UI.openPhoto(); const top = () => [...document.querySelectorAll('.sheet')].pop(), names = () => [...top().querySelectorAll('.phcat .nm')].map(n => n.textContent), add = () => { const b = [...top().querySelectorAll('button')].find(x => x.textContent === '+ Добавить кота'); b && b.click(); const card = top().querySelector('.grid .card'); card && card.click(); };
+        add(); const two = names(); add(); const three = names(), want = three.map(n => Object.values(S.cats).find(c => c.name === n));
+        ok(two.length === 2 && three.length === 3 && new Set(three).size === 3 && want.every(Boolean) && !three.includes('?') && !top().querySelector('.phview').innerHTML.includes('undefined'),
+          `Игра 1.2: фотоателье — в кадре ${two.length}, потом ${three.length} кота с правильными id (${three.join(', ')})`);
+        UI.closeSheets(); let got = null; const rr = UI.raceRun; UI.raceRun = c => { got = c; }; UI.playRace(); const card = top() && top().querySelector('.grid .card'); card && card.click(); UI.raceRun = rr;
+        ok(got && got.id && S.cats[got.id] === got, 'Игра 1.2: «Кошачьи бега» получают кота, а не его id');
+      } finally { UI.closeSheets(); S = keep; Save.schedule = ss; } }
+    { // Игра 1.3: свайп между комнатами — порог 40 px, только горизонтальный, pointercancel не теряет жест; область комнаты — touch-action: pan-y
+      const cur = UI.current, hv = UI.houseView, rm = UI.room, fr = UI.flipRoom, keep = S, ss = Save.schedule; let flips = []; S = newState(); S.flags.tutorial = TUTORIAL.done; Save.schedule = () => {};
+      try { UI.houseView = false; UI.room = 'living'; UI.flipRoom = d => flips.push(d); UI.show('home'); UI.renderHome(); const room = document.querySelector('#scr-home .room');
+        const ev = (t, x, y) => room.dispatchEvent(new PointerEvent(t, { bubbles: true, pointerId: 7, isPrimary: true, clientX: x, clientY: y, button: 0 }));
+        ev('pointerdown', 200, 300); ev('pointerup', 155, 302); ev('pointerdown', 200, 300); ev('pointerup', 170, 302); ev('pointerdown', 200, 300); ev('pointerup', 150, 360);
+        ev('pointerdown', 100, 300); ev('pointermove', 160, 305); ev('pointercancel', 0, 0);
+        ok(room && flips.join() === '1,-1' && getComputedStyle(room).touchAction === 'pan-y', `Игра 1.3: свайп 45 px — листает, 30 px и вертикальный — нет, после pointercancel — по последней точке (${flips.join()})`);
+      } finally { UI.flipRoom = fr; UI.houseView = hv; UI.room = rm; S = keep; Save.schedule = ss; UI.show(cur || 'home'); } }
+    { // Игра 1.6: тени облаков внутри карты (едут вместе с ней), большого слоя 1600×900 с will-change нет; ночью теней нет. 1.7: оранжерея ночью — полупрозрачный свет, растения видны
+      const keep = S, ss = Save.schedule, cur = UI.current; S = newState(); S.flags.tutorial = TUTORIAL.done; Save.schedule = () => {}; S.proj = { greenhouse: Projects.price('greenhouse') };
+      try { S.settings.dayMode = 'day'; DayClock.cur = null; UI.show('home'); UI.show('town'); const m = document.querySelector('#scr-town .townmap'), sh = m && m.querySelector('.tstack > .tshade');
+        const day = sh && sh.querySelectorAll('.cl').length === 2 && !m.querySelector('.tsky, .tsky-in') && sh.nextElementSibling && sh.nextElementSibling.classList.contains('ttop');
+        S.settings.dayMode = 'night'; DayClock.cur = null; UI.show('home'); UI.show('town'); const m2 = document.querySelector('#scr-town .townmap');
+        ok(day && m2 !== m && !m2.querySelector('.tshade'), 'Игра 1.6: тени облаков лежат на карте (под котами и значками), без параллакса и слоя с will-change; ночью их нет');
+        const gl = TOWN_MAP._cache.east.sheets.map(h => TOWN_MAP.light('night', h.light, h.box)).join(''), gx = PROJECTS.find(p => p.id === 'greenhouse').at[0] - 30 + 5;
+        ok(/fill="#FFE9A8" opacity="0\.34"/.test(gl) && /fill="#5DBB8A" opacity="0\.62"/.test(gl) && !new RegExp(`<rect x="${gx}"[^>]*fill="#F5C04A"`).test(gl), 'Игра 1.7: оранжерея ночью — тёплое полупрозрачное стекло, растения светятся, сплошного жёлтого прямоугольника нет');
+      } finally { S = keep; Save.schedule = ss; DayClock.cur = null; UI.show(cur || 'home'); } }
+    { // Игра 1.5: Мурджек — обычная колода (2–10, В, Д, К, Т; ♥ ♦ красные, ♣ ♠ чёрные), id карт прежние; Мурджек на первой раздаче понятен; меньше «мур»
+      const all = JACK_SUITS.flatMap(s => JACK_RANKS.map(r => r + ':' + s.id)), svgs = all.map(c => CasinoArt.card(c));
+      const corner = c => { const m = CasinoArt.card(c).match(/<text[^>]*fill="([^"]+)"[^>]*>([^<]+)<\/text>/); return m ? [m[1], m[2]] : []; };
+      ok(all.length === 52 && svgs.every(s => s.startsWith('<svg') && !/NaN|undefined|filter/.test(s)) && ['kit', 'queen', 'king', 'ace'].map(r => corner(r + ':black')[1]).join('') === 'ВДКТ' && corner('10:ginger')[1] === '10'
+        && corner('5:ginger')[0] === CasinoArt.RED && corner('5:calico')[0] === CasinoArt.RED && corner('5:tabby')[0] === CasinoArt.INK && corner('5:black')[0] === CasinoArt.INK
+        && /туз ♠/.test(CasinoArt.cardName('ace:black')) && /♥/.test(CasinoArt.cardName('7:ginger')) && /♦/.test(CasinoArt.cardName('7:calico')) && /♣/.test(CasinoArt.cardName('7:tabby')) && JACK_RANKS.join() === '2,3,4,5,6,7,8,9,10,kit,queen,king,ace',
+        'Игра 1.5: 52 карты — 2–10, В, Д, К, Т; черви и бубны красные, пики и трефы чёрные; внутренние id прежние');
+      ok(/F5C04A/.test(CasinoArt.card('king:tabby')) && CasinoArt.card('queen:ginger').includes('#E86A86') && CasinoArt.card('kit:calico').length > CasinoArt.card('7:calico').length, 'Игра 1.5: король — кот в короне, дама — кошка с бантом, валет — котёнок-паж');
+      const keep = S, ss = Save.schedule, uc = UI.updateCoins, box = el('div'), res = el('div'); S = newState(); S.coins = 500; Save.schedule = () => {}; UI.updateCoins = () => {};
+      try { UI.casinoJack(box, res, () => {}); const J = UI._jack, end = { res: 'lose', pay: 0, stake: 10, p: ['9:ginger', '5:tabby'], d: ['ace:black', 'king:calico'] };
+        J.draw({ p: end.p, d: end.d }, true); const hidden = J.dRow.children[1].dataset.c; J.finish(end, true);
+        const txt = [J.dT, J.pT, J.say, res].map(n => n.textContent).join(' | '), rules = box.querySelector('.odds').textContent;
+        ok(hidden === 'back' && J.dRow.children[1].dataset.c === 'king:calico' && J.dRow.children[1].classList.contains('jflip') && /У дилера Мурджек — 21 с двух карт/.test(J.banner.textContent) && J.banner.classList.contains('on')
+          && J.dT.textContent === 'Дилер: 21' && J.pT.textContent === 'Ты: 14' && /так по правилам/.test(res.textContent) && S.casino.jackTip === 1 && validateSave(S).length === 0,
+          `Игра 1.5: Мурджек у дилера — карта переворачивается, плашка, подсказка при первом разе (${txt})`);
+        res.replaceChildren(); J.finish({ res: 'jack', pay: 25, stake: 10, p: ['ace:ginger', 'queen:tabby'], d: ['7:black', '9:calico'] }, true);
+        ok(/У тебя Мурджек! ×1,5/.test(J.banner.textContent) && !/так по правилам/.test(res.textContent) && J.pT.textContent === 'Ты: 21 (туз = 11)', 'Игра 1.5: Мурджек у игрока — «У тебя Мурджек! ×1,5», подсказка второй раз не показывается');
+        const lines = Object.values(JACK_LINES).flat().join(' '), murs = (lines + ' ' + rules).match(/мур(?!джек)/gi) || [];
+        ok(!murs.length && /примерно в 9 раздачах из 100/.test(rules) && /туз — 1 или 11/.test(rules) && (S.casino.jackTip = 2, validateSave(S).length > 0), `Игра 1.5: в репликах и правилах нет лишних «мур» (${murs.join(',')}), правило о первой раздаче есть; поле jackTip строго проверяется`);
+      } finally { S = keep; Save.schedule = ss; UI.updateCoins = uc; UI._jack = null; } }
+    { // Игра 2.1: жителей-прохожих нет — гуляют коты и барашки; голоса — мысли котов и окна; сценки с котами: 1–2 рядом со взглядом, сменяются; касание — мурчание и находка
+      const keep = S, ss = Save.schedule, cur = UI.current, tp = UI.townPos, rnd = Math.random, ls = UI._sceneLast; S = newState(); S.flags.tutorial = TUTORIAL.done; Save.schedule = () => {};
+      try { const R = mulberry32(21); for (let i = 0; i < 6; i++){ const c = Cats.make({ g: Genetics.wildGenotype(R), name: 'Кот' + i, seed: 2100 + i }); c.born = Date.now() - 864e5; c.grownAt = Date.now() - 1000; c.home = 'house'; S.cats[c.id] = c; }
+        S.settings.dayMode = 'day'; DayClock.cur = null; UI.townPos = null; UI._sceneLast = null; UI.show('home'); UI.show('town');
+        const m = document.querySelector('#scr-town .townmap'), sc = m.querySelector('.tscroll'), stack = m.querySelector('.tstack'), ids = Object.keys(TOWN_EAST.SCENES);
+        const rw = [...m.querySelectorAll('.rwalk')];
+        ok(rw.length >= 1 && rw.length <= 2 && rw.every(n => TOWN_EAST.WALK[+n.dataset.f].kind === 'sheep') && m.querySelectorAll('.walker').length >= 1 && ids.length >= 4 && ids.length <= 6 && ids.every(k => TOWN_EAST.SCENES[k].text && (TOWN_EAST.SCENES[k].cats || TOWN_EAST.SCENES[k].kits)),
+          `Игра 2.1: по городу гуляют коты и барашки (${rw.length}), жителей-прохожих нет; сценок с котами ${ids.length}`);
+        const look = (x, y) => { sc.scrollLeft = x - sc.clientWidth / 2; sc.scrollTop = y - sc.clientHeight / 2; }, bub = () => { const b = stack.querySelectorAll('.tbub'); return b.length ? b[b.length - 1].textContent : ''; };
+        look(360, 300); const cx = sc.scrollLeft + sc.clientWidth / 2, cy = sc.scrollTop + sc.clientHeight / 2, fake = [{ x: cx, y: cy, wait: 0, node: el('div'), folk: null }];
+        Math.random = () => .1; const t1 = UI.townChatter(fake, sc, stack), b1 = bub(); Math.random = () => .7; const t2 = UI.townChatter([], sc, stack), b2 = bub(); Math.random = rnd;
+        const allThink = [...CITY_TALK.think, ...CITY_TALK.thinkSnow, ...CITY_TALK.thinkRain, ...CITY_TALK.thinkNight];
+        ok(t1 === 'think' && allThink.includes(b1) && fake[0].wait > 0 && t2 === 'win' && CITY_TALK.win.includes(b2), `Игра 2.1: кот думает вслух («${b1}»), из окна окликает житель («${b2}»)`);
+        const [bx, by] = TOWN_EAST.SCENES.butterfly.at; look(bx, by); const pause = UI.townScenes(m), n1 = m.querySelector('.scene[data-s="butterfly"]');
+        ok(n1 && pause >= 20000 && n1.querySelector('.sprite') && n1.querySelector('.scstar') && n1._n1 && m.querySelectorAll('.scene').length === 1 && !/filter|<script/.test(n1.outerHTML), 'Игра 2.1: сценка с котом появляется там, куда смотрит игрок');
+        const c0 = S.coins, t0 = Items.count('treat'), r1 = UI.sceneTap(n1); n1._busy = false; const r2 = UI.sceneTap(n1);
+        ok(r1 && (r1.coins >= 1 && r1.coins <= 3 || r1.treat) && r2 && r2.again && !n1.querySelector('.scstar') && n1.isConnected && S.coins + Items.count('treat') === c0 + t0 + (r1.coins || 0) + (r1.treat || 0),
+          'Игра 2.1: касание сценки — мурчание и сердечки, в первый раз находка (1–3 монеты или угощение), второй раз без награды; сценка остаётся');
+        UI.townScene('yarn', m); UI.townScene('fence', m); UI._sceneLast = null; n1._until = 0; UI.townScenes(m);
+        const live = () => [...m.querySelectorAll('.scene:not(.bye)')].map(n => n.dataset.s).sort().join();
+        ok(n1.classList.contains('bye') && live().split(',').length === 2, `Игра 2.1: старая сценка уходит, одновременно живых сценок не больше двух (${live()})`);
+        const AL = document.getAnimations().filter(a => { const t = a.effect && a.effect.target; return a.playState === 'running' && a.constructor.name !== 'CSSTransition' && t && t.closest && t.closest('#scr-town .townmap'); }), anims = AL.length;
+        ok(anims <= 25, `Игра 2.1: со сценками в городе ${anims} анимаций (не больше 25)` + (anims > 25 ? ': ' + AL.map(a => (a.animationName || a.constructor.name) + '/' + (a.effect.target.getAttribute('class') || a.effect.target.tagName)).join(', ') : ''));
+        S.settings.dayMode = 'night'; DayClock.cur = null; UI.show('home'); UI.show('town'); const mN = document.querySelector('#scr-town .townmap'), scN = mN.querySelector('.tscroll');
+        scN.scrollLeft = bx - scN.clientWidth / 2; scN.scrollTop = by - scN.clientHeight / 2; UI.townScenes(mN); const noBf = !mN.querySelector('.scene');
+        const [nx, ny] = TOWN_EAST.SCENES.nap.at; scN.scrollLeft = nx - scN.clientWidth / 2; scN.scrollTop = ny - scN.clientHeight / 2; UI.townScenes(mN);
+        ok(noBf && mN.querySelector('.scene[data-s="nap"]') && mN.querySelectorAll('.rwalk').length === 1, 'Игра 2.1: ночью бабочек нет — кот спит на скамейке; гуляет один барашек');
+      } finally { Math.random = rnd; S = keep; Save.schedule = ss; DayClock.cur = null; UI.townPos = tp; UI._sceneLast = ls; UI.show(cur || 'home'); } }
+    { // Игра 3.2: свет в комнате мягче; выключатель «💡 Свет» вечером и ночью, состояние по комнатам в S.lights (строгая проверка)
+      const keep = S, ss = Save.schedule, cur = UI.current, room0 = UI.room, hv = UI.houseView, toast = UI.toast; S = newState(); S.flags.tutorial = TUTORIAL.done; Save.schedule = () => {}; UI.toast = () => {};
+      try { const V = v => RoomLight.valid(v);
+        ok(V(undefined) && V({}) && V({ living: false }) && !V({ living: true }) && !V({ nope: false }) && !V([]) && !V(JSON.parse('{"__proto__":false}')) && !V('x'), 'Игра 3.2: поле S.lights строго проверяется (только комнаты и только false)');
+        const bad = JSON.parse(JSON.stringify(S)); bad.lights = { living: 1 }; const e1 = validateSave(bad); const fx = repairSave(bad);
+        ok(e1.includes('свет в комнатах') && bad.lights === undefined && !validateSave(bad).length && fx.n >= 1, 'Игра 3.2: сломанное S.lights — ошибка проверки, мягкая починка убирает только его');
+        const t1 = RoomLight.toggle('living'), off = S.lights && S.lights.living === false, t2 = RoomLight.toggle('living');
+        ok(t1 === false && off && t2 === true && S.lights === undefined && RoomLight.toggle('nope') === null, 'Игра 3.2: выключатель запоминает комнату, при включении поле убирается');
+        const maxR = s => Math.max(0, ...[...s.matchAll(/r="([\d.]+)" fill="url\(#aGlowWarm\)" opacity="([\d.]+)"/g)].map(m => +m[1] * +m[2]));
+        const lit = RoomArt.build('living', 'night', 0, 3, 0), dk = RoomArt.build('living', 'night', 0, 3, 1);
+        ok(maxR(RoomArt.lamp(100, 40, 'pendant', 'night')) <= 40 && maxR(lit) <= 50 && (dk.match(/aGlowWarm/g) || []).length < (lit.match(/aGlowWarm/g) || []).length && dk.includes('aGlowCool'),
+          `Игра 3.2: свет мягче (ореол × яркость не больше ${maxR(lit).toFixed(0)}), при выключенном — лампы и люстра гаснут, из окна лунный свет`);
+        S.settings.dayMode = 'night'; DayClock.cur = null; UI.houseView = false; UI.room = 'living'; UI.show('home'); UI.renderHome();
+        const b1 = document.querySelector('#scr-home .room .lightbtn'); b1 && b1.click(); const b2 = document.querySelector('#scr-home .room .lightbtn');
+        const fg = document.querySelector('#scr-home .room svg.rmfg'), bg = document.querySelector('#scr-home .room svg.rmbg');
+        ok(b1 && !b1.classList.contains('off') && b2 && b2.classList.contains('off') && S.lights.living === false && fg && fg.innerHTML.includes('#14123A') && bg && bg.innerHTML.includes('aGlowCool'),
+          'Игра 3.2: ночью в комнате кнопка «💡 Свет»; нажатие выключает свет — темнее, лунный свет, кнопка помнит состояние');
+        S.settings.dayMode = 'day'; DayClock.cur = null; UI.renderHome();
+        ok(!document.querySelector('#scr-home .room .lightbtn') && RoomLight.dark('living', 'day') === false, 'Игра 3.2: днём кнопки нет и в комнате светло');
+      } finally { S = keep; Save.schedule = ss; UI.toast = toast; DayClock.cur = null; UI.room = room0; UI.houseView = hv; RoomArt._c.clear(); UI.show(cur || 'home'); } }
+    { // Игра 4: реальное время ×3 короче (награды прежние), казино щедрее, «Сокровища» с дневным пределом
+      const keep = S, ss = Save.schedule, uc = UI.updateCoins, q = Dynasty.quiet; S = newState(); S.flags.tutorial = TUTORIAL.done; Save.schedule = () => {}; UI.updateCoins = () => {}; Dynasty.quiet = true;
+      try { const mins = o => Object.values(o).map(x => x.min).join('/');
+        ok(mins(PLANTS) === '7/10/15/20/40/60' && ['forest', 'lake', 'ruins', 'mountains'].map(k => TRIP_LOCS[k].min).join('/') === '10/20/30/40' && CONFIG.growMinutes.min === 15 && CONFIG.growMinutes.max === 30
+          && BALANCE.missions.night.cooldownH === 2 && LEND_HOSTS.every(h => h.days * LEND_HOURS >= 8 && h.days * LEND_HOURS <= 16),
+          `Игра 4.1: сад ${mins(PLANTS)} мин, экспедиции ${['forest', 'lake', 'ruins', 'mountains'].map(k => TRIP_LOCS[k].min).join('/')} мин, котята ${CONFIG.growMinutes.min}–${CONFIG.growMinutes.max} мин, ночные дела раз в ${BALANCE.missions.night.cooldownH} ч, «Котик в гости» 8–16 ч`);
+        ok(CONFIG.strays.hours === 16 && BALANCE.income.town.maxHours === 12 && CONFIG.treat.hours === 6 && BALANCE.missions.long.lendDay === 20 && TRIP_LOCS.forest.coins === 22 && PLANTS.pumpkin.yield === 1,
+          'Игра 4.1: бродячие (16 ч), копилка города (12 ч), сияние угощения (6 ч) и награды не тронуты');
+        const h = LEND_HOSTS.find(x => x.days === 2), cat = Cats.make({ g: Debug.geno({ fluffy:'fluffy', swim:'swim', strong:'strong' }), name: 'Гость', seed: 7 }); cat.grownAt = 0; Cats.add(cat);
+        const now = Date.now(), lc = Longplay.lendCats; Longplay.lendCats = () => [cat]; const r1 = Longplay.lendStart(h.id, cat.id, now); Longplay.lendCats = lc;
+        ok(r1.ok && S.lend.until - now === 16 * 36e5 && Longplay.valid(S), 'Игра 4.1: «Котик в гости» на «два дня» — 16 ч, поле проходит проверку'); delete S.lend;
+        const O = Casino.slotOdds(); ok(O.coinReturn >= .92 && O.coinReturn <= .94 && BALANCE.casino.crash.rtp === .97 && BALANCE.casino.wheel.find(x => x.id === 'legendary').w === 1.5 && BALANCE.casino.legDays === 7,
+          `Игра 4.2: слот возвращает ${(O.coinReturn * 100).toFixed(1)}% (точно), «Кот на шкафу» ${BALANCE.casino.crash.rtp * 100}%, легенда 1,5% и раз в 7 дней — как было`);
+        const relax = sc => Match3.finish({ mode: 'relax', score: sc, over: 'out' }, () => .99); let got = 0, raw = 0, last = null;
+        for (let i = 0; i < 12; i++){ last = relax(MATCH.relaxPer * MATCH.relaxMax); got += last.coins; raw += last.full || last.coins; }
+        ok(raw > BALANCE.daycap.full && got < raw && DayCap.used('match') === raw && last.cut > 0 && /Сегодня по полной цене: 150 из 150/.test(DayCap.text('match')) && DayCap.valid(S.daycap) && !validateSave(S).length,
+          `Игра 4.3: «Сокровища» — за день ${raw} монет по счёту, выплачено ${got} (сверх ${BALANCE.daycap.full} — четверть); ${DayCap.text('match')}`);
+        const c0 = S.coins, w1 = Match3.finish({ mode: 'level', level: 0, score: 999, over: 'win' }, () => .99);
+        ok(w1.coins === MATCH.levels[0].coins && !w1.cut && S.coins === c0 + w1.coins && !DayCap.valid({ d: 'x', g: { matchx: 1 } }), 'Игра 4.3: первый проход уровня не урезается; чужие ключи в S.daycap отклоняются');
+      } finally { S = keep; Save.schedule = ss; UI.updateCoins = uc; Dynasty.quiet = q; } }
+    { // Игра 5: прогулка без покадрового цикла (анимации браузера), за краем — без анимаций; смена света на листе за краем — на паузе, показался — догоняет
+      const keep = S, ss = Save.schedule, cur = UI.current, tp = UI.townPos; S = newState(); S.flags.tutorial = TUTORIAL.done; Save.schedule = () => {};
+      try { const R = mulberry32(55); for (let i = 0; i < 8; i++){ const c = Cats.make({ g: Genetics.wildGenotype(R), name: 'Кот' + i, seed: 5500 + i }); c.born = Date.now() - 864e5; c.grownAt = Date.now() - 1000; c.home = 'house'; S.cats[c.id] = c; }
+        S.settings.dayMode = 'day'; DayClock.cur = null; UI.townPos = [0, 0]; UI.show('home'); const t0 = Anim.tasks.size; UI.show('town');
+        const m = document.querySelector('#scr-town .townmap'), W = [...m.querySelectorAll('.walker, .rwalk')].map(n => n._w).filter(Boolean);
+        ok(W.length >= 3 && Anim.tasks.size === t0 && W.every(w => Number.isFinite(w.x) && Number.isFinite(w.y)), `Игра 5: гуляющих ${W.length}, покадрового цикла в городе нет (задач кадра ${Anim.tasks.size})`);
+        const w = W[0]; w.wait = 5000; ok(!w.seg && w.wait > 4000 && Number.isFinite(w.x), 'Игра 5: «постой» (wait) останавливает гуляющего на месте');
+        const bad = W.filter(x => x.box.classList.contains('far') && x.box.getAnimations().some(a => a.playState === 'running'));
+        ok(!bad.length, `Игра 5: у гуляющих за краем движение не анимируется (${bad.length})`);
+        { const w2 = W[1], a = w2.box.animate([{ transform: 'translate(0px,0px)' }, { transform: 'translate(4px,0px)' }], 8000); clearTimeout(w2.timer); w2.timer = 0;
+          w2.seg = { x0: w2.px, y0: w2.py, x1: w2.px + 4, y1: w2.py, dur: 8000, t0: performance.now(), anim: a };
+          UI.show('breed'); const paused = a.playState === 'paused'; UI.show('town'); const back = a.playState === 'running'; a.cancel(); w2.seg = null;
+          ok(paused && back, 'Полировка: ушли с экрана города — идущие коты на паузе (скрытый экран не грузит процессор), вернулись — идут дальше'); }
+        const sh = [...m.querySelectorAll('.tsheet')]; sh.forEach(s => s.classList.add('off')); sh[0].classList.remove('off');
+        DayClock.fadeTown(m, 'sunset', 25); const off = sh.find(s => s.classList.contains('off') && s._fade), on = sh[0]._fade;
+        ok(off && on && off._fade.A.every(a => a.playState === 'paused') && on.A.every(a => a.playState === 'running'), 'Игра 5: смена света идёт только на видимом листе, за краем — на паузе');
+        off._fade.T0 -= 10000; off._fade.sync(true); const ct = off._fade.A[0].currentTime;
+        ok(ct >= 9900 && ct <= 11000 && off._fade.A.every(a => a.playState === 'running'), `Игра 5: показавшийся лист догоняет общее время перехода (${Math.round(ct)} мс)`);
+      } catch (e) { ok(false, 'Игра 5: ошибка проверки — ' + e.message); }
+      finally { S = keep; Save.schedule = ss; DayClock.cur = null; UI.townPos = tp; UI.show(cur || 'home'); } }
+    { // Полировка B: мелочи на полу у стены (прячутся под напольным декором игрока), вид из окна по сезону, труба дома на скате
+      const sf = Season.force, hf = Holiday.force;
+      try { const all = ROOM_IDS.map(r => RoomArt.props(r)), inRoom = all.every(P => P.length === 2 && P.every(q => q[0] >= 22 && q[2] <= 338 && q[1] >= 70 && q[3] <= 150 && !/filter|NaN|undefined/.test(q[4])));
+        const id = Object.keys(DECOR).find(k => Decor.kind(k) !== 'wall'), q = RoomArt.props('living')[0], hit = RoomArt.propMask('living', [{ i: id, x: (q[0] + q[2]) / 2, y: (q[1] + q[3]) / 2 }]), far = RoomArt.propMask('living', [{ i: id, x: 180, y: 250 }]);
+        ok(inRoom && hit === 1 && far === 0 && !RoomArt.build('living', 'day', 0, 0, 0, 1).includes(q[4]) && RoomArt.build('living', 'day', 0, 0, 0, 0).includes(q[4]) && !RoomArt.build('living', 'day', 0, 3, 0, 0).includes(q[4]),
+          `Полировка B: в каждой комнате 2 мелочи у стены (между углами, без NaN); декор игрока на месте мелочи прячет её (${id}); на 3-й отделке цветок не дублируется кадкой`);
+        const look = s => { RoomArt._sea = null; Season.force = s; Holiday.force = s === 'winter' ? true : null; return RoomArt.view(0, 0, 60, 40, 'day', 'town'); };
+        const w = look('winter'), a = look('autumn'), sp = (Season.force = 'spring', RoomArt._sea = null, RoomArt.view(0, 0, 60, 40, 'day', 'hills')), su = look('summer');
+        ok(/stroke="#FFFFFF"/.test(w) && /#F08A4B/.test(a) && /#F2A3B5/.test(sp) && !/#F08A4B|stroke="#FFFFFF"/.test(su), 'Полировка B: за окном зимой снег, осенью рыжие листья, весной цветы, летом как было');
+        HouseArt._c.clear(); ok(HouseArt.shell('day', ['living']).includes('M300 154 v-56'), 'Полировка B: труба на разрезе дома уходит под черепицу (без просвета над скатом)'); }
+      catch (e) { ok(false, 'Полировка B: ошибка проверки — ' + e.message); }
+      finally { Season.force = sf; Holiday.force = hf; RoomArt._sea = null; RoomArt._c.clear(); } }
+    { // Полировка D: зона нажатия мелких кнопок не меньше 44 px (невидимый край), поля ввода 44 px
+      const box = el('div', { style: 'position:absolute;left:-999px;top:0' }), b1 = el('button', { class: 'btn small', text: 'Вет' }), b2 = el('button', { class: 'gear' }), b3 = el('button', { class: 'chip', text: 'Площадь' }), inp = el('input', { type: 'text' });
+      box.append(b1, b2, b3, inp); document.body.append(box);
+      const hh = e => { const b = getComputedStyle(e, '::before'); return b.content !== 'none' && b.position === 'absolute' ? parseFloat(b.height) : e.getBoundingClientRect().height; }, hs = [b1, b2, b3].map(hh);
+      ok(hs.every(h => h >= 44) && inp.getBoundingClientRect().height >= 44 && b1.getBoundingClientRect().height < 40, `Полировка D: мелкие кнопки, шестерёнки и чипы нажимаются по зоне не меньше 44 px (${hs.map(Math.round).join(', ')}), сами остались прежнего размера; поле ввода 44 px`);
+      box.remove(); }
+    { // Полировка E: доска заданий — пробковое поле, задания приколоты кнопками (только CSS)
+      const sh = UI.openBoard && UI.openBoard('orders'), bb = sh && document.querySelector('.boardsheet .bbody'), card = bb && bb.querySelector(':scope > .order');
+      const bgOk = !!bb && /radial-gradient/.test(getComputedStyle(bb).backgroundImage), pin = card ? getComputedStyle(card, '::before') : null;
+      ok(!sh || (bgOk && (!card || (pin.content !== 'none' && pin.position === 'absolute'))), 'Полировка E: доска заданий — пробковое поле, у каждого задания кнопка-гвоздик (цвет по разделу)');
+      if (sh) sh.close(); }
+    { // Полировка F: огоньки колеса — 4 группы (бегущий огонёк, 4 анимации вместо 28); под открытым окном анимации экрана на паузе
+      const w = WheelArt.svg(0), groups = (w.match(/<g class="wbulb"/g) || []).length, bulbs = (w.slice(w.indexOf('class="wbulb"')).match(/r="4" fill="#FFE27A"/g) || []).length;
+      let rule = false; for (const ss of document.styleSheets){ try { for (const r of ss.cssRules) if (r.selectorText && r.selectorText.includes('body.sheeton .screen.on') && /paused/.test(r.cssText)) rule = true; } catch (e) {} }
+      ok(groups === 4 && bulbs === 28 && rule, `Полировка F: на ободе колеса 28 огоньков в 4 группах (${groups}); пока открыто окно — анимации экрана под ним стоят`); }
+    { // Полировка G: общий экран итогов мини-игр с дневной строкой; фон рыбалки в стиле игры (поплавок и волна на месте)
+      let called = 0; const sh = UI.resultSheet({ icon: '🏆', title: 'Проверка', main: 'Очки: 5.', gains: ['+3 монет', ''], notes: ['', 'Заметка'], cap: DayCap.text('drop') + ' (эта игра)', buttons: [['Ещё раз', () => called++]] });
+      const box = sh.sh, gains = box.querySelectorAll('.resgain span').length, capOk = /Сегодня по полной цене: \d+ из \d+/.test((box.querySelector('.rescap') || {}).textContent || '');
+      box.querySelector('.row .btn').click();
+      ok(box.classList.contains('ressheet') && gains === 1 && capOk && box.querySelectorAll('.resnote').length === 1 && called === 1 && !sh.bg.isConnected, 'Полировка G: единый экран итогов — медальон, награды плашками, строка «Сегодня по полной цене…», кнопка закрывает окно и запускает действие');
+      const sv = ['port', 'park', 'cape'].map(p => UI.fishSceneSvg(p));
+      ok(sv.every(s => /class="bob"/.test(s) && /class="wave"/.test(s) && /cx="262" cy="132"/.test(s) && !/NaN|undefined|filter/.test(s) && (s.match(/<[a-z]/g) || []).length < 120), 'Полировка G: фон рыбалки (причал, пруд, маяк) — в стиле игры, без фильтров; поплавок и волна на прежнем месте'); }
+    { // Полировка H: пустые состояния — спящий котик и подсказка; подсказка выводится как текст
+      const e = UI.emptyState('<b>проверка</b>', 'bempty'), sv = e.querySelector('.emptyart svg');
+      ok(e.classList.contains('empty') && e.classList.contains('bempty') && !!sv && !/NaN|undefined|filter/.test(sv.outerHTML) && sv.querySelectorAll('*').length < 30 && e.querySelector('p').textContent === '<b>проверка</b>' && !e.querySelector('p b'), 'Полировка H: пустое состояние — спящий котик (меньше 30 узлов) и подсказка только текстом'); }
+    { // Игра 6: настоящие сохранения старых сборок (test-saves.js: основная игра, версии 1–8, и опубликованные беты) — переход без потерь
+      const T = typeof TEST_SAVES !== 'undefined' ? TEST_SAVES : null, J = x => JSON.stringify(x);
+      ok(!!T && Object.keys(T.saves).length >= 12, 'Игра 6: образцы старых сохранений загружены (' + (T ? Object.keys(T.saves).join(', ') : 'нет файла test-saves.js') + ')');
+      for (const [k, obj] of Object.entries(T ? T.saves : {})){ const raw = J(obj), o = JSON.parse(raw), r = Save.parseRaw(raw), s = r.state, bad = [];
+        if (!s) bad.push(r.error); else {
+          if (r.repaired) bad.push('сработала починка'); const ve = validateSave(s); if (ve.length) bad.push('проверка: ' + ve.join(', '));
+          for (const [id, c] of Object.entries(o.cats)){ const n = s.cats[id];
+            if (!n || n.name !== c.name || n.home !== c.home || (n.room || null) !== (c.room || null) || n.seed !== c.seed || J(n.know || {}) !== J(c.know || {}) || J(n.parents || null) !== J(c.parents || null)
+              || Object.entries(c.g).some(([g, a]) => J(n.g[g]) !== J(a)) || GENE_IDS.some(g => !Array.isArray(n.g[g]))) bad.push('кот ' + c.name); }
+          if (J(o.notebook || {}) !== J(s.notebook || {})) bad.push('заметки'); if (o.coins !== s.coins) bad.push('монеты');
+          for (const f of ['orders', 'puzzles', 'items', 'rel', 'fish', 'match', 'proj', 'ach', 'garden', 'w3', 'custom']) if (o[f] !== undefined && J(o[f]) !== J(s[f])) bad.push(f);
+          if (o.decor && (J(o.decor.owned) !== J(s.decor.owned) || J(o.decor.placed.map(p => p.i + '@' + (p.r || 'living')).sort()) !== J(s.decor.placed.map(p => p.i + '@' + p.r).sort()))) bad.push('декор');
+          if (o.rooms && J(o.rooms.open) !== J(s.rooms.open)) bad.push('комнаты'); if (o.town && o.town.open && J(o.town.open) !== J(s.town.open)) bad.push('здания');
+          if (o.album && o.album.length !== s.album.length) bad.push('альбом'); if (o.wait && J(o.wait.map(c => c.id)) !== J(s.wait.map(c => c.id))) bad.push('у порога');
+          if (o.strays && o.strays.list && J(o.strays.list.map(c => c.id)) !== J(s.strays.list.map(c => c.id))) bad.push('бродяги');
+          if (o.dyn){ let L = 1; DYN_LEVELS_V8.forEach((t, i) => { if (o.dyn.xp >= t) L = i + 1; }); if ((o.saveVersion >= 9 ? Dynasty.level(o.dyn.xp) : L) !== Dynasty.level(s.dyn.xp) || J(o.dyn.got) !== J(s.dyn.got)) bad.push('уровень и мифические'); } }
+        ok(!bad.length, `Игра 6: сохранение ${k} (версия ${o.saveVersion}, котов ${Object.keys(o.cats).length}) → версия ${s ? s.saveVersion : '?'} без потерь${bad.length ? ': ' + bad.slice(0, 4).join('; ') : ''}`); }
+      for (const [k, code] of Object.entries(T ? T.codes : {})){ let st = null; try { st = Save.parseRaw(deobfuscate(code.slice(9), SAVE_KEY)).state; } catch (e) {}
+        ok(code.startsWith('MURSAVE1.') && !!st && J(Object.keys(st.cats).sort()) === J(Object.keys(T.saves[k].cats).sort()), `Игра 6: код сохранения ${k} из старой сборки загружается`); }
+      for (const c of (T ? T.cats : [])){ let p = null; try { p = CatCode.decode(c.code); } catch (e) {}
+        ok(!!p && p.name === c.name && Object.entries(c.g).every(([g, a]) => J(p.g[g]) === J(a)), `Игра 6: код кота «${c.name}» из сборки ${c.from} принят, гены прежние`); }
+    }
     const fails = out.filter(x => x.startsWith('FAIL')).length;
     out.unshift(`Итого: ${out.length} проверок, ошибок: ${fails}`);
     return out;
@@ -1642,6 +1863,30 @@ Object.assign(Debug, {
       const before = localStorage.getItem(KEYS.save); let thrown = false; try { await Save.importAny(c2.slice(0, -20)); } catch (e) { thrown = true; }
       ok(thrown && localStorage.getItem(KEYS.save) === before, 'Правки 4.2: испорченный сжатый код не трогает текущее сохранение');
     } catch (e) { ok(false, 'Правки 4.2: ошибка проверки — ' + e.message); }
+    { // Игра 1.4: слот — после остановки видны ровно r.grid, нижний ряд не обрезан, в момент settle() картинка не сдвигается ни на пиксель
+      const keep = S, ss = Save.schedule, box = el('div'), res = el('div'), snaps = []; S = newState(); S.flags.tutorial = TUTORIAL.done; S.coins = 1000; Save.schedule = () => {};
+      box.style.cssText = 'position:fixed;left:0;top:0;width:360px;z-index:99999;background:#fff'; document.body.append(box);
+      try { const vis = rl => { const R0 = rl.getBoundingClientRect(), top = R0.top + rl.clientTop, bot = top + rl.clientHeight;
+          return [...rl.firstChild.children].map(d => { const b = d.getBoundingClientRect(); return { k: d.dataset.k, t: b.top - top, bot: b.bottom - top, h: rl.clientHeight }; }).filter(x => x.bot > .5 && x.t < x.h - .5); };
+        UI._slotWatch = (i, rl, pre, r) => { if (!pre) return vis(rl); snaps.push({ i, pre, post: vis(rl), want: SlotReel.col(r.grid, i) }); };
+        UI.casinoSlot(box, res, () => {}, () => {}); box.querySelector('.btn').click();
+        await new Promise(done => { const t0 = Date.now(), f = () => snaps.length >= 3 || Date.now() - t0 > 9000 ? done() : setTimeout(f, 50); f(); });
+        const same = s => s.pre.length === 3 && s.post.length === 3 && s.pre.every((p, j) => p.k === s.post[j].k && Math.abs(p.t - s.post[j].t) < .5);
+        const fit = s => s.post.every((p, j) => p.k === s.want[j] && p.t > -.5 && p.bot <= p.h + .5);
+        ok(snaps.length === 3 && snaps.every(same) && snaps.every(fit) && snaps.map(s => s.i).join() === '0,1,2',
+          `Игра 1.4: слот встал ровно на выпавшее (${snaps.map(s => s.post.map(p => p.k).join('/')).join(' | ')}), нижний ряд целиком, settle() без рывка, барабаны по очереди`);
+      } catch (e) { ok(false, 'Игра 1.4: ошибка проверки — ' + e.message); }
+      finally { UI._slotWatch = null; box.remove(); S = keep; Save.schedule = ss; } }
+    { // Игра 2.1: спрайты за краем видимой части карты стоят на паузе — их анимации не крутятся
+      const keep = S, ss = Save.schedule, cur = UI.current, tp = UI.townPos; S = newState(); S.flags.tutorial = TUTORIAL.done; Save.schedule = () => {};
+      try { const R = mulberry32(22); for (let i = 0; i < 8; i++){ const c = Cats.make({ g: Genetics.wildGenotype(R), name: 'Кот' + i, seed: 2200 + i }); c.born = Date.now() - 864e5; c.grownAt = Date.now() - 1000; c.home = 'house'; S.cats[c.id] = c; }
+        S.settings.dayMode = 'day'; DayClock.cur = null; UI.townPos = [0, 0]; UI.show('home'); UI.show('town');
+        const m = document.querySelector('#scr-town .townmap'), sc = m.querySelector('.tscroll'); sc.scrollLeft = 0; sc.scrollTop = 0; UI.townScene('nap', m);
+        await new Promise(r => setTimeout(r, 300));
+        const far = [...m.querySelectorAll('.tspr.far')], run = document.getAnimations().filter(a => { const t = a.effect && a.effect.target; return a.playState === 'running' && t && t.closest && t.closest('.tspr.far'); });
+        ok(far.length >= 1 && m.querySelector('.scene[data-s="nap"]').classList.contains('far') && !run.length, `Игра 2.1: за краем карты на паузе ${far.length} спрайтов, крутящихся анимаций у них нет (${run.length})`);
+      } catch (e) { ok(false, 'Игра 2.1: ошибка проверки паузы — ' + e.message); }
+      finally { S = keep; Save.schedule = ss; DayClock.cur = null; UI.townPos = tp; UI.show(cur || 'home'); } }
     return out;
   },
 });

@@ -38,13 +38,24 @@ const DayClock = {
     return true; },
   /** Город: свет новой фазы — отдельный слой; старый и новый слои плавно меняют только opacity (город не перерисовывается). */
   fadeTown(w, p, fade){ // волна 2: у каждого листа карты свой слой света
+    const T0 = performance.now(), dur = fade * 1000;
     for (const sh of w.querySelectorAll('.tsheet')){ const olds = [...sh.querySelectorAll('.tlight')];
       const tmp = document.createElement('div'); tmp.innerHTML = TOWN_MAP.lightFor(p, sh.dataset.s); const fresh = tmp.firstElementChild; if (!fresh) continue;
       fresh.style.transitionDuration = fade + 's'; sh.append(fresh);
       if (!fade){ olds.forEach(o => o.remove()); continue; }
+      if (typeof fresh.animate === 'function'){ this.fadeSheet(sh, fresh, olds, T0, dur); continue; }
       fresh.style.opacity = '0'; void fresh.getBoundingClientRect();
       requestAnimationFrame(() => { fresh.style.opacity = '1'; olds.forEach(o => { o.style.transitionDuration = fade + 's'; o.style.opacity = '0'; }); });
       setTimeout(() => olds.forEach(o => o.remove()), fade * 1000 + 300); } },
+  /** Игра 5: плавная смена света на одном листе — анимацией браузера (её ведёт видеокарта). Лист за краем экрана (.off) стоит на паузе:
+      там анимация не может уйти в видеокарту и стоила главному потоку ~60% (×4). Лист показался — анимация догоняет общее время (sync), без шва между листами. */
+  fadeSheet(sh, fresh, olds, T0, dur){ const ease = 'ease-in-out', A = [];
+    for (const o of olds){ const v = +getComputedStyle(o).opacity; o.getAnimations().forEach(a => a.cancel()); o.style.transition = 'none'; o.style.opacity = '0';
+      A.push(o.animate([{ opacity: v }, { opacity: 0 }], { duration: dur, easing: ease })); }
+    fresh.style.transition = 'none'; fresh.style.opacity = '1'; A.push(fresh.animate([{ opacity: 0 }, { opacity: 1 }], { duration: dur, easing: ease }));
+    const F = sh._fade = { A, T0, dur, sync: on => { for (const a of A){ if (on){ a.currentTime = Math.min(dur, performance.now() - F.T0); a.play(); } else a.pause(); } } };
+    if (sh.classList.contains('off')) F.sync(false);
+    setTimeout(() => { olds.forEach(o => o.remove()); A.forEach(a => a.cancel()); if (sh._fade === F) delete sh._fade; }, dur + 300); },
   /** Комната дома: новая картинка фазы строится один раз, старая растворяется поверх неё. */
   fadeRoom(fade){ const room = document.querySelector('#scr-home .room'); if (!room) return;
     const olds = [...room.querySelectorAll('svg.rm')], old = olds[0], fresh = UI.roomBlock().find(n => n.classList && n.classList.contains('room')); if (!fresh) return;

@@ -28,12 +28,12 @@ Object.assign(UI, {
       code, el('div', { class: 'row' }, el('button', { class: 'btn alt', text: 'Добавить друга', onclick: () => { const r = Play.addFriend(code.value); if (r.error) return this.toast(r.error); code.value = ''; drawF(); this.toast(`Рекорды ${r.name} добавлены!`); } })),
       el('div', { class: 'row' }, el('button', { class: 'btn alt', text: 'Закрыть', onclick: () => sh.close() }))); },
   playGame(id){ if (id === 'drop') return this.playDrop(); if (id === 'g2048') return this.play2048(); return this.playSort(Play.st().sortLv); },
-  playEnd(id, r, again){ let sh; if (r.rec) { Sound.play('fanfare'); FX.burst(innerWidth / 2, innerHeight / 3, 20); } else Sound.play('chime');
-    sh = this.sheet(el('div', { class: 'title', text: r.rec ? 'Новый рекорд! 🏆' : 'Партия окончена' }), el('p', { style: 'font-weight:800;text-align:center', text: `Очки: ${r.score}. Рекорд: ${Play.st().best[id] || 0}.` }),
-      el('p', { class: 'muted', style: 'text-align:center', text: [r.coins ? `+${r.coins} монет` : 'Монет в этот раз нет — но было весело.', r.task ? 'Задание дня выполнено!' : ''].filter(Boolean).join(' ') }),
-      r.cut ? el('p', { class: 'muted', style: 'text-align:center', text: `Сегодня эта игра уже принесла много монет — сверх ${BALANCE.daycap.full} за день идёт четверть (вместо ${r.base} — ${r.base - r.cut}). Завтра снова полная цена.` }) : null,
-      el('p', { class: 'muted', style: 'text-align:center', text: DayCap.text(id) + ' (эта игра)' }),
-      el('div', { class: 'row' }, el('button', { class: 'btn', text: 'Ещё раз', onclick: () => { sh.close(); again(); } }), el('button', { class: 'btn alt', text: 'Во дворик', onclick: () => { sh.close(); this.openPlayground(); } }))); },
+  playEnd(id, r, again){ if (r.rec) { Sound.play('fanfare'); FX.burst(innerWidth / 2, innerHeight / 3, 20); } else Sound.play('chime');
+    // полировка G: общий экран итогов (тексты прежние)
+    return this.resultSheet({ icon: r.rec ? '🏆' : (PLAY_GAMES[id] && PLAY_GAMES[id].icon) || '🎲', title: r.rec ? 'Новый рекорд! 🏆' : 'Партия окончена', main: `Очки: ${r.score}. Рекорд: ${Play.st().best[id] || 0}.`,
+      gains: [r.coins ? `+${r.coins} монет` : '', r.task ? 'Задание дня выполнено!' : ''], notes: [r.coins ? '' : 'Монет в этот раз нет — но было весело.',
+        r.cut ? `Сегодня эта игра уже принесла много монет — сверх ${BALANCE.daycap.full} за день идёт четверть (вместо ${r.base} — ${r.base - r.cut}). Завтра снова полная цена.` : ''],
+      cap: DayCap.text(id) + ' (эта игра)', buttons: [['Ещё раз', again], ['Во дворик', () => this.openPlayground(), true]] }); },
 
   /* ---------- Котопад ---------- */
   playDrop(){ let sh, D = this._dropD = Play.dropNew(), raf = 0, last = 0, acc = 0, aim = 150, cool = 0, ended = false; const els = new Map();

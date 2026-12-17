@@ -45,10 +45,10 @@ Object.assign(UI, {
 (function(){ const sc = PHOTO.scene.bind(PHOTO), op = UI.openPhoto;
   let panel = null, lastP = null, queued = false;
   const refresh = () => { queued = false; if (!panel || !panel.isConnected || !lastP) return; const left = PHOTO_TASKS.filter(t => !Errands.got('photo', t.id)), m = Errands.photoMatches(lastP);
-    panel.replaceChildren(el('b', { text: `📸 Фотоохота · ${PHOTO_TASKS.length - left.length} из ${PHOTO_TASKS.length}` }),
+    panel.replaceChildren(...[el('b', { text: `📸 Фотоохота · ${PHOTO_TASKS.length - left.length} из ${PHOTO_TASKS.length}` }),
       left.length ? el('div', { class: 'muted', text: left.map(t => (m.includes(t) ? '✓ ' : '○ ') + t.name).join(' · ') }) : el('div', { class: 'muted', text: 'Все задания фотоохоты выполнены!' }),
       m.length ? el('button', { class: 'btn small', text: `Отдать снимок (+${m.length * Errands.B().photo} 🪙)`, onclick: () => { const r = Errands.photoSubmit(lastP); if (r.error) return UI.toast(r.error);
-        Sound.play('coin'); UI.updateCoins && UI.updateCoins(); UI.toast(`Снимок «${r.tasks.map(t => t.name).join('», «')}» принят! +${r.coins} монет.`); UI.navDots && UI.navDots(); refresh(); } }) : null); };
+        Sound.play('coin'); UI.updateCoins && UI.updateCoins(); UI.toast(`Снимок «${r.tasks.map(t => t.name).join('», «')}» принят! +${r.coins} монет.`); UI.navDots && UI.navDots(); refresh(); } }) : null].filter(Boolean)); }; // полировка H: без пустой кнопки replaceChildren писал «null»
   PHOTO.scene = function(P){ lastP = P; if (!queued){ queued = true; queueMicrotask(refresh); } return sc(P); };
   UI.openPhoto = function(){ const r = op.apply(this, arguments); const sh = [...document.querySelectorAll('.sheet')].pop(), pic = sh && sh.querySelector('.phview');
     if (pic){ panel = el('div', { class: 'phrow phhunt' }); pic.after(panel); refresh(); } return r; };

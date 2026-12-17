@@ -66,7 +66,7 @@ const HouseArt = {
         `<text x="${mx}" y="${my + 26}" font-size="9.5" font-weight="800" fill="#FFF8E6" text-anchor="middle">${r === 'observatory' ? R.price : R.name + ' · ' + R.price}</text>` +
         `<circle cx="${mx + (r === 'observatory' ? 13 : (R.name.length + 3 + String(R.price).length) * 2.7 + 6)}" cy="${my + 23}" r="4" fill="#F5C04A" ${st(1.4)}/>`; }
     return s; },
-  shell(phase, open){ const k = phase + '|' + open.join(','); let v = this._c.get(k); if (v) return v; if (this._c.size > 12) this._c.clear();
+  shell(phase, open){ const lightOn = r => typeof RoomLight === 'undefined' || RoomLight.on(r), k = phase + '|' + open.join(',') + '|' + open.filter(r => !lightOn(r)).join(','); let v = this._c.get(k); if (v) return v; if (this._c.size > 12) this._c.clear();
     const st = this.st.bind(this), O = THEME.outline, S = RoomArt.SKY[phase], night = phase === 'night', A = Art;
     let s = `<rect width="${HOUSE_W}" height="${HOUSE_H}" fill="${S[0]}"/><rect y="140" width="${HOUSE_W}" height="200" fill="${S[1]}"/><rect y="300" width="${HOUSE_W}" height="170" fill="${S[2]}"/>`;
     if (night) s += Array.from({ length: 26 }, (_, i) => `<circle cx="${(i * 67) % 356 + 2}" cy="${(i * 41) % 200 + 6}" r="${i % 5 ? 1 : 1.6}" fill="#fff" opacity="${i % 3 ? .7 : 1}"/>`).join('') + `<circle cx="312" cy="46" r="40" fill="url(#aGlowCool)"/><circle cx="312" cy="46" r="13" fill="#FFF1C9"/><circle cx="317" cy="42" r="11" fill="${S[0]}"/>`;
@@ -77,7 +77,8 @@ const HouseArt = {
     s += [[12, 436, 18], [350, 436, 16]].map(([x, y, r]) => A.contact(x, y + 2, r * .7, 3) + `<path d="M${x - 3} ${y} l1 -${r} h4 l1 ${r} z" fill="#8A5A2E" ${st(1.8)}/><circle cx="${x}" cy="${y - r * 1.5}" r="${r}" fill="${night ? '#2E6A54' : '#5FA36A'}" ${st(2.2)}/><circle cx="${x - r * .5}" cy="${y - r}" r="${r * .7}" fill="${night ? '#2E6A54' : '#5FA36A'}" ${st(2.2)}/>`).join('');
     // дом: стены, перекрытия, крыша с черепицей, труба, башенка
     s += A.contact(180, 440, 168, 7, .9) + `<rect x="22" y="178" width="316" height="262" fill="#F3E6CC" ${st(3)}/><rect x="22" y="178" width="316" height="262" fill="url(#aPlaster)"/>`;
-    s += `<path d="M300 132 v-34 h20 v48" fill="#C9506C" ${st(2.5)}/><rect x="296" y="92" width="28" height="8" rx="2" fill="#B04460" ${st(2)}/>`;
+    // полировка B: труба уходит под черепицу (раньше висела над скатом с просветом), кладка и блик на шапке
+    s += `<path d="M300 154 v-56 h20 v70 z" fill="#C9506C" ${st(2.5)}/><path d="M301.5 154 v-55 h17 v68 z" fill="url(#aBrick)"/>` + A.side(301.5, 99, 17, 55, 0, .7) + `<rect x="296" y="92" width="28" height="8" rx="2" fill="#B04460" ${st(2)}/><path d="M299 94.5 h22" stroke="#fff" stroke-width="1.4" opacity=".4"/>`;
     s += `<path d="M146 82 h68 v40 h-68 z" fill="#E9D7B0" ${st(2.5)}/>`;
     s += `<path d="M8 182 L180 70 L352 182 Z" fill="#C9506C" ${st(3)}/><path d="M8 182 L180 70 L352 182 Z" fill="url(#aTiles)" opacity=".6"/><path d="M30 168 L180 80 L330 168" stroke="#fff" stroke-width="2" opacity=".25" fill="none"/>`;
     s += `<path d="M180 70 L8 182" stroke="#2B1F35" stroke-opacity=".18" stroke-width="6"/>`;
@@ -86,8 +87,10 @@ const HouseArt = {
     for (const r of Object.keys(HOUSE_LAYOUT)) if (ROOMS[r]) s += this.room(r, phase, open.includes(r));
     s += A.tint ? A.tint(HOUSE_W, HOUSE_H, phase) : '';
     // свет в окнах открытых комнат — поверх общего вечернего/ночного тона, чтобы окна «горели»
+    // игра 3.2: где свет выключен — окно не горит, в комнату падает лунный свет
     if (night || phase === 'sunset') for (const r of open) if (HOUSE_LAYOUT[r] && ROOMS[r]){ const [x, y, w, h] = HOUSE_LAYOUT[r];
-      s += `<g clip-path="url(#hc_${r})"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#FFD36B" opacity="${night ? .2 : .1}"/>` + A.glow(x + w / 2, y + h * .4, Math.max(w, h) * .65, 'Warm', night ? .85 : .5) + '</g>'; }
+      s += `<g clip-path="url(#hc_${r})">` + (lightOn(r) ? `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#FFD36B" opacity="${night ? .2 : .1}"/>` + A.glow(x + w / 2, y + h * .4, Math.max(w, h) * .65, 'Warm', night ? .85 : .5)
+        : A.glow(x + w * .3, y + h * .35, Math.max(w, h) * .5, 'Cool', night ? .4 : .25)) + '</g>'; }
     this._c.set(k, s); return s; },
   /** Коты в комнатах: до 2 на комнату (не больше 12 на весь дом), остальные — «+N». */
   cats(open){ let s = Object.keys(HOUSE_LAYOUT).filter(r => ROOMS[r]).map(r => this.label(r, open.includes(r))).join(''), total = 0;
@@ -100,7 +103,7 @@ const HouseArt = {
   hits(){ return Object.keys(HOUSE_LAYOUT).filter(r => ROOMS[r]).map(r => `<path class="hroom" data-r="${r}" d="${this.cellPath(r)}" fill="#fff" fill-opacity="0"><title>${ROOMS[r].name}</title></path>`).join(''); },
   svg(phase){ const open = Places.openRooms();
     return `<svg class="hs hsbg" viewBox="0 0 ${HOUSE_W} ${HOUSE_H}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${this.shell(phase, open)}</svg>` +
-      `<svg class="hs hsfg" viewBox="0 0 ${HOUSE_W} ${HOUSE_H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Питомник в разрезе">${this.cats(open)}${this.hits()}</svg>`; },
+      `<svg class="hs hsfg" viewBox="0 0 ${HOUSE_W} ${HOUSE_H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Кошатник в разрезе">${this.cats(open)}${this.hits()}</svg>`; },
 };
 
 /* Встраивание в экран «Дом»: по умолчанию — весь дом; комната — по нажатию. Режим «Обустроить» всегда внутри комнаты. */
@@ -112,7 +115,7 @@ UI.houseBlock = function(){ const open = Places.openRooms(), phase = Town.phase(
   const wrap = el('div', { class: 'house' + (this._zoomOut ? ' zoomout' : '') }); this._zoomOut = false; wrap.innerHTML = HouseArt.svg(phase);
   wrap.addEventListener('click', e => { const h = e.target.closest('.hroom'); if (h) this.enterRoom(h.dataset.r); });
   const locked = ROOM_IDS.filter(r => !open.includes(r)), next = locked.map(r => ROOMS[r]).sort((a, b) => a.orders - b.orders)[0];
-  const out = [el('h2', { text: 'Питомник' }), wrap,
+  const out = [el('h2', { text: 'Кошатник' }), wrap,
     el('p', { class: 'muted', text: `Нажми на комнату, чтобы зайти. Комнат открыто: ${open.length} из ${ROOM_IDS.length}. Спальных мест занято: ${Places.used()} из ${Places.total()}.` + (next ? ` Следующая — «${next.name}»: ${next.price} монет${next.orders > Rooms.doneOrders() ? `, нужно заказов: ${next.orders}` : ''}.` : '') })];
   out.push(el('div', { class: 'row', style: 'margin-top:0' }, el('button', { class: 'btn small alt', text: 'Магазин декора', onclick: () => this.openShop() })));
   return out; };

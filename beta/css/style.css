@@ -40,6 +40,7 @@ h2{font-size:20px;font-weight:900;margin:6px 2px 12px}
 .card{background:var(--card);border:3px solid var(--outline);border-radius:20px;padding:8px 8px 10px;text-align:center;box-shadow:0 4px 0 var(--outline)}
 .card:active{transform:translateY(2px);box-shadow:0 2px 0 var(--outline)}
 .art svg{width:100%;height:auto;display:block}
+:root{--md:155,130,230}/* полировка C: мягкий медальон за котом в карточке (фон CSS, без SVG-узлов); у редких — оттенок редкости */.card>.art{background:radial-gradient(circle closest-side at 50% 54%,rgba(var(--md),.13) 0 78%,rgba(var(--md),.06) 79% 88%,rgba(var(--md),0) 89%)}.md-uncommon{--md:31,140,100}.md-rare{--md:90,75,200}.md-legendary{--md:240,180,60}.md-mythic{--md:60,150,160}
 .nm{font-size:16px;font-weight:900;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rar{display:inline-block;font-size:12px;padding:1px 8px;border-radius:999px;color:#fff;margin-top:3px}
 .rar.common{background:var(--r-common)} .rar.uncommon{background:var(--r-uncommon)}
@@ -54,6 +55,7 @@ nav.bottom svg{width:28px;height:28px}
 .sheet-bg{position:fixed;inset:0;z-index:10;background:rgba(43,31,53,.45);display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:var(--bg);width:100%;max-width:480px;max-height:92vh;overflow:auto;border:3px solid var(--outline);border-bottom:0;border-radius:24px 24px 0 0;padding:14px 16px 28px}
 .sheet .big svg{width:220px;height:auto;display:block;margin:0 auto}
+/* полировка C: медальон за котом в карточке кота, тот же оттенок редкости */.sheet .big{background:radial-gradient(circle 112px at 50% 55%,rgba(var(--md),.14) 0 86%,rgba(var(--md),.06) 87% 95%,rgba(var(--md),0) 96%)}
 .sheet .title{font-size:24px;font-weight:900;text-align:center}
 .sheet .sub{color:var(--muted);text-align:center;font-size:14px;margin:2px 0 8px}
 .sheet .caption{text-align:center;font-size:14px;font-style:italic;margin:-4px 0 8px;color:var(--violet)}
@@ -91,7 +93,7 @@ textarea{width:100%;min-height:90px;border:3px solid var(--outline);border-radiu
 .pair .heart{text-align:center;color:var(--pink);font-size:26px}
 .pslot{background:var(--card);border:3px dashed var(--muted);border-radius:18px;padding:6px;min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--muted)}
 .pslot.full{border-style:solid;border-color:var(--outline);color:var(--ink)}
-.pslot svg{width:110px;height:auto}
+.pslot svg{width:110px;height:auto}.pslot .pempty svg{width:96px;margin-bottom:4px}
 .pa svg{width:100%;height:auto;display:block}
 .box{background:var(--card);border:3px solid var(--outline);border-radius:18px;padding:10px;margin-top:12px}
 .box h3{margin:0 0 6px;font-size:16px;font-weight:900}
@@ -143,6 +145,7 @@ textarea{width:100%;min-height:90px;border:3px solid var(--outline);border-radiu
 @keyframes snf{0%{opacity:0;transform:translate(0,0)}15%{opacity:1}50%{transform:translate(6px,45px)}85%{opacity:1}100%{opacity:0;transform:translate(-4px,95px)}}
 @media (prefers-reduced-motion:reduce){ .cat .myrot,.cat .myrot2,.cat .mypulse,.cat .myfl,.cat .snf{animation:none} .cat .myfl,.cat .snf{opacity:.8} }
 @keyframes fxfloat{0%,100%{transform:translateY(0) rotate(0);opacity:1}50%{transform:translateY(-6px) rotate(8deg);opacity:.65}}
+/* полировка C: группа частиц плывёт целиком — без поворота */.cat .fxg{animation-name:fxfloatg}@keyframes fxfloatg{0%,100%{transform:translateY(0);opacity:1}50%{transform:translateY(-5px);opacity:.6}}
 @keyframes fxshim{0%,100%{opacity:.15}50%{opacity:.6}}
 @keyframes twinkle{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.7) rotate(20deg);opacity:.75}}
 .celebrate.rare .c,.celebrate.legendary .c{border-color:var(--r-rare);position:relative;overflow:hidden}
@@ -208,7 +211,7 @@ input.name{font:inherit;font-size:18px;border:3px solid var(--outline);border-ra
 .tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
 .cdx{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px} .cdxe .nm,.cdxe .hint{overflow-wrap:anywhere}
 .cdxe{background:var(--card);border:3px solid var(--outline);border-radius:18px;padding:8px;text-align:center;box-shadow:0 3px 0 var(--outline)}
-.cdxe .art{max-width:110px;margin:0 auto}
+.cdxe .art{max-width:110px;margin:0 auto}.cdxe .art{background:radial-gradient(circle closest-side at 50% 54%,rgba(var(--md),.12) 0 78%,rgba(var(--md),.05) 79% 88%,rgba(var(--md),0) 89%)}.cdxe.on .art{--md:240,180,60} /* полировка C: медальон, у открытых — золотистый */
 .cdxe .k{font-size:11px;color:var(--muted)} .cdxe .nm{font-weight:900}
 .cdxe .hint{font-size:12px;margin-top:3px;line-height:1.3}
 .cdxe:not(.on){border-style:dashed;box-shadow:none}
@@ -220,7 +223,10 @@ input.name{font:inherit;font-size:18px;border:3px solid var(--outline);border-ra
 .room .rtw{animation:rtw 2.4s ease-in-out infinite}.room .rtw1{animation-delay:-.8s}.room .rtw2{animation-delay:-1.6s}
 @keyframes rtw{50%{opacity:.25}}
 @media (prefers-reduced-motion:reduce){ .room .rtw{animation:none} }
-.room svg.rm{display:block;width:100%;height:auto;touch-action:manipulation}
+.room{touch-action:pan-y} .room svg.rm{display:block;width:100%;height:auto;touch-action:pan-y}
+/* игра 3.2: выключатель света в комнате (вечером и ночью) */
+.room .lightbtn{position:absolute;top:8px;right:8px;z-index:3;font-weight:800;box-shadow:0 2px 0 var(--outline);cursor:pointer}
+.room .lightbtn.off{background:#2F2A55;color:#FFF1C9}
 .sprite{cursor:pointer}
 .sprite .hop{transform-box:fill-box}
 .sprite .br{transform-box:fill-box;transform-origin:50% 100%;animation:breathe 3.2s ease-in-out infinite}
@@ -354,7 +360,7 @@ body.eco .townmap .snow i:nth-child(n+2){display:none}
 @keyframes foam{0%,100%{transform:translateX(0)}50%{transform:translateX(-10px)}}
 @media (prefers-reduced-motion:reduce){ .townmap .sway,.townmap .glint,.townmap .foam{animation:none} }
 /* «Качество графики: Экономно» (и «уменьшить движение»): без бесконечных анимаций декора, без мерцания огоньков */
-body.eco .townmap .sway,body.eco .townmap .glint,body.eco .townmap .foam,body.eco .townmap .smoke,body.eco .townmap .bulb,body.eco .townmap .boat,
+body.eco .townmap .sway,body.eco .townmap .glint,body.eco .townmap .foam,body.eco .townmap .smoke,body.eco .townmap .smoke3,body.eco .townmap .bulb,body.eco .townmap .boat,
 body.eco .townmap .tw,body.eco .townmap .ngift,body.eco .townmap .snow i,body.eco .cat .myrot,body.eco .cat .myrot2,body.eco .cat .myfl,body.eco .cat .snf,
 body.eco .cat .fxp,body.eco .cat .fxs,body.eco .rtw{animation:none}
 body.eco .cat .myfl,body.eco .cat .snf{opacity:.8}
@@ -439,6 +445,10 @@ body.hid *,body.hid *::before,body.hid *::after{animation-play-state:paused !imp
 @keyframes boat{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(3px) rotate(1.5deg)}}
 .townmap .smoke{transform-box:fill-box;animation:smoke 4s ease-out infinite}
 @keyframes smoke{0%{opacity:.8;transform:translate(0,0) scale(.6)}100%{opacity:0;transform:translate(6px,-18px) scale(1.4)}}
+/* игра 2.3: дым из труб — 2–3 мягких клубка на трубу; дым всех труб листа карты — одна группа и одна анимация: клубки плывут по ветру и тают */
+.townmap .smoke3{animation:smoke3 5s ease-in-out infinite}
+@keyframes smoke3{0%,100%{transform:translate(0,0);opacity:.95}50%{transform:translate(3px,-4px);opacity:.55}}
+@media (prefers-reduced-motion:reduce){ .townmap .smoke3{animation:none} }
 .townmap .rain{position:absolute;inset:0;pointer-events:none;opacity:.5;overflow:hidden}
 .townmap .rain i{position:absolute;left:0;right:-46px;top:-120px;bottom:0;will-change:transform;
   background:repeating-linear-gradient(105deg,transparent 0 10px,rgba(255,255,255,.75) 10px 11px,transparent 11px 23px);background-size:46px 120px;animation:rain .55s linear infinite}
@@ -581,11 +591,11 @@ body.eco .townmap .balloon,body.eco .townmap .graze,body.eco .townmap .ripple,bo
 @keyframes tbub{from{opacity:0;transform:translate(-50%,-80%)}to{opacity:1;transform:translate(-50%,-100%)}}
 @media (prefers-reduced-motion:reduce){ .townmap .tbub{animation:none} }
 /* волна 2: тени облаков (параллакс) и листопад/пыльца — только transform и opacity */
-.townmap .tsky{position:absolute;left:0;right:0;bottom:0;top:var(--tnav-h,38px);overflow:hidden;pointer-events:none;opacity:.07;transition:opacity 1.5s}
-.townmap[data-time=night] .tsky{opacity:0}.townmap[data-time=sunset] .tsky,.townmap[data-time=morning] .tsky{opacity:.05}
-.townmap .tsky-in{position:absolute;left:0;top:0;width:1600px;height:900px;will-change:transform}
-.townmap .tsky .cl{position:absolute;animation:cloud 70s linear infinite}
-@keyframes cloud{from{transform:translateX(-160px)}to{transform:translateX(260px)}}
+/* игра 1.6: тени облаков на земле — внутри карты; общий слой без размера, прозрачность — на группе (перекрытия ровные) */
+.townmap .tshade{position:absolute;left:0;top:0;width:0;height:0;overflow:visible;pointer-events:none;opacity:.07}
+.townmap[data-time=sunset] .tshade,.townmap[data-time=morning] .tshade{opacity:.05}
+.townmap .tshade .cl{position:absolute;animation:cldrift 80s linear infinite}
+@keyframes cldrift{0%{transform:translateX(-170px);opacity:0}12%{opacity:1}88%{opacity:1}100%{transform:translateX(270px);opacity:0}}
 .townmap .tfall{position:absolute;left:0;right:0;bottom:0;top:var(--tnav-h,38px);overflow:hidden;pointer-events:none}
 .townmap .tfall i{position:absolute;top:-14px;width:9px;height:6px;border-radius:9px 1px;background:#E88A3C;border:1.5px solid rgba(43,31,53,.55);animation:leaf 12s linear infinite;opacity:0}
 .townmap .tfall i.p1{background:#E2453C;width:8px}.townmap .tfall i.p2{background:#F5C04A;width:7px;height:5px}
@@ -594,8 +604,8 @@ body.eco .townmap .balloon,body.eco .townmap .graze,body.eco .townmap .ripple,bo
 .townmap .tfall.pollen i.p1{background:#F7C6D2;width:6px;height:4px;border-radius:6px 1px}.townmap .tfall.pollen i.p2{background:#FFFFFF}
 @keyframes pollen{0%{transform:translate(0,40px);opacity:0}15%{opacity:.9}50%{transform:translate(60px,150px)}85%{opacity:.8}100%{transform:translate(120px,250px);opacity:0}}
 .townmap[data-time=night] .tfall{opacity:.45}
-@media (prefers-reduced-motion:reduce){ .townmap .tsky .cl,.townmap .tfall i{animation:none} .townmap .tfall{display:none} }
-body.eco .townmap .tsky .cl{animation:none}
+@media (prefers-reduced-motion:reduce){ .townmap .tshade .cl,.townmap .tfall i{animation:none} .townmap .tfall{display:none} }
+body.eco .townmap .tshade .cl{animation:none}
 /* волна 2: сценки на карте — только transform и opacity */
 .townmap .scene{cursor:pointer;transition:opacity .45s}.townmap .scene.bye{opacity:0}
 .townmap .scene .scstar{transform-box:fill-box;transform-origin:50% 50%;animation:scstar 1.4s ease-in-out infinite}
@@ -614,6 +624,21 @@ body.eco .townmap .tsky .cl{animation:none}
 @keyframes scfly{0%{transform:translate(-40px,10px)}50%{transform:translate(0,-6px)}100%{transform:translate(40px,8px)}}
 .townmap .sc-kite{transform-box:fill-box;transform-origin:50% 100%;animation:sckite 2.6s ease-in-out infinite}
 @keyframes sckite{0%,100%{transform:rotate(-10deg)}50%{transform:rotate(12deg) translateY(-3px)}}
+/* игра 2.1: сценки с котами — бабочка порхает, снежинка падает, клубок катается, голуби клюют, поплавок ныряет, кот прыгает за змеем */
+.townmap .sc-flut{transform-box:fill-box;transform-origin:50% 50%;animation:scflut 3.6s ease-in-out infinite}
+@keyframes scflut{0%,100%{transform:translate(0,0) scaleX(1)}10%{transform:translate(3px,-4px) scaleX(.45)}20%{transform:translate(6px,-2px) scaleX(1)}32%{transform:translate(9px,-7px) scaleX(.45)}45%{transform:translate(4px,-10px) scaleX(1)}58%{transform:translate(-2px,-6px) scaleX(.45)}70%{transform:translate(-5px,-2px) scaleX(1)}84%{transform:translate(-2px,1px) scaleX(.45)}}
+.townmap .sc-flake{transform-box:fill-box;transform-origin:50% 50%;animation:scflake 3.4s linear infinite}
+@keyframes scflake{0%{transform:translate(0,-8px) rotate(0);opacity:0}12%{opacity:1}80%{opacity:1}100%{transform:translate(-5px,22px) rotate(160deg);opacity:0}}
+.townmap .sc-roll3{transform-box:fill-box;transform-origin:50% 50%;animation:scroll3 1.9s ease-in-out infinite alternate}
+@keyframes scroll3{from{transform:translateX(-11px) rotate(-220deg)}to{transform:translateX(11px) rotate(220deg)}}
+.townmap .sc-peck{transform-box:fill-box;transform-origin:50% 100%;animation:scpeck 2.4s ease-in-out infinite}
+@keyframes scpeck{0%,55%,100%{transform:rotate(0)}65%{transform:rotate(12deg) translateY(1px)}74%{transform:rotate(0)}83%{transform:rotate(12deg) translateY(1px)}92%{transform:rotate(0)}}
+.townmap .sc-bob{animation:scbob 3.2s ease-in-out infinite}
+@keyframes scbob{0%,48%,100%{transform:translateY(0)}24%{transform:translateY(1.5px)}58%{transform:translateY(6px)}68%{transform:translateY(-1px)}78%{transform:translateY(0)}}
+.townmap .sc-jump{animation:scjump 2.6s ease-in-out infinite}
+@keyframes scjump{0%,55%,100%{transform:translateY(0)}68%{transform:translateY(-13px)}80%{transform:translateY(0)}86%{transform:translateY(-2px)}}
+/* игра 2.1: спрайты за краем видимой части карты стоят на паузе (не тратят кадры) */
+.townmap .tspr.far *{animation-play-state:paused !important}
 @media (prefers-reduced-motion:reduce){ .townmap .scene *{animation:none !important} }
 /* горожане и сценки отвечают на нажатие (сам слой спрайтов касания пропускает) */
 .townmap .tsprites .rwalk,.townmap .tsprites .scene g{pointer-events:visiblePainted}
@@ -633,6 +658,9 @@ body.eco .townmap .splash,body.eco .townmap .refl{animation:none}
 /* Этап 2 (ночь 16.12): символы слота SVG, «Мурджек», «Кот на шкафу» — только transform и opacity */
 .reel .strip div svg.ssym{width:44px;height:44px;display:block;margin:5px auto}
 .s3 .reel .strip div svg.ssym{width:40px;height:40px;margin:7px auto}
+/* правки 1.4: клетка ленты — отдельный блок (flex), отступ символа не «проваливается» наружу: шаг ленты = высоте клетки */
+.reel .strip div{display:flex;align-items:center;justify-content:center;overflow:hidden} .reel .strip div svg.ssym,.s3 .reel .strip div svg.ssym{margin:0}
+.reel .strip{will-change:transform}
 .slotbox{background:linear-gradient(#3A2D50,#2E2340 60%,#241B33)}
 .jtable{position:relative;background:radial-gradient(ellipse at 50% 30%,#3FA885,#2D7F64 70%,#22634E);border:4px solid #8A5A2E;border-radius:22px;padding:8px 8px 10px;margin:6px auto;max-width:340px;box-shadow:inset 0 0 0 3px #B07A48,inset 0 6px 0 rgba(255,255,255,.12);overflow:hidden}
 .jdealer svg{display:block;width:150px;margin:0 auto -6px}
@@ -665,6 +693,14 @@ body.eco .townmap .splash,body.eco .townmap .refl{animation:none}
 .chist{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;font-size:12px;margin:6px 0}
 .chist .chip{font-size:11px;padding:1px 7px;color:#2B1F35} .chist .chip.hi{background:var(--yellow)}
 @media (prefers-reduced-motion:reduce){ .jdealer .blink,.jc,.crashbox.climb .ccat-in,.jburn.fly,.jdealer.swipe .paw{animation:none} .jburn.fly{opacity:0} }
+/* игра 1.5: переворот закрытой карты дилера и плашка «Мурджек» на первой раздаче (только transform и opacity) */
+.jc.jflip{animation:jflip .34s ease-in-out}
+@keyframes jflip{0%{transform:scaleX(1)}50%{transform:scaleX(.04)}100%{transform:scaleX(1)}}
+.jbanner{position:absolute;left:50%;top:42%;z-index:3;width:max-content;max-width:88%;padding:8px 14px;border:3px solid var(--outline);border-radius:16px;background:#FFF6D6;color:#2B1F35;font-size:17px;font-weight:900;text-align:center;line-height:1.2;box-shadow:0 4px 0 rgba(43,31,53,.35);pointer-events:none;opacity:0;transform:translate(-50%,-50%) scale(.6)}
+.jbanner.good{background:#F5C04A}
+.jbanner.on{animation:jban 3.4s .5s ease both}
+@keyframes jban{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}10%{opacity:1;transform:translate(-50%,-50%) scale(1.06)}16%{transform:translate(-50%,-50%) scale(1)}82%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-50%) scale(.96)}}
+@media (prefers-reduced-motion:reduce){ .jc.jflip{animation:none} .jbanner.on{animation:none;opacity:1;transform:translate(-50%,-50%)} }
 
 /* Этап 3 (ночь 16.12): выставки, экспедиции, башня и музей */
 .w3list{display:flex;flex-direction:column;gap:8px}
@@ -800,7 +836,7 @@ svg.exh.sil{opacity:.7}
 #nav button.dot::after{content:'';position:absolute;top:6px;left:calc(50% + 8px);width:9px;height:9px;border-radius:50%;background:#E86A86;border:2px solid var(--bg)}
 .feed{scrollbar-width:none}.feed::-webkit-scrollbar{display:none}
 /* Ядро 3: раскрытие котят — только transform/opacity */
-.brv{text-align:center}.brvhead{font-size:12px;color:var(--muted)}.brvname{font-weight:900;font-size:18px;margin:2px 0 8px}
+.brv{text-align:center;position:relative}.brv>*{position:relative}/* полировка C: мягкие неподвижные лучи и тёплый круг за котёнком (CSS, без SVG-узлов и анимаций) */.brv::before{content:"";position:absolute;left:50%;top:96px;width:240px;height:240px;margin:-120px 0 0 -120px;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,rgba(245,192,74,.24) 0 52%,rgba(245,192,74,.08) 53% 64%,rgba(245,192,74,0) 65%),repeating-conic-gradient(rgba(245,192,74,.18) 0 7deg,rgba(245,192,74,0) 7deg 20deg);-webkit-mask-image:radial-gradient(closest-side,#000 45%,transparent);mask-image:radial-gradient(closest-side,#000 45%,transparent)}.brvhead{font-size:12px;color:var(--muted)}.brvname{font-weight:900;font-size:18px;margin:2px 0 8px}
 .brvart{width:150px;height:150px;margin:6px auto 0;opacity:.18;transform:scale(.86);transition:opacity .5s,transform .5s}.brvart.on{opacity:1;transform:none}.brvart svg{width:100%;height:100%;display:block}
 .brvchips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:4px 0 10px}
 .brvc{border:2.5px solid var(--outline);border-radius:12px;padding:5px 4px;background:var(--card);opacity:0;transform:scale(.6) rotateY(80deg);transition:opacity .25s,transform .3s}
@@ -971,7 +1007,7 @@ body.night .boardcard .bt,body.night .boardcard .bi{background:#FFF8E6;color:#2B
 .nwrap{position:relative} .nscene svg{width:100%;height:auto;display:block} .nwrap .nscat{position:absolute;left:50%;bottom:4%;width:30%;transform:translateX(-50%)} .nwrap .nscat svg{width:100%;height:auto}
 /* пункт 23: «Происшествия» */
 .order.inccard{border-color:#E86A86} .order.inccard .who{color:#C2456A;font-weight:800}
-.tspr.incident{cursor:pointer} .tspr.incident .ibob{animation:ibob 1.6s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 100%} .tspr.incident.ping .ibob{animation:iping .4s ease-in-out 4 alternate}
+.tspr.incident{cursor:pointer} .townmap .tspr.incident{pointer-events:auto}.tspr.incident .ibob{animation:ibob 1.6s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 100%} .tspr.incident.ping .ibob{animation:iping .4s ease-in-out 4 alternate}
 @keyframes ibob{from{transform:translateY(0)}to{transform:translateY(-4px)}} @keyframes iping{from{transform:scale(1)}to{transform:scale(1.35)}}
 @media (prefers-reduced-motion: reduce){.tspr.incident .ibob{animation:none}} body.eco .tspr.incident .ibob{animation:none}
 /* пункт 24: «Комната для гостя» */
@@ -995,3 +1031,49 @@ body.night .boardcard .bt,body.night .boardcard .bi{background:#FFF8E6;color:#2B
 @media (prefers-reduced-motion: reduce){.mutile{transition:none}}
 /* пункт 27: «Долгая игра» */
 .order.friendcard{border-color:#F5C04A} .order.friendcard .who{color:#B07B1B;font-weight:800} .order.seasoncard{border-color:#F08A4B} .order.seasoncard .who{color:#C0602A;font-weight:800}
+
+/* ===== Полировка D: зона нажатия у мелких кнопок не меньше 44 px — невидимый край вокруг кнопки, вид и раскладка прежние ===== */
+:where(.btn.small,button.chip,.gear,.dyn,.dynnext){position:relative}
+.btn.small::before,button.chip::before,.gear::before,.dyn::before,.dynnext::before{content:"";position:absolute;left:-3px;right:-3px;top:50%;height:max(44px,100%);transform:translateY(-50%)}
+.gear::before{left:-5px;right:-5px}
+:where(input[type=text],input[type=search],input:not([type]),select){min-height:44px;box-sizing:border-box}
+.townmap .tnav{height:46px}.townmap .tnav .chip{min-height:32px;padding:4px 13px;line-height:1.1}
+.cdxe .nm{white-space:normal;line-height:1.15}
+/* полировка D: праздничное окно — открытка: мягкая полоса сверху, твёрдая тень как у карточек, медальон за котом (всё CSS, без анимаций) */
+.celebrate .c{background:linear-gradient(rgba(155,130,230,.14),rgba(155,130,230,0) 42%),var(--card);box-shadow:0 5px 0 var(--outline)}
+.celebrate .cel{background:radial-gradient(circle closest-side at 50% 55%,rgba(var(--md),.16) 0 76%,rgba(var(--md),.07) 77% 88%,rgba(var(--md),0) 89%)}
+.celebrate.legendary .c{background:linear-gradient(rgba(245,192,74,.2),rgba(245,192,74,0) 45%),var(--card)}
+/* ===== Полировка E: доска заданий — пробковая доска, задания приколоты кнопками (всё CSS, без картинок и анимаций) ===== */
+.boardsheet .bbody{background:radial-gradient(rgba(138,90,46,.2) 1px,transparent 1.7px) 0 0/9px 9px,radial-gradient(rgba(255,255,255,.3) 1px,transparent 1.7px) 4px 5px/11px 11px,linear-gradient(#EBD3AA,#E2C595);border:3px solid var(--outline);border-radius:16px;padding:12px 9px 10px;box-shadow:inset 0 3px 0 rgba(43,31,53,.1);gap:12px}
+:root[data-time="night"] .boardsheet .bbody{background:radial-gradient(rgba(0,0,0,.18) 1px,transparent 1.7px) 0 0/9px 9px,linear-gradient(#5B4A3D,#4E3F35)}
+.boardsheet .bbody>p.muted{margin:0;background:var(--card);border:2px dashed rgba(43,31,53,.22);border-radius:12px;padding:6px 10px;color:var(--ink)}
+.boardsheet .bbody>.order{position:relative;margin:4px 0 0;--pin:#E86A86}
+:root:not([data-time="night"]) .boardsheet .bbody>.order{background:#FFFCF5}
+.boardsheet .bbody>.order::before{content:"";position:absolute;top:-9px;left:50%;width:15px;height:15px;margin-left:-7.5px;border-radius:50%;background:radial-gradient(circle at 36% 34%,#fff 0 16%,var(--pin) 24%);border:2.5px solid var(--outline);box-shadow:0 2px 0 rgba(43,31,53,.28);box-sizing:border-box}
+.boardsheet .bbody>.order.nightcard{--pin:#5B4BC4}.boardsheet .bbody>.order.inccard{--pin:#E86A86}.boardsheet .bbody>.order.projcard{--pin:#8C7FE0}.boardsheet .bbody>.order.tracecard,.boardsheet .bbody>.order.teamcard{--pin:#3FA885}.boardsheet .bbody>.order.errcard{--pin:#C98F5E}.boardsheet .bbody>.order.friendcard{--pin:#F5C04A}.boardsheet .bbody>.order.seasoncard,.boardsheet .bbody>.order.guestcard{--pin:#F08A4B}
+/* полировка F: открыто окно — анимации экрана под ним стоят (класс ставит ui.js) */
+body.sheeton .screen.on,body.sheeton .screen.on *{animation-play-state:paused!important}
+/* полировка F: слот — настоящий автомат «Мурлюкс»: вывеска с лампочками, рычаг и подставка (всё CSS, без анимаций) */
+.slotbox.s3{margin-top:40px;border-bottom-width:12px;overflow:visible}
+.slotbox.s3::before{content:"МУРЛЮКС";position:absolute;left:50%;top:-34px;transform:translateX(-50%);padding:7px 16px 6px;font:900 13px/1 Nunito,system-ui,sans-serif;letter-spacing:2px;color:#2B1F35;white-space:nowrap;border:3px solid var(--outline);border-radius:12px 12px 6px 6px;background:radial-gradient(circle,#FFF6C8 0 1.8px,#E2453C 2.2px 2.9px,transparent 3.2px) 2px 1px/12px 7px repeat-x,radial-gradient(circle,#FFF6C8 0 1.8px,#E2453C 2.2px 2.9px,transparent 3.2px) 8px calc(100% - 1px)/12px 7px repeat-x,linear-gradient(#FFE7A0,#F5C04A 55%,#D9A441);box-shadow:0 3px 0 rgba(43,31,53,.35)}
+.slotbox.s3::after{content:"";position:absolute;right:-24px;top:22px;width:20px;height:86px;pointer-events:none;background:radial-gradient(circle at 50% 9px,#FF8A80 0 2px,#E2453C 2.5px 7px,#2B1F35 7.5px 9px,transparent 9.5px),linear-gradient(90deg,transparent 7px,#2B1F35 7px 8.5px,#D8DCE6 8.5px 11.5px,#2B1F35 11.5px 13px,transparent 13px) 0 16px/100% 58px no-repeat,radial-gradient(ellipse at 50% 100%,#8C82A3 0 9px,#2B1F35 9.5px 11px,transparent 11.5px) 0 100%/100% 14px no-repeat}
+/* ===== Полировка G: общий экран итогов мини-игр (UI.resultSheet) ===== */
+.ressheet{text-align:center}
+.ressheet .resmedal{width:76px;height:76px;margin:4px auto 6px;display:flex;align-items:center;justify-content:center;font-size:38px;line-height:1;border-radius:50%;background:radial-gradient(circle at 38% 32%,#FFF6D6 0 28%,#F5C04A 62%,#D9A441);border:3px solid var(--outline);box-shadow:0 4px 0 var(--outline),0 0 0 7px rgba(245,192,74,.22)}
+.ressheet .resmain{font-weight:800;margin:6px 0;text-align:center}
+.ressheet .resbest{font-weight:900;color:var(--violet);margin:2px 0 6px}
+.ressheet .resgain{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
+.ressheet .resgain span{background:#FFF1C9;border:2.5px solid var(--outline);border-radius:999px;padding:4px 12px;font-weight:900;color:#2B1F35;box-shadow:0 2px 0 var(--outline)}
+.ressheet .resnote{text-align:center;margin:4px 0}
+.ressheet .rescap{margin:10px auto 4px;max-width:320px;padding:6px 10px;border:2px dashed rgba(91,75,196,.45);border-radius:12px;background:rgba(155,130,230,.1);font-size:13px;font-weight:700;color:var(--ink);line-height:1.35}
+/* полировка G: «Котопад» — настоящая картонная коробка: крафт, гофра, бледный штамп-лапка на дне (CSS, без узлов) */
+.dropbox{background:radial-gradient(ellipse at 50% 0,rgba(255,255,255,.55),rgba(255,255,255,0) 60%),repeating-linear-gradient(90deg,rgba(138,90,46,.06) 0 2px,rgba(138,90,46,0) 2px 9px),linear-gradient(#F6E3BE,#E8C995)}
+.dropbox::before{content:"";position:absolute;left:50%;bottom:22px;width:64px;height:60px;margin-left:-32px;pointer-events:none;opacity:.16;background:radial-gradient(ellipse 22px 18px at 32px 42px,#8A5A2E 98%,transparent),radial-gradient(circle 7px at 12px 22px,#8A5A2E 98%,transparent),radial-gradient(circle 7px at 25px 10px,#8A5A2E 98%,transparent),radial-gradient(circle 7px at 39px 10px,#8A5A2E 98%,transparent),radial-gradient(circle 7px at 52px 22px,#8A5A2E 98%,transparent)}
+/* полировка G: поле головоломок и «Комнаты для гостя» — в деревянной рамке, как стол Мурджека (CSS) */
+.pz .board{padding:7px;border:3px solid var(--outline);border-radius:18px;background:repeating-linear-gradient(100deg,rgba(94,58,26,.18) 0 3px,rgba(94,58,26,0) 3px 11px),linear-gradient(#B07A48,#8A5A2E);box-shadow:0 4px 0 rgba(43,31,53,.35),inset 0 2px 0 #E7B985}
+.pz .board svg{border-radius:11px;box-shadow:0 0 0 2px var(--outline)}
+/* полировка H: пустые состояния — спящий котик и подсказка (UI.emptyState) */
+.empty{text-align:center;padding:8px 6px 4px}.empty .emptyart{width:116px;margin:0 auto 2px}.empty .emptyart svg{width:100%;height:auto;display:block}.empty p{margin:2px auto 0;max-width:300px}
+.boardsheet .bbody>.empty{background:var(--card);border:2px dashed rgba(43,31,53,.22);border-radius:14px;padding:10px 8px}
+/* полировка H: грядки — мягкий огородный фон и твёрдая тень, как у карточек (днём; ночью — прежний цвет карточки) */
+:root:not([data-time="night"]) .gbed{background:radial-gradient(ellipse 70% 38% at 50% 46%,rgba(255,255,255,.7),rgba(255,255,255,0)),linear-gradient(#F3FAEC,#DDEFCC)}.gbed{box-shadow:0 3px 0 var(--outline)}:root:not([data-time="night"]) .gbed.ready{background:linear-gradient(#FFF8DC,#FFE9A8)}

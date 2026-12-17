@@ -52,7 +52,9 @@ const WheelArt = {
       if (leg) for (const [dd, r] of [[-.3, 104], [.28, 70], [-.1, 46], [.22, 112]]){ const [sx, sy] = pt(mid + (a1 - a0) * dd, r);
         top += `<path class="twinkle" d="M${f(sx)} ${f(sy - 5)} Q${f(sx)} ${f(sy)} ${f(sx + 5)} ${f(sy)} Q${f(sx)} ${f(sy)} ${f(sx)} ${f(sy + 5)} Q${f(sx)} ${f(sy)} ${f(sx - 5)} ${f(sy)} Q${f(sx)} ${f(sy)} ${f(sx)} ${f(sy - 5)} Z" fill="#fff" style="animation-delay:${f(Math.abs(dd) * 3)}s"/>`; } }
     let pegs = ''; for (let i = 0; i < WheelMath.PEGS; i++){ const [px, py] = pt(i * 360 / WheelMath.PEGS, R + 3); pegs += `<circle cx="${f(px)}" cy="${f(py)}" r="2.6" fill="#FFF1C9" stroke="${O}" stroke-width="1.4"/>`; }
-    let bulbs = ''; const NB = 28; for (let i = 0; i < NB; i++){ const [bx, by] = pt(i * 360 / NB, 145); bulbs += `<circle class="wbulb" cx="${f(bx)}" cy="${f(by)}" r="4" fill="#FFE27A" stroke="${O}" stroke-width="1.4" style="animation-delay:${f(-i * 1.4 / NB)}s"/>`; }
+    // полировка F: огоньки обода — 4 группы с одной анимацией на группу (бегущий огонёк как раньше; было 28 анимаций)
+    const NB = 28, BG = ['', '', '', '']; for (let i = 0; i < NB; i++){ const [bx, by] = pt(i * 360 / NB, 145); BG[i % 4] += `<circle cx="${f(bx)}" cy="${f(by)}" r="4" fill="#FFE27A" stroke="${O}" stroke-width="1.4"/>`; }
+    const bulbs = BG.map((s, k) => `<g class="wbulb" style="animation-delay:${f(-k * 1.4 / 4)}s">${s}</g>`).join('');
     return `<svg viewBox="0 0 320 400" xmlns="http://www.w3.org/2000/svg" aria-label="Колесо фортуны"><defs>` +
       `<radialGradient id="wLeg" cx="50%" cy="50%" r="60%"><stop offset="0" stop-color="#FFF4C7"/><stop offset=".6" stop-color="#F5C04A"/><stop offset="1" stop-color="#F08A4B"/></radialGradient>` +
       `<linearGradient id="wRim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE7A0"/><stop offset=".45" stop-color="#D9A441"/><stop offset="1" stop-color="#8E5F1C"/></linearGradient>` +
@@ -123,14 +125,24 @@ UI.casinoSlot = function(body, res, upd, showPrize){ const C = CONFIG.casino, ic
   /** Поставить барабан i ровно на final (без анимации) — так в конце видно только выпавшее. */
   const settle = (i, final) => { const st = cols[i].firstChild; st.style.transition = 'none'; st.style.transform = 'translateY(0)'; st.replaceChildren(...final.map(sym)); cur[i] = final.slice(); };
   this._slotSettle = settle; this._slotCols = cols; // для теста
+  /** Правки 1.4: шаг ленты — расстояние между соседними символами (не высота клетки: отступы могли «провалиться» наружу). */
+  const stepOf = st => { const a = st.children[0], b = st.children[1]; const d = a && b ? b.offsetTop - a.offsetTop : 0; return d > 0 ? d : (a && a.offsetHeight) || 54; };
+  /** Ждём конца перехода transform (transitionend), а если его не будет (вкладка скрыта, телефон занят) — запасной таймер. */
+  const after = (st, ms, fn) => { let done = false; const end = e => { if (e && (e.target !== st || e.propertyName !== 'transform')) return; if (done) return; done = true; st.removeEventListener('transitionend', end); clearTimeout(t); fn(); };
+    st.addEventListener('transitionend', end); const t = setTimeout(end, ms + 600); };
   const go = () => { const r = Casino.spinSlot(); if (r.error){ Sound.play('soft'); return this.toast(r.error); } spinTxt();
     Sound.play('coin'); spin.disabled = true; res.replaceChildren(); drawLines([]);
-    const cell = cols[0].firstChild.firstChild.getBoundingClientRect().height || 54, still = DayClock.reduced();
+    const still = DayClock.reduced();
     let left = 3; cols.forEach((rl, i) => { const st = rl.firstChild, n = (still ? 6 : 14) + i * (still ? 2 : 6), final = SlotReel.col(r.grid, i), list = SlotReel.strip(cur[i], final, n);
-      st.replaceChildren(...list.map(sym)); st.style.transition = 'none'; st.style.transform = 'translateY(0)';
-      const dur = (still ? 400 : 1100) + i * (still ? 150 : 500);
-      requestAnimationFrame(() => requestAnimationFrame(() => { st.style.transition = `transform ${dur}ms cubic-bezier(.2,.7,.25,1)`; st.style.transform = `translateY(-${(n * cell).toFixed(2)}px)`; }));
-      setTimeout(() => { settle(i, final); Sound.play('pop'); if (--left === 0) finish(r); }, dur + 90); }); };
+      // ещё один символ под лентой — его краешек виден только во время лёгкого отскока
+      st.replaceChildren(...list.map(sym), sym(icons[(Math.random() * icons.length) | 0])); st.style.transition = 'none'; st.style.transform = 'translateY(0)';
+      const step = stepOf(st), to = n * step, over = still ? 0 : Math.round(step * .16), dur = (still ? 400 : 1150) + i * (still ? 150 : 480);
+      const land = () => { const w = this._slotWatch, pre = w && w(i, rl); settle(i, final); if (w) w(i, rl, pre, r); Sound.play('pop'); if (--left === 0) finish(r); }; // _slotWatch — только для самопроверки
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        // плавное замедление чуть дальше цели, потом короткий мягкий отскок назад; барабаны встают по очереди
+        st.style.transition = `transform ${dur}ms cubic-bezier(.18,.7,.28,1)`; st.style.transform = `translateY(-${to + over}px)`;
+        after(st, dur, () => { if (!over) return land();
+          st.style.transition = 'transform 220ms cubic-bezier(.3,.6,.4,1)'; st.style.transform = `translateY(-${to}px)`; after(st, 220, land); }); })); }); };
   const finish = r => { spin.disabled = false; upd(); this.refresh(); const wins = Casino.slotLines(r.grid); drawLines(wins); spinTxt();
     if (r.prize && r.prize.free){ Sound.play('chime'); this.toast(`Три лапки! +${r.prize.free} бесплатных прокрута`); }
     if (r.prize){ const jack = wins.some(w => w.k === 'crown'); showPrize(r.prize, jack ? 'Три короны! Джекпот!' : wins.length > 1 ? `Выигрышных линий: ${wins.length}!` : 'Линия!'); if (jack) FX.burst(innerWidth / 2, innerHeight / 3, 40); }

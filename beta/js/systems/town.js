@@ -37,7 +37,7 @@ const Strays = {
   /** Приютить: кот переезжает в питомник — нужно свободное спальное место (дополнение 1). */
   adopt(id){ const c = S.strays.list.find(x => x.id === id); if (!c) return null; if (Places.free() < 1) return { error: Places.noRoomText };
     S.strays.list = S.strays.list.filter(x => x !== c); c.home = 'house'; c.born = Date.now();
-    Cats.add(c); Codex.observe(c); Album.add('home', c, `${c.name} пришёл с улицы и остался жить в питомнике.`); Orders.checkBreed([c], 900); Save.schedule(); return c; },
+    Cats.add(c); Codex.observe(c); Album.add('home', c, `${c.name} пришёл с улицы и остался жить в кошатнике.`); Orders.checkBreed([c], 900); Save.schedule(); return c; },
 };
 
 /* ---------- Этап 6: отношения котов ----------

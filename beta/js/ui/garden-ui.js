@@ -21,7 +21,7 @@ const W5Art = {
       `<rect x="240" y="230" width="215" height="190" rx="14" fill="#BFE3B0" stroke="${O}" stroke-width="3"/><circle cx="345" cy="325" r="42" fill="#8FC9E8" stroke="${O}" stroke-width="3"/>` +
       `<rect x="470" y="230" width="240" height="190" rx="14" fill="#F5D7A8" stroke="${O}" stroke-width="3"/><rect x="10" y="230" width="215" height="190" rx="14" fill="#F2C98A" stroke="${O}" stroke-width="3" opacity=".6"/>` +
       `<rect x="0" y="470" width="720" height="160" fill="#D9C9E8" opacity=".7"/><rect x="0" y="630" width="720" height="40" fill="#F5D7A8"/><rect x="0" y="668" width="720" height="40" fill="#8FC9E8"/>` +
-      t(345, 412, 'Парк') + t(590, 270, 'Рынок') + t(118, 330, 'Питомник') + t(360, 560, 'Улица мастерских') + t(620, 694, 'Набережная') + '</svg>'; },
+      t(345, 412, 'Парк') + t(590, 270, 'Рынок') + t(118, 330, 'Кошатник') + t(360, 560, 'Улица мастерских') + t(620, 694, 'Набережная') + '</svg>'; },
 };
 
 Object.assign(UI, {

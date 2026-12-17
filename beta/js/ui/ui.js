@@ -35,6 +35,9 @@ const UI = {
       b.append(el('span', { text: label })); nav.append(b);
     });
     $('#gear').addEventListener('click', () => this.openSettings());
+    // полировка F: пока открыто окно, анимации экрана под ним на паузе (под тусклой подложкой их не разглядеть) — телефону меньше работы
+    new MutationObserver(() => { const on = !!document.querySelector('body > .sheet-bg'); if (on === document.body.classList.contains('sheeton')) return; document.body.classList.toggle('sheeton', on);
+      if (this.current === 'town'){ if (on){ if (this._townHide) this._townHide(); } else if (this._townWake) this._townWake(); } }).observe(document.body, { childList: true });
     $('#dyn').addEventListener('click', () => this.openDynasty()); this._ready = true; DayClock.start(); Gfx.watch();
     // дополнение 2: кнопка звука в шапке — только быстрое вкл/выкл
     $('#snd').addEventListener('click', () => { S.settings.muted = !S.settings.muted; Sound.unlock(); Sound.apply(); Save.schedule(); this.sndIcon(); if (!S.settings.muted) Sound.play('chime'); });
@@ -54,7 +57,7 @@ const UI = {
   },
   show(id){
     if (id !== this.current) CatVoice.stopAll(); // при переходе между экранами все звуки котов останавливаются
-    this.current = id; if (id !== 'town') Ambient.rain(false); DayClock.cur = Town.phase(); DayClock.icon();
+    this.current = id; if (id !== 'town'){ Ambient.rain(false); if (this._townHide) this._townHide(); } DayClock.cur = Town.phase(); DayClock.icon();
     document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === 'scr-' + id));
     document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.scr === id));
     ({ home: () => this.renderHome(), cats: () => this.renderCats(), breed: () => this.renderBreed(), town: () => this.renderTown(),
@@ -129,7 +132,7 @@ const UI = {
   catArt(cat, cls = 'art'){ const v = playerView(cat), o = { char: v.char, rarity: v.rarity.tier, acc: cat.acc, groomed: Cats.groomed(cat), myth: cat.myth && MYTHS[cat.myth] ? cat.myth : undefined, hol: cat.hol && Holiday.on() ? cat.hol : undefined };
     // пункт 17: картинка кота всегда одинакова при тех же видимых данных — строим один раз и берём из кеша. id внутри SVG каждый раз новые (QQ → свой номер).
     const k = [cat.id, v.seed, JSON.stringify(v.pheno), o.char, o.rarity, o.acc || '', o.groomed ? 1 : 0, o.myth || '', o.hol || ''].join('|');
-    return svgBox(cls, CatArtCache.get(k, () => drawCat(v.pheno, v.seed, { ...o, uid: 'QQ' })).split('kQQ').join('k' + (++_catUid))); },
+    return svgBox(cls + (o.rarity && o.rarity !== 'common' ? ' md-' + o.rarity : ''), CatArtCache.get(k, () => drawCat(v.pheno, v.seed, { ...o, uid: 'QQ' })).split('kQQ').join('k' + (++_catUid))); },
   /** Сова-подсказка обучения для экрана where. */
   coach(where){
     const t = S.flags.tutorial, sy = TUTORIAL.say; if (t >= TUTORIAL.done) return null;
@@ -142,6 +145,25 @@ const UI = {
   sheet(...kids){ Sound.play('whoosh'); const bg = el('div', { class: 'sheet-bg' }), sh = el('div', { class: 'sheet' }, ...kids);
     bg.addEventListener('click', e => { if (e.target === bg) bg.remove(); }); bg.append(sh); document.body.append(bg);
     return { bg, sh, close: () => bg.remove() }; },
+  /** Полировка H: пустое состояние — спящий котик-клубочек (рисует игра, один и тот же SVG) и подсказка (только textContent). */
+  emptyState(text, cls = ''){ const O = THEME.outline, C = '#F2C48D';
+    const art = this._emptyArt || (this._emptyArt = `<svg viewBox="0 0 120 72" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><ellipse cx="62" cy="65" rx="46" ry="6" fill="${O}" opacity=".12"/>` +
+      `<path d="M92 58 Q110 56 105 43 Q100 35 91 42" fill="none" stroke="${O}" stroke-width="8" stroke-linecap="round"/><path d="M92 58 Q110 56 105 43 Q100 35 91 42" fill="none" stroke="${C}" stroke-width="4" stroke-linecap="round"/>` +
+      `<path d="M30 60 Q24 30 60 28 Q98 28 96 56 Q96 64 84 64 H40 Q30 64 30 60 Z" fill="${C}" stroke="${O}" stroke-width="3"/><path d="M62 30 q-2 8 2 14 M74 31 q-2 8 2 13" stroke="#D99A5B" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M44 38 Q58 31 74 33" stroke="#fff" stroke-width="3" opacity=".45" fill="none" stroke-linecap="round"/>` +
+      `<path d="M23 45 L20 28 L33 37 Z M43 37 L51 25 L54 42 Z" fill="${C}" stroke="${O}" stroke-width="3" stroke-linejoin="round"/><circle cx="38" cy="49" r="16" fill="${C}" stroke="${O}" stroke-width="3"/>` +
+      `<path d="M30 49 q3 3 6 0 M40 49 q3 3 6 0" fill="none" stroke="${O}" stroke-width="2.2" stroke-linecap="round"/><path d="M37 54 h3 l-1.5 2 z" fill="#E86A86"/><ellipse cx="29" cy="55" rx="3" ry="1.8" fill="#F2A3B5" opacity=".7"/><ellipse cx="48" cy="55" rx="3" ry="1.8" fill="#F2A3B5" opacity=".7"/>` +
+      `<text x="60" y="20" font-size="12" font-weight="900" fill="#5B4BC4">z</text><text x="70" y="12" font-size="9" font-weight="900" fill="#5B4BC4">z</text></svg>`);
+    return el('div', { class: ('empty ' + cls).trim() }, svgBox('emptyart', art), el('p', { class: 'muted', text })); },  /** Полировка G: единый экран итогов мини-игр — медальон-значок, заголовок, главная строка, награды плашками, примечания,
+      дневная строка «Сегодня по полной цене…» и кнопки [текст, действие, вторичная]. Тексты передаёт игра (как раньше), здесь только вид. */
+  resultSheet({ icon = '🏅', title, main, best, gains = [], notes = [], cap, buttons = [] }){ let sh;
+    const g = gains.filter(Boolean), kids = [el('div', { class: 'resmedal', 'aria-hidden': 'true', text: icon }), el('div', { class: 'title', text: title })];
+    if (main) kids.push(el('p', { class: 'resmain', text: main }));
+    if (best) kids.push(el('div', { class: 'resbest', text: best }));
+    if (g.length) kids.push(el('div', { class: 'resgain' }, ...g.map(t => el('span', { text: t }))));
+    for (const t of notes.filter(Boolean)) kids.push(el('p', { class: 'muted resnote', text: t }));
+    if (cap) kids.push(el('div', { class: 'rescap', text: cap }));
+    kids.push(el('div', { class: 'row' }, ...buttons.filter(Boolean).map(([text, fn, alt]) => el('button', { class: 'btn' + (alt ? ' alt' : ''), text, onclick: () => { sh.close(); fn(); } }))));
+    sh = this.sheet(...kids); sh.sh.classList.add('ressheet'); return sh; },
   closeSheets(){ document.querySelectorAll('.sheet-bg').forEach(x => x.remove()); if (this._wac){ this._wac.abort(); this._wac = null; } },
   /** Правки 1.2: сигнал для обработчиков на window у игры в окне. Новая игра (или закрытие всех окон) снимает обработчики прошлой — они не копятся. */
   winSignal(){ if (this._wac) this._wac.abort(); this._wac = new AbortController(); return this._wac.signal; },
@@ -151,7 +173,7 @@ const UI = {
     const grid = el('div', { class: 'grid' }); let sh;
     for (const c of list) grid.append(el('button', { class: 'card', onclick: () => { sh.close(); cb(c.id); } }, this.catArt(c), el('div', { class: 'nm', text: c.name }),
       el('div', { class: 'badge', text: (playerView(c).actions.map(a => ACTIONS[a].name).join(', ') || 'без особых черт') + (c.home === 'town' ? ' · из города' : '') })));
-    sh = this.sheet(el('div', { class: 'title', text: title }), list.length ? grid : el('p', { class: 'muted', text: any ? 'Котов пока нет.' : 'Нет взрослых котов. Котята подрастут через 30–60 минут.' }),
+    sh = this.sheet(el('div', { class: 'title', text: title }), list.length ? grid : this.emptyState(any ? 'Котов пока нет.' : 'Нет взрослых котов. Котята подрастут через 15–30 минут.'),
       el('div', { class: 'row' }, el('button', { class: 'btn alt', text: 'Отмена', onclick: () => sh.close() })));
   },
 

@@ -82,12 +82,14 @@ const Match3 = {
   goalDone(st){ const L = this.goalLeft(st); return !!L && Object.values(L).every(v => v === 0); },
   _checkEnd(st){ if (st.mode !== 'level') return; if (this.goalDone(st)) st.over = 'win'; else if (st.moves <= 0) st.over = 'out'; },
   /** Итог: монеты (и иногда декор), лучший счёт. Без наказаний за проигрыш. */
-  finish(st, rng = Math.random){ const M = S.match, res = { coins: 0, decor: null, best: false };
+  finish(st, rng = Math.random){ const M = S.match, res = { coins: 0, decor: null, best: false }; let firstWin = false;
     if (st.score > (M.best || 0)){ M.best = st.score; res.best = true; if (typeof Dynasty !== 'undefined') Dynasty.add('match', st.score); }
     if (st.mode === 'level'){ const L = MATCH.levels[st.level], k = String(st.level), first = !M.lv[k];
-      if (st.over === 'win'){ M.lv[k] = Math.max(M.lv[k] || 0, st.score); res.coins = first ? L.coins : Math.ceil(L.coins / 3); if (first) Dynasty.add('matchLevel');
+      if (st.over === 'win'){ M.lv[k] = Math.max(M.lv[k] || 0, st.score); res.coins = first ? L.coins : Math.ceil(L.coins / 3); firstWin = first; if (first) Dynasty.add('matchLevel');
         if (rng() < MATCH.decorChance){ const d = Casino.decorPrize(rng); if (d){ S.decor.owned[d] = (S.decor.owned[d] || 0) + 1; res.decor = d; } } } }
     else res.coins = Math.min(MATCH.relaxMax, Math.floor(st.score / MATCH.relaxPer));
+    // игра 4.3: дневной предел, как в других мини-играх (DayCap, ключ match); первый проход уровня не урезается
+    if (res.coins && !firstWin && typeof DayCap !== 'undefined'){ res.full = res.coins; res.coins = DayCap.take('match', res.coins); res.cut = res.full - res.coins; }
     if (res.coins) Economy.addCoins(res.coins); M.games = Math.min(1e7, (M.games || 0) + 1); Save.schedule(); return res; },
   levelOpen(i){ return i === 0 || !!S.match.lv[String(i - 1)] || Dev.on(); },
 };

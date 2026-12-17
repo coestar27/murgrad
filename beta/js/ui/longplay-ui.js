@@ -16,7 +16,7 @@ Object.assign(UI, {
           this.toast(r.full ? `${cat ? cat.name : 'Кот'} дома! Гостинец: +${r.coins} монет.` : `${cat ? cat.name : 'Кот'} вернулся домой пораньше.`); if (cat) Sound.catMeow(cat); this.navDots && this.navDots(); } }))); }
     if (it.ask){ const h = it.ask, list = Longplay.lendCats(h);
       return el('div', { class: 'order friendcard' }, el('div', { class: 'who', text: `🏡 Котик в гости · ${h.who}` }), el('div', { class: 'txt', text: h.t }),
-        el('div', { class: 'muted', text: `Нужен кот: ${Orders.needText(h.need) || 'любой'}. На ${h.days === 1 ? 'один день' : 'два дня'} (настоящих) — пока он в гостях, он занят. Вернётся с гостинцем: +${Longplay.B().lendDay * h.days} 🪙.` }),
+        el('div', { class: 'muted', text: `Нужен кот: ${Orders.needText(h.need) || 'любой'}. На ${h.days * LEND_HOURS} ч (настоящих) — пока он в гостях, он занят. Вернётся с гостинцем: +${Longplay.B().lendDay * h.days} 🪙.` }),
         el('div', { class: 'row', style: 'justify-content:flex-start' }, el('button', { class: 'btn small' + (list.length ? '' : ' alt'), text: list.length ? 'Одолжить кота' : 'Нет подходящего кота', onclick: () => {
           if (!list.length){ Sound.play('soft'); return this.toast('Завтра попросит кто-нибудь другой.'); } ctx && ctx.close();
           this.pickCat(`Кто поедет к жителю: ${h.who}?`, list, id => { const r = Longplay.lendStart(h.id, id); if (r.error) return this.toast(r.error); Sound.play('blip'); this.toast(`${Cats.get(id).name} уехал в гости. Скоро вернётся!`); this.navDots && this.navDots(); }); } }))); }

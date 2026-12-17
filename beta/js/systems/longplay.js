@@ -44,15 +44,16 @@ const SEASON_CHAINS = {
   autumn: { name:'Осенний урожай', steps:[ { k:'harvest', p:'pumpkin', n:1, t:'Тыква для осенней ярмарки.' }, { k:'visit', need:{ color:'orange' }, t:'Рыжий кот — живая осень на ярмарке!' },
     { k:'harvest', p:'sunflower', n:2, t:'Подсолнухи для осеннего букета.' }, { k:'dish', r:'pumpkinpie', t:'Тыквенный пирог — праздник урожая.' }, { k:'visit', need:{ fluffy:'fluffy' }, t:'Пушистый кот укроет грядки на зиму.' } ] },
 };
-// «Котик в гости»: кто просит и какого кота (видимые признаки); дни — реальные
+// «Котик в гости»: кто просит и какого кота (видимые признаки); days — множитель гостинца, срок — LEND_HOURS реальных часов за «день» (игра 4.1: было 24 ч)
 const LEND_HOSTS = [
-  { id:'ln_goose', who:'Гусыня Гагуша', need:{}, days:1, t:'Гусятам скучно без кота. Одолжишь любого на денёк?' },
-  { id:'ln_hedgehog', who:'Ёжиха Иголочка', need:{ fluffy:'fluffy' }, days:2, t:'Внуки приехали — им бы пушистого кота на пару дней.' },
+  { id:'ln_goose', who:'Гусыня Гагуша', need:{}, days:1, t:'Гусятам скучно без кота. Одолжишь любого до вечера?' },
+  { id:'ln_hedgehog', who:'Ёжиха Иголочка', need:{ fluffy:'fluffy' }, days:2, t:'Внуки приехали — им бы пушистого кота до завтра.' },
   { id:'ln_mole', who:'Крот Копуша', need:{ quiet:'quiet' }, days:1, t:'Мне нужен тихий кот — посидеть рядом, пока я пишу историю города.' },
   { id:'ln_otter', who:'Выдра Плюх', need:{ swim:'swim' }, days:2, t:'Водоплавающий кот составит мне компанию у пруда.' },
   { id:'ln_mayor', who:'Морж Усатик', need:{ loud:'loud' }, days:1, t:'Громкий кот поможет на собрании — без него никто не слышит.' },
   { id:'ln_bunny', who:'Кролик Кабачок', need:{ strong:'strong' }, days:2, t:'Сильный кот поможет на огороде. Кормлю морковкой! Ну, рыбкой.' },
 ];
+const LEND_HOURS = 8;
 const Longplay = {
   B(){ return BALANCE.missions.long; },
   /* ---- общие проверки шага ---- */
@@ -88,7 +89,7 @@ const Longplay = {
   lendCats(h){ return Cats.adults().filter(c => c.home !== 'guest' && !Cats.busy(c) && Orders.matches(c, h.need)); },
   lendStart(hostId, catId, now = Date.now()){ const h = LEND_HOSTS.find(x => x.id === hostId); if (!h) return { error: 'Нет такой просьбы.' }; if (this.lent()) return { error: 'Один кот уже в гостях.' };
     if (!this.lendCats(h).some(c => c.id === catId)) return { error: 'Этот кот не подходит.' };
-    S.lend = { cat: catId, host: h.id, start: now, until: now + h.days * 864e5 }; Save.schedule(); return { ok: true, until: S.lend.until }; },
+    S.lend = { cat: catId, host: h.id, start: now, until: now + h.days * LEND_HOURS * 36e5 }; Save.schedule(); return { ok: true, until: S.lend.until }; },
   /** Вернуть кота: после срока — с подарком; раньше — просто домой, без подарка и без штрафа. */
   lendBack(now = Date.now()){ const L = this.lent(); if (!L) return { error: 'Никто не в гостях.' }; const h = LEND_HOSTS.find(x => x.id === L.host), full = now >= L.until, cat = Cats.get(L.cat);
     const coins = full && h ? this.B().lendDay * h.days : 0; S.coins += coins; delete S.lend; if (full && cat){ Cats.grow(cat, 'od'); Album.add && Album.add('trip', cat, `${cat.name} погостил у жителя: ${h.who}. Вернулся довольный и с гостинцем.`); }

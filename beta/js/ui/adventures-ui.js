@@ -82,7 +82,7 @@ Object.assign(UI, {
     const act = el('div'), drawAct = () => { act.replaceChildren(...w.trips.active.map(t => { const L = TRIP_LOCS[t.loc], left = W3.left(t), names = t.cats.map(id => (Cats.get(id) || {}).name || '?').join(', ');
         return el('div', { class: 'box w3trip' + (left ? '' : ' ready') }, el('b', { text: `${L.icon} ${L.name}` }), el('div', { class: 'muted', text: names }),
           left ? el('div', { text: `Вернутся через ${Math.ceil(left / 60e3)} мин.` }) : el('button', { class: 'btn', text: 'Встретить команду', onclick: () => { clearInterval(tm); sh.close(); this.tripEvent(t); } })); }));
-      if (!w.trips.active.length) act.append(el('p', { class: 'muted', text: 'Сейчас никто не в пути.' })); };
+      if (!w.trips.active.length) act.append(this.emptyState('Сейчас никто не в пути.')); };
     drawAct(); tm = setInterval(() => { if (!document.body.contains(act)) return clearInterval(tm); drawAct(); }, 15000);
     const locs = Object.entries(TRIP_LOCS).map(([id, L]) => { const open = W3.locOpen(id);
       return el('div', { class: 'box w3loc' + (open ? '' : ' locked') }, el('b', { text: `${L.icon} ${L.name}` }), el('div', { class: 'muted', text: open ? `${L.text} В пути: ${L.min < 60 ? L.min + ' мин' : L.min / 60 + ' ч'}.` : 'Откроется по ходу «Тайны старого Мурграда».' }),
@@ -127,7 +127,7 @@ Object.assign(UI, {
     sh = this.sheet(el('div', { class: 'title', text: 'Музей Мурграда в старой башне' }), el('div', { class: 'sub', text: 'Всё, что нашли твои коты: находки экспедиций, ключи тайны, мифические гости и награды.' }),
       hall(`Находки экспедиций (${M.arts.filter(a => a.got).length} из ${M.arts.length})`, M.arts.map(a => el('div', { class: 'exh' }, svgBox('exhw', W3Art.item(a.id, !!a.got)), el('div', { class: 'nm', text: a.got ? a.name : '???' }), el('div', { class: 'muted', text: a.loc })))),
       hall('Тайна старого Мурграда', [...M.story.map((s, i) => el('div', { class: 'exh' }, svgBox('exhw', W3Art.item(STORY[i].id, !!s.got)), el('div', { class: 'nm', text: s.name })))]),
-      hall(`Мифические коты (${M.myths.length} из ${MYTH_IDS.length})`, M.myths.length ? M.myths.map(c => el('button', { class: 'exh', onclick: () => { sh.close(); this.openCat(c.id); } }, this.catArt(c), el('div', { class: 'nm', text: c.name }))) : [el('p', { class: 'muted', text: 'Пока пусто. Мифические коты приходят за уровни династии, победы на выставках, грозовые искры и разгаданную тайну.' })]),
+      hall(`Мифические коты (${M.myths.length} из ${MYTH_IDS.length})`, M.myths.length ? M.myths.map(c => el('button', { class: 'exh', onclick: () => { sh.close(); this.openCat(c.id); } }, this.catArt(c), el('div', { class: 'nm', text: c.name }))) : [this.emptyState('Пока пусто. Мифические коты приходят за уровни династии, победы на выставках, грозовые искры и разгаданную тайну.')]),
       el('div', { class: 'box' }, el('h3', { text: 'Зал наград' }), el('div', { text: `🏆 Побед на выставках: ${M.wins} (всего выставок: ${M.shows})` }), el('div', { text: `🧭 Экспедиций: ${M.trips}` }),
         el('div', { text: `🎣 Видов рыб: ${M.fish} из ${FISH_IDS.length}` }), el('div', { text: `👑 Уровень династии: ${Dynasty.level()}` })),
       el('details', { class: 'odds' }, el('summary', { text: 'История башни' }), el('p', { text: STORY_FINALE })),

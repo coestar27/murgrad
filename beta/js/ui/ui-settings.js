@@ -52,7 +52,7 @@ Object.assign(UI, {
         el('button', { class: 'btn', text: 'Да, удалить всё', onclick: () => { sh.close(); this.openReset2(); } })));
   },
   openReset2(){ let sh;
-    sh = this.sheet(el('div', { class: 'title', text: 'Точно-точно?' }), el('p', { style: 'text-align:center', text: `Котов в питомнике и городе: ${Cats.list().length}. Монет: ${Math.floor(S.coins)}. После сброса начнётся обучение. Вернуть игру можно из резервной копии в «Резервный код и перенос».` }),
+    sh = this.sheet(el('div', { class: 'title', text: 'Точно-точно?' }), el('p', { style: 'text-align:center', text: `Котов в кошатнике и городе: ${Cats.list().length}. Монет: ${Math.floor(S.coins)}. После сброса начнётся обучение. Вернуть игру можно из резервной копии в «Резервный код и перенос».` }),
       el('div', { class: 'row' }, el('button', { class: 'btn alt', text: 'Нет, оставить', onclick: () => sh.close() }),
         el('button', { class: 'btn warn', text: 'Начать сначала', onclick: () => { Save.reset(); location.reload(); } })));
   },

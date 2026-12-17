@@ -100,6 +100,16 @@ const Rooms = {
     if (S.coins < R.price) return { error:`Нужно ${R.price} монет.` };
     Economy.addCoins(-R.price); S.rooms.open.push(r); Save.schedule(); return { ok:true }; },
 };
+/* Игра 3.2: выключатель света в комнате (вечером и ночью). Необязательное поле S.lights = { комната: false } — хранятся только выключенные;
+   строгая проверка в validateSave. Без поля свет везде горит, как раньше. */
+const RoomLight = {
+  on(r){ return !(S && S.lights && Object.prototype.hasOwnProperty.call(S.lights, r) && S.lights[r] === false); },
+  /** Темно ли в комнате сейчас: вечер или ночь и свет выключен. */
+  dark(r, phase){ return (phase === 'night' || phase === 'sunset') && !this.on(r); },
+  toggle(r){ if (!ROOMS[r]) return null; const off = this.on(r); if (off) (S.lights = S.lights || {})[r] = false; else if (S.lights){ delete S.lights[r]; if (!Object.keys(S.lights).length) delete S.lights; }
+    Save.schedule(); return !off; },
+  valid(v){ return v == null || (isObj(v) && Object.keys(v).length <= 20 && Object.entries(v).every(([k, x]) => Object.prototype.hasOwnProperty.call(ROOMS, k) && x === false)); },
+};
 /* Уход (дополнение 1): по желанию, никаких наказаний. Даёт блеск «Ухоженный», бонус монет за заказ и запись в альбоме. */
 const Groom = {
   finish(cat, done, acc){ if (!cat || done.length < GROOM.need) return { error:`Сделай хотя бы ${GROOM.need} процедуры.` };

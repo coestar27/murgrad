@@ -12,7 +12,7 @@ Object.assign(UI, {
         text: `${s.icon} ${s.name}` + (Board.items(s.id).length ? ` · ${Board.items(s.id).length}` : ''), onclick: () => { this.boardTab = s.id; Sound.play('tap'); draw(); } })));
       const sec = S0.find(s => s.id === this.boardTab) || S0[0], list = Board.items(sec.id), ctx = { close: () => sh && sh.close(), redraw: draw };
       body.replaceChildren(...(sec.intro ? [el('p', { class: 'muted', text: sec.intro })] : []),
-        ...(list.length ? list.map(it => { try { return sec.render(it, ctx); } catch (e) { return null; } }).filter(Boolean) : [el('p', { class: 'muted bempty', text: sec.empty || 'Пока пусто. Загляни позже.' })]),
+        ...(list.length ? list.map(it => { try { return sec.render(it, ctx); } catch (e) { return null; } }).filter(Boolean) : [this.emptyState(sec.empty || 'Пока пусто. Загляни позже.', 'bempty')]),
         ...(sec.footer ? [sec.footer(ctx)].filter(Boolean) : []));
       Board.ack(sec.id); this.navDots && this.navDots(); };
     sh = this.sheet(el('div', { class: 'title', text: '📋 Доска заданий' }), el('div', { class: 'sub', text: 'Все поручения Мурграда. Сроков нет — бери, что нравится.' }), tabs, body,

@@ -84,6 +84,35 @@ Object.assign(UI, {
       el('div', { class: 'row' }, el('button', { class: 'btn alt', text: 'Выйти', onclick: () => sh.close() })));
     sh.sh.classList.add('casino'); show(this.casinoTab);
   },
+  /** Полировка G: фон рыбалки в стиле Art — небо с солнцем и облаками, дальний берег, вода с градиентом и бликами, тени рыб,
+      причал из досок с объёмом и отражениями свай, ведёрко. Строится один раз на открытие окна. Классы wave и bob и их место — прежние. */
+  fishSceneSvg(place){ const O = THEME.outline, A = Art, pond = place === 'park', cape = place === 'cape', st = (w = 3) => `stroke="${O}" stroke-width="${w}" stroke-linejoin="round"`;
+    const cloud = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})"><path d="M2 4 q16 -14 32 0 q10 -8 20 2 h-52 z" fill="${O}" opacity=".07" transform="translate(3 4)"/><path d="M0 0 q16 -14 32 0 q10 -8 20 2 h-52 z" fill="#FFFFFF" opacity=".95"/></g>`;
+    const fish = (x, y, k) => `<path transform="translate(${x} ${y}) scale(${k})" d="M-14 0 q8 -8 18 -4 l8 -5 v18 l-8 -5 q-10 4 -18 -4 z" fill="#1E4E6E" opacity=".16"/>`;
+    let s = `<svg viewBox="0 0 360 200" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="fsSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A3D4F0"/><stop offset="1" stop-color="#E8F5FC"/></linearGradient>` +
+      `<linearGradient id="fsWater" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A6D8EF"/><stop offset=".5" stop-color="#7DBDE2"/><stop offset="1" stop-color="#5A9FCB"/></linearGradient></defs>`;
+    if (pond){ s += `<rect width="360" height="200" fill="#A9D98F"/><rect width="360" height="86" fill="url(#fsSky)"/>` + A.glow(304, 30, 40, 'Warm', .6) + `<circle cx="304" cy="30" r="12" fill="#FFE27A" ${st(2.5)}/>` + cloud(40, 30, .8) + cloud(170, 22, .6) +
+        `<path d="M0 86 q22 -28 44 -6 q20 -26 44 -4 q24 -24 50 0 q22 -22 46 -2 q26 -26 54 0 q22 -20 44 0 q24 -24 52 -2 q14 -10 26 -4 V96 H0 Z" fill="#6FAE73" ${st()}/><path d="M0 96 H360" stroke="${O}" stroke-width="2" opacity=".25"/>` +
+        `<path d="M24 112 h1 M58 104 h1 M330 104 h1 M346 126 h1 M18 150 h1 M344 178 h1" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"/><path d="M24 112 h1 M330 104 h1 M18 150 h1" stroke="#E86A86" stroke-width="2.4" stroke-linecap="round"/>` +
+        A.contact(200, 152, 194, 72, .5) + `<ellipse cx="200" cy="150" rx="190" ry="70" fill="url(#fsWater)" ${st(4)}/><ellipse cx="200" cy="146" rx="172" ry="58" fill="none" stroke="#FFFFFF" stroke-width="2" opacity=".35"/>` +
+        `<path d="M120 112 h40 M210 108 h30 M90 186 h26 M250 190 h34" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" opacity=".5"/>` + fish(170, 172, 1) + fish(300, 150, .8) +
+        `<path d="M40 120 q10 -30 20 0 M320 110 q8 -26 16 0 M28 126 q6 -22 12 0" stroke="#4E8A3C" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M46 96 v-14 M326 92 v-12" stroke="${O}" stroke-width="2"/><ellipse cx="46" cy="80" rx="3" ry="7" fill="#8A5A2E" ${st(1.6)}/><ellipse cx="326" cy="78" rx="3" ry="7" fill="#8A5A2E" ${st(1.6)}/>` +
+        `<g stroke="${O}" stroke-width="2.5"><path d="M300 168 a12 7 0 1 1 1 -1 l-11 -2 z" fill="#5DAE74"/><path d="M70 172 a10 6 0 1 1 1 -1 l-9 -2 z" fill="#5DAE74"/></g><circle cx="304" cy="163" r="4" fill="#F2A3B5" stroke="${O}" stroke-width="2"/>`; }
+    else { const pw = cape ? 170 : 150;
+      s += `<rect width="360" height="200" fill="url(#fsSky)"/>` + A.glow(cape ? 250 : 300, 34, 44, 'Warm', .6) + `<circle cx="${cape ? 250 : 300}" cy="34" r="13" fill="#FFE27A" ${st(2.5)}/>` + cloud(30, 34, .8) + cloud(cape ? 160 : 190, 24, .62) +
+        `<path d="M0 104 q40 -14 84 -6 q46 -12 96 -2 q60 -12 180 -4 V112 H0 Z" fill="#9CC3A6" opacity=".75"/>`;
+      if (!cape) s += `<g opacity=".55"><path d="M196 100 v-10 l6 -6 l6 6 v10 z M214 100 v-14 l7 -7 l7 7 v14 z M236 100 v-8 l5 -5 l5 5 v8 z" fill="#7D9DB4"/><path d="M206 92 h2 M222 92 h2" stroke="#FFF4C8" stroke-width="2"/></g>`;
+      s += `<rect y="108" width="360" height="92" fill="url(#fsWater)"/><path d="M0 109 H360" stroke="#FFFFFF" stroke-width="2" opacity=".55"/>` +
+        `<path d="M${cape ? 228 : 278} 120 h44 M${cape ? 240 : 288} 128 h26 M${cape ? 232 : 282} 136 h14 M180 158 h30 M300 170 h34 M196 186 h22" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" opacity=".5"/>` +
+        fish(220, 176, 1) + fish(318, 190, .8);
+      if (cape) s += A.contact(312, 112, 30, 5, .6) + `<path d="M284 116 q8 -14 22 -10 q14 -8 26 4 q8 2 8 8 z" fill="#8C82A3" ${st(3)}/><path d="M300 110 V40 l6 -12 h12 l6 12 V110 z" fill="#FFFFFF" ${st(4)}/>` + A.side(300, 40, 24, 70, 0, .8) +
+        `<path d="M300 66 H324 M300 90 H324" stroke="#E86A86" stroke-width="9"/><rect x="304" y="18" width="16" height="12" fill="#F5C04A" ${st(3)}/><path d="M302 18 l10 -8 l10 8 z" fill="#C9506C" ${st(2.5)}/>`;
+      s += `<path d="M20 178 q4 4 0 8 M${pw / 2 - 5} 178 q4 4 0 8 M${pw - 30} 178 q4 4 0 8" stroke="#2E5E7E" stroke-width="7" stroke-linecap="round" opacity=".18" fill="none"/>` +
+        `<path d="M20 112 V176 M${pw / 2 - 5} 112 V176 M${pw - 30} 112 V176" stroke="${O}" stroke-width="11"/><path d="M20 112 V176 M${pw / 2 - 5} 112 V176 M${pw - 30} 112 V176" stroke="#8C5E3A" stroke-width="7"/><path d="M18 112 V176 M${pw / 2 - 7} 112 V176 M${pw - 32} 112 V176" stroke="#B07A48" stroke-width="2"/>` +
+        A.contact(pw / 2, 114, pw / 2, 4, .5) + `<rect x="-4" y="96" width="${pw + 4}" height="16" fill="#C98F5A" ${st(4)}/><path d="M${Array.from({ length: Math.floor(pw / 22) }, (_, i) => `M${18 + i * 22} 98 V110`).join(' ')}" stroke="#8C5E3A" stroke-width="1.6" opacity=".7"/><path d="M0 99 H${pw - 2}" stroke="#F2D2A8" stroke-width="2" opacity=".8"/>` +
+        `<g transform="translate(${pw - 18} 80)"><path d="M-8 2 h16 l-2 14 h-12 z" fill="#8FB7D9" ${st(2.4)}/><path d="M-7 2 q7 -9 14 0" fill="none" stroke="${O}" stroke-width="2"/><path d="M2 2 l4 -6 l3 6" fill="#F08A4B" ${st(1.6)}/><path d="M-6 6 h12" stroke="#FFFFFF" stroke-width="1.6" opacity=".6"/></g>`; }
+    return s + `<path class="wave" d="M160 140 q15 -8 30 0 t30 0 t30 0 t30 0" fill="none" stroke="#fff" stroke-width="3" opacity=".7"/><path d="M118 70 Q220 10 262 128" fill="none" stroke="${O}" stroke-width="2"/><path d="M118 70 L60 104" stroke="#8C5E3A" stroke-width="5" stroke-linecap="round"/>` +
+      `<g class="bob"><circle cx="262" cy="132" r="7" fill="#E86A86" ${st(3)}/><path d="M255 132 h14" stroke="#fff" stroke-width="3"/></g></svg>`; },
   /** Дополнение 2 (Б1): рыбалка на причале в порту или у пруда в парке. Без энергии и таймеров; сорвалась — просто пробуй снова. */
   openFishing(place = 'port', catId){ const cat = catId && Cats.get(catId);
     if (!cat){ const list = Cats.list().filter(c => (c.home === 'house' || c.home === 'town') && Cats.isGrown(c));
@@ -91,15 +120,7 @@ Object.assign(UI, {
       return this.pickCat(place === 'cape' ? 'Кто пойдёт рыбачить к маяку?' : place === 'park' ? 'Кто пойдёт рыбачить на пруд?' : 'Кто пойдёт рыбачить?', list.sort((a, b) => Fishing.bonus(b).why.length - Fishing.bonus(a).why.length), id => this.openFishing(place, id)); }
     this.closeSheets(); let sh, st = null, hold = false, last = 0, timer = 0, alive = true; const B = Fishing.bonus(cat);
     const pond = place === 'park', scene = el('div', { class: 'fishscene' + (pond ? ' pond' : '') }), art = this.catArt(cat), msg = el('div', { class: 'fishmsg', text: '' });
-    scene.innerHTML = `<svg viewBox="0 0 360 200" preserveAspectRatio="xMidYMid slice"><rect width="360" height="200" fill="${pond ? '#BFE3A8' : '#CFE7F5'}"/>` +
-      (pond ? `<ellipse cx="200" cy="150" rx="190" ry="70" fill="#8FC9E8" stroke="#2B1F35" stroke-width="4"/><path d="M40 120 q10 -30 20 0 M320 110 q8 -26 16 0" stroke="#5E9A45" stroke-width="5" fill="none" stroke-linecap="round"/>` +
-          // волна 2: кувшинки на пруду
-          `<g stroke="#2B1F35" stroke-width="2.5"><path d="M300 168 a12 7 0 1 1 1 -1 l-11 -2 z" fill="#5DAE74"/><path d="M70 172 a10 6 0 1 1 1 -1 l-9 -2 z" fill="#5DAE74"/></g><circle cx="304" cy="163" r="4" fill="#F2A3B5" stroke="#2B1F35" stroke-width="2"/>`
-        : place === 'cape' ? `<rect y="110" width="360" height="90" fill="#7DB9E0"/><path d="M300 110 V40 l6 -12 h12 l6 12 V110 z" fill="#FFFFFF" stroke="#2B1F35" stroke-width="4"/><path d="M300 66 H324 M300 90 H324" stroke="#E86A86" stroke-width="9"/><rect x="304" y="18" width="16" height="12" fill="#F5C04A" stroke="#2B1F35" stroke-width="3"/>` +
-          `<rect x="0" y="96" width="170" height="16" fill="#B07A48" stroke="#2B1F35" stroke-width="4"/><path d="M20 112 V176 M80 112 V176 M140 112 V176" stroke="#7A5232" stroke-width="8"/>`
-        : `<rect y="110" width="360" height="90" fill="#8FC9E8"/><rect x="0" y="96" width="150" height="16" fill="#C98F5A" stroke="#2B1F35" stroke-width="4"/><path d="M20 112 V170 M70 112 V170 M120 112 V170" stroke="#8C5E3A" stroke-width="8"/>`) +
-      `<path class="wave" d="M160 140 q15 -8 30 0 t30 0 t30 0 t30 0" fill="none" stroke="#fff" stroke-width="3" opacity=".7"/><path d="M118 70 Q220 10 262 128" fill="none" stroke="#2B1F35" stroke-width="2"/><path d="M118 70 L60 104" stroke="#8C5E3A" stroke-width="5" stroke-linecap="round"/>` +
-      `<g class="bob"><circle cx="262" cy="132" r="7" fill="#E86A86" stroke="#2B1F35" stroke-width="3"/><path d="M255 132 h14" stroke="#fff" stroke-width="3"/></g></svg>`;
+    scene.innerHTML = this.fishSceneSvg(place); // полировка G: сцена в стиле игры (небо, берег, вода с бликами, причал с объёмом); поплавок и леска — как раньше
     art.classList.add('fishcat'); scene.append(art, msg); const spotHint = (FISH_SPOTS[place] || {}).hint || '';
     const bar = el('div', { class: 'fishbar hidden' }), zone = el('div', { class: 'fzone' }), fishI = el('div', { class: 'ficon', text: '🐟' }), meter = el('div', { class: 'fmeter' }, el('i'));
     bar.append(el('div', { class: 'ftrack' }, zone, fishI), meter);
@@ -145,6 +166,7 @@ Object.assign(UI, {
         el('button', { class: 'btn small' + (open ? '' : ' off'), text: open ? 'Играть' : '🔒', onclick: () => { if (!open) return this.toast('Сначала пройди предыдущий уровень.'); sh.close(); this.openMatchGame('level', i); } }))); });
     sh = this.sheet(el('div', { class: 'title', text: 'Кошачьи сокровища' }),
       el('div', { class: 'sub', text: `Три в ряд в кафе «Сливки». Меняй соседние фишки местами. Лучший счёт: ${M.best || 0}.` }),
+      el('p', { class: 'muted', style: 'text-align:center', text: DayCap.text('match') + '. Первый проход уровня — всегда полностью.' }), // игра 4.3
       el('div', { class: 'row' }, el('button', { class: 'btn', text: 'Расслабленный режим (без ходов)', onclick: () => { sh.close(); this.openMatchGame('relax', 0); } })),
       el('h3', { text: 'Уровни с целью' }), list,
       el('details', { class: 'odds' }, el('summary', { text: 'Особые фишки' }), el('div', { text: '4 в ряд — «молния»: сносит свой ряд.' }), el('div', { text: '5 в ряд — «клубок-бомба»: поменяй её с любой фишкой — исчезнут все фишки этого цвета.' }),
@@ -187,11 +209,11 @@ Object.assign(UI, {
     const end = () => { const r = Match3.finish(st); alive = false; clearTimeout(hintT);
       const win = st.over === 'win' || mode === 'relax', txt = mode === 'relax' ? `Счёт: ${st.score}.` : st.over === 'win' ? `Уровень пройден! Счёт: ${st.score}.` : `Ходы закончились. Почти получилось! Попробуй ещё раз — без всяких штрафов.`;
       if (win){ FX.burst(innerWidth / 2, innerHeight / 3, 24); Sound.play('fanfare'); }
-      sh.close(); let s2; s2 = this.sheet(el('div', { class: 'title', text: win ? 'Отлично!' : 'Почти!' }), el('p', { style: 'text-align:center', text: txt }),
-        r.coins ? el('h3', { style: 'text-align:center', text: `+${r.coins} монет` }) : null, r.decor ? el('p', { style: 'text-align:center', text: `Подарок: «${DECOR[r.decor].name}» — уже в кладовке.` }) : null,
-        r.best ? el('p', { style: 'text-align:center;font-weight:900;color:var(--violet)', text: 'Новый рекорд!' }) : null,
-        el('div', { class: 'row' }, el('button', { class: 'btn', text: 'Ещё раз', onclick: () => { s2.close(); this.openMatchGame(mode, st.over === 'win' && level + 1 < MATCH.levels.length && mode === 'level' ? level + 1 : level); } }),
-          el('button', { class: 'btn alt', text: 'К уровням', onclick: () => { s2.close(); this.openMatch(); } }))); };
+      // полировка G: общий экран итогов (тексты прежние; дневная строка — всегда)
+      sh.close(); this.resultSheet({ icon: win ? '💎' : '🐾', title: win ? 'Отлично!' : 'Почти!', main: txt, best: r.best ? 'Новый рекорд!' : '',
+        gains: [r.coins ? `+${r.coins} монет` : '', r.decor ? `Подарок: «${DECOR[r.decor].name}» — уже в кладовке.` : ''],
+        cap: DayCap.text('match') + (r.cut ? '. Дальше сегодня — четверть цены, завтра снова полная.' : '. Первый проход уровня — всегда полностью.'),
+        buttons: [['Ещё раз', () => this.openMatchGame(mode, st.over === 'win' && level + 1 < MATCH.levels.length && mode === 'level' ? level + 1 : level)], ['К уровням', () => this.openMatch(), true]] }); };
     // управление: свайп или два касания
     let start = null;
     board.addEventListener('pointerdown', e => { const g = e.target.closest('.gem'); if (!g || busy) return; start = { i: +g.dataset.i, x: e.clientX, y: e.clientY }; board.setPointerCapture && board.setPointerCapture(e.pointerId); e.preventDefault(); });

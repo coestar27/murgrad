@@ -19,6 +19,9 @@ const ProjArt = {
     const sx = x + w / 2, sy = b - 22; // табличка на двух столбиках
     s += `<path d="M${sx - 14} ${sy + 8} V${b - 1} M${sx + 14} ${sy + 8} V${b - 1}" ${st(2.4)}/><rect x="${sx - 22}" y="${sy - 8}" width="44" height="17" rx="4" fill="#FFF8E6" ${st(2.2)}/>` +
       `<path d="M${sx - 18} ${sy - 6} H${sx + 18}" stroke="#fff" stroke-width="1.4" opacity=".8"/><text x="${sx}" y="${sy + 4}" text-anchor="middle" font-size="9" font-weight="900" fill="${THEME.outline}">Скоро тут</text>`;
+    // игра 2.4: у будущей беседки на заборе уже висят бумажные фонарики (видны и на лесах)
+    if (p.id === 'carousel') s += [[8, '#E2453C'], [15, '#F5C04A'], [w - 15, '#E86A86'], [w - 8, '#F08A4B']].map(([dx, c]) =>
+      `<path d="M${x + dx} ${b - 10} v2" stroke="${THEME.outline}" stroke-width="1"/><ellipse cx="${x + dx}" cy="${b - 5.6}" rx="2.6" ry="3" fill="${c}" ${st(1.1)}/>`).join('');
     return s; },
   /** Стадия 2: леса — деревянная решётка с настилами, тент цвета проекта, ведро на верёвке. */
   scaffold(p){ const [x, y, w, h] = this.box(p), st = this.st.bind(this), b = y + h, sw = w * .7, sx = x + (w - sw) / 2, top = y - 4, f = v => (+v).toFixed(1), c = this.col(p); let s = this.lot(p);
@@ -30,8 +33,11 @@ const ProjArt = {
     s += ys.map(py => `<rect x="${f(sx - 3)}" y="${f(py)}" width="${f(sw + 6)}" height="4.5" rx="1.5" fill="#C98A4B" ${st(1.8)}/>`).join('');
     s += `<path d="M${f(xs[0])} ${f(ys[1])} L${f(xs[1])} ${f(ys[2])} M${f(xs[2])} ${f(ys[1])} L${f(xs[3])} ${f(ys[2])} M${f(xs[1])} ${f(ys[0])} L${f(xs[2])} ${f(ys[1])}" stroke="#B07A48" stroke-width="2"/>`;
     s += `<path d="M${f(xs[3] - 4)} ${f(ys[0])} v14" stroke="${THEME.outline}" stroke-width="1"/><path d="M${f(xs[3] - 9)} ${f(ys[0] + 14)} h10 l-1.5 8 h-7 z" fill="#8C82A3" ${st(1.4)}/>`;
+    // игра 2.4: беседка — над лесами уже собраны рёбра шатровой крыши
+    if (p.id === 'carousel') s += `<path d="M${f(sx + 2)} ${f(top + 16)} L${f(sx + sw / 2)} ${f(top + 4)} L${f(sx + sw - 2)} ${f(top + 16)} M${f(sx + sw / 2)} ${f(top + 4)} V${f(top + 17)}" fill="none" stroke="${THEME.outline}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>` +
+      `<path d="M${f(sx + 2)} ${f(top + 16)} L${f(sx + sw / 2)} ${f(top + 4)} L${f(sx + sw - 2)} ${f(top + 16)} M${f(sx + sw / 2)} ${f(top + 4)} V${f(top + 17)}" fill="none" stroke="#3FA885" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${f(sx + sw / 2)}" cy="${f(top + 2)}" r="2.2" fill="#F5C04A" ${st(1.2)}/>`;
     return s + this.fence(p).replace(this.lot(p), '').replace(/<text[^>]*>Скоро тут<\/text>/, `<text x="${x + w / 2}" y="${b - 18}" text-anchor="middle" font-size="9" font-weight="900" fill="${THEME.outline}">Строим!</text>`); },
-  col(p){ return { bridge:'#8FC9E8', fishpond:'#3FA885', rink:'#8C7FE0', greenhouse:'#7FCB8F', carousel:'#E86A86' }[p.id] || '#F5C04A'; },
+  col(p){ return { bridge:'#8FC9E8', fishpond:'#3FA885', rink:'#8C7FE0', greenhouse:'#7FCB8F', carousel:'#F08A4B' }[p.id] || '#F5C04A'; },
   /** Стадия 3: готовый объект. L — свет листа карты (окна, фонари, огоньки), ny — зимнее оформление. */
   done(p, L, ny){ const [x, y, w, h] = this.box(p), st = this.st.bind(this), O = THEME.outline, b = y + h, cx = x + w / 2, f = v => (+v).toFixed(1); const lights = L || { winR: [], glows: [], lamps: [], nyGlow: [] };
     if (p.id === 'bridge'){ // ручей от родника к заводи с камышом (весь внутри участка, на дорогу не заходит), горбатый мостик с перилами и двумя фонариками
@@ -75,24 +81,39 @@ const ProjArt = {
       let s = `<g class="cast"><rect x="${gx + 4}" y="${rt + 4}" width="${gw}" height="${b - rt - 6}" rx="4" fill="#2B1F35"/></g>` + Art.contact(cx + 3, b - 2, gw * .6, 5, .9);
       s += `<rect x="${gx}" y="${b - 9}" width="${gw}" height="8" fill="#B9AC98" ${st(2.2)}/><path d="M${gx + 10} ${b - 9} v8 M${gx + 24} ${b - 9} v8 M${gx + 38} ${b - 9} v8" stroke="#8E826F" stroke-width="1"/>`;
       s += `<rect x="${gx + 1}" y="${wy}" width="${gw - 2}" height="${wh}" fill="#CFEAF7" opacity=".9" ${st(2.4)}/><path d="M${gx + 1} ${wy} Q${cx} ${rt - 12} ${gx + gw - 1} ${wy} Z" fill="#DDF1FA" opacity=".9" ${st(2.4)}/>`;
-      s += [[gx + 9, b - 10, 7, '#3FA885'], [gx + 24, b - 11, 9, '#5DBB8A'], [gx + 40, b - 10, 7, '#2E8A6C']].map(([px, py, r, c]) => `<circle cx="${px}" cy="${py - r}" r="${r}" fill="${c}" opacity=".85"/>`).join('') + `<circle cx="${gx + 22}" cy="${b - 22}" r="2" fill="#E86A86"/><circle cx="${gx + 41}" cy="${b - 19}" r="1.8" fill="#F5C04A"/>`;
+      const plants = [[gx + 9, b - 10, 7, '#3FA885'], [gx + 24, b - 11, 9, '#5DBB8A'], [gx + 40, b - 10, 7, '#2E8A6C']], buds = [[gx + 22, b - 22, 2, '#E86A86'], [gx + 41, b - 19, 1.8, '#F5C04A']];
+      s += plants.map(([px, py, r, c]) => `<circle cx="${px}" cy="${py - r}" r="${r}" fill="${c}" opacity=".85"/>`).join('') + buds.map(([px, py, r, c]) => `<circle cx="${px}" cy="${py}" r="${r}" fill="${c}"/>`).join('');
       s += `<path d="M${gx + gw / 3} ${wy} V${b - 9} M${gx + gw * 2 / 3} ${wy} V${b - 9} M${gx + 1} ${wy + wh / 2} H${gx + gw - 1} M${cx} ${wy} V${rt - 7} M${gx + gw / 4} ${wy - 6} L${gx + gw / 3} ${wy} M${gx + gw * 3 / 4} ${wy - 6} L${gx + gw * 2 / 3} ${wy}" stroke="#FFFFFF" stroke-width="2.4"/>` +
         `<path d="M${gx + gw / 3} ${wy} V${b - 9} M${gx + gw * 2 / 3} ${wy} V${b - 9} M${cx} ${wy} V${rt - 7}" stroke="${O}" stroke-width=".8" opacity=".5"/>` +
         `<path d="M${gx + 6} ${wy + 4} l6 10 M${gx + gw - 14} ${wy + 3} l5 9" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".75"/><circle cx="${cx}" cy="${rt - 9}" r="2.4" fill="#F5C04A" ${st(1.2)}/>`;
       if (ny) s += `<path d="M${gx + 6} ${wy - 6} Q${cx} ${rt - 16} ${gx + gw - 6} ${wy - 6} Q${cx} ${rt - 8} ${gx + 6} ${wy - 6} Z" fill="#FFFFFF" ${st(1.4)}/>`;
-      lights.winR.push(['g', gx + 2, wy + 1, gw - 4, wh - 2]); return s; }
-    if (p.id === 'carousel'){ // карусель: круглый помост, столб, полосатый купол, лошадки-котики
-      const rx = w * .44, py = b - 10, roofY = y + 6;
+      // игра 1.7: ночью — мягкий тёплый свет поверх стекла (полупрозрачный), растения подсвечены изнутри и остаются видны
+      lights.winR.push(['g', gx + 2, wy + 1, gw - 4, wh - 2, { dome: `M${gx + 2} ${wy} Q${cx} ${rt - 10} ${gx + gw - 2} ${wy} Z`, frame: `M${gx + gw / 3} ${wy} V${b - 9} M${gx + gw * 2 / 3} ${wy} V${b - 9} M${gx + 1} ${wy + wh / 2} H${gx + gw - 1} M${cx} ${wy} V${rt - 7}`, plants: plants.map(([px, py, r, c]) => [px, py - r, r, c]).concat(buds) }]); return s; }
+    if (p.id === 'carousel'){ // игра 2.4: беседка с фонариками — каменный помост, резные столбики, перила, скамейка с котом, шатровая крыша, гирлянда бумажных фонариков
+      const rx = w * .45, py = b - 9, eave = y + 22, top = y + 3, wood = '#FFF8E6', roofC = '#3FA885';
       let s = `<g class="cast"><ellipse cx="${cx + 5}" cy="${b - 4}" rx="${rx}" ry="7" fill="#2B1F35"/></g>` + Art.contact(cx + 2, b - 3, rx + 4, 5, .9);
-      s += `<ellipse cx="${cx}" cy="${py + 3}" rx="${rx}" ry="7" fill="#C98A4B" ${st(2.4)}/><ellipse cx="${cx}" cy="${py}" rx="${rx}" ry="7" fill="#F3E6CC" ${st(2.4)}/>` + `<path d="M${cx} ${roofY + 14} V${py}" stroke="${O}" stroke-width="5"/><path d="M${cx} ${roofY + 14} V${py}" stroke="#F5C04A" stroke-width="2.6"/>`;
-      s += [-.6, 0, .6].map((t, i) => { const hx = cx + rx * t * .9, hy = py - 10 + Math.abs(t) * 2, c = ['#FFFFFF', '#F5C04A', '#8FC9E8'][i];
-        return `<path d="M${f(hx)} ${roofY + 16} V${f(hy + 6)}" stroke="#F5C04A" stroke-width="1.6"/><ellipse cx="${f(hx)}" cy="${f(hy)}" rx="7" ry="4.5" fill="${c}" ${st(1.8)}/><circle cx="${f(hx + 6)}" cy="${f(hy - 4)}" r="3.4" fill="${c}" ${st(1.6)}/><path d="M${f(hx + 4)} ${f(hy - 7)} l1 -3 l2 2.4 M${f(hx + 7)} ${f(hy - 7.5)} l2 -2.6 l1 3" fill="${c}" stroke="${O}" stroke-width="1.1"/>`; }).join('');
-      const roof = `M${cx - rx - 2} ${roofY + 18} L${cx} ${roofY} L${cx + rx + 2} ${roofY + 18} Z`;
-      s += `<path d="${roof}" fill="#FFFFFF" ${st(2.4)}/>` + [0, 1, 2, 3].map(i => `<path d="M${cx} ${roofY} L${f(cx - rx - 2 + (rx * 2 + 4) * i / 4)} ${roofY + 18} L${f(cx - rx - 2 + (rx * 2 + 4) * (i + .5) / 4)} ${roofY + 18} Z" fill="#E86A86"/>`).join('') + `<path d="${roof}" fill="none" ${st(2.4)}/>` + Art.top(roof, .4) +
-        Array.from({ length: 8 }, (_, i) => `<path d="M${f(cx - rx - 2 + (rx * 2 + 4) * i / 8)} ${roofY + 18} q${f((rx * 2 + 4) / 16)} 5 ${f((rx * 2 + 4) / 8)} 0" fill="${i % 2 ? '#E86A86' : '#FFFFFF'}" stroke="${O}" stroke-width="1.6"/>`).join('') +
-        `<path d="M${cx} ${roofY} V${roofY - 9}" ${st(1.8)}/><path d="M${cx} ${roofY - 9} l9 3 l-9 3 z" fill="#F5C04A" ${st(1.4)}/>`;
-      if (ny) s += `<path d="M${cx - 10} ${roofY + 6} L${cx} ${roofY} L${cx + 10} ${roofY + 6} Q${cx} ${roofY + 3} ${cx - 10} ${roofY + 6} Z" fill="#FFFFFF" ${st(1.2)}/>`;
-      for (const t of [-1, -.5, 0, .5, 1]) lights.nyGlow.push([cx + (rx + 1) * t, roofY + 21, 6, Math.round((t + 1) * 2)]);
+      s += `<ellipse cx="${cx}" cy="${py + 3}" rx="${rx}" ry="6.5" fill="#B9AC98" ${st(2.4)}/><ellipse cx="${cx}" cy="${py}" rx="${rx}" ry="6.5" fill="#E8DDCB" ${st(2.4)}/><ellipse cx="${cx}" cy="${py}" rx="${rx}" ry="6.5" fill="url(#aCobble)" opacity=".5"/>`;
+      // дальние столбики и скамейка с котом внутри
+      s += [-.36, .36].map(t => `<rect x="${f(cx + rx * t - 1.8)}" y="${eave}" width="3.6" height="${f(py - 3 - eave)}" fill="${Art.dark(wood, .12)}" ${st(1.6)}/>`).join('') +
+        `<rect x="${cx - 12}" y="${py - 10}" width="24" height="3.6" rx="1.4" fill="#C98A4B" ${st(1.5)}/><path d="M${cx - 9} ${py - 6.4} v4 M${cx + 9} ${py - 6.4} v4" ${st(1.6)}/>` +
+        `<ellipse cx="${cx + 2}" cy="${py - 13}" rx="4.6" ry="3.4" fill="#F08A4B" ${st(1.2)}/><circle cx="${cx - 2.6}" cy="${py - 15.5}" r="2.8" fill="#F08A4B" ${st(1.2)}/><path d="M${cx - 5} ${py - 17.6} l.6 -3 l1.8 1.6 l1.5 -1.9 l.6 3 z" fill="#F08A4B" ${st(1)}/><path d="M${cx + 6.4} ${py - 12} q3 0 2.4 -3.4" stroke="${O}" stroke-width="1.2" fill="none"/>`;
+      // ближние столбики и перила с балясинами
+      const posts = [-.92, .92].map(t => cx + rx * t);
+      s += posts.map(px => `<rect x="${f(px - 2.4)}" y="${eave - 1}" width="4.8" height="${f(py + 3 - eave)}" rx="1" fill="${wood}" ${st(1.8)}/><rect x="${f(px - 3.6)}" y="${f(py - 1)}" width="7.2" height="3" rx="1" fill="#D9CBB4" ${st(1.4)}/>`).join('') +
+        `<path d="M${f(posts[0] + 2.4)} ${py - 9} H${f(posts[1] - 2.4)}" stroke="${O}" stroke-width="4.4" stroke-linecap="round"/><path d="M${f(posts[0] + 2.4)} ${py - 9} H${f(posts[1] - 2.4)}" stroke="${wood}" stroke-width="2.4" stroke-linecap="round"/>` +
+        `<path d="${Array.from({ length: 9 }, (_, i) => `M${f(posts[0] + 6 + (posts[1] - posts[0] - 12) * i / 8)} ${py - 7.5} V${py + 1}`).join(' ')}" stroke="${O}" stroke-width="1.4"/>`;
+      // шатровая крыша с загнутыми краями, рёбра, блик, шарик-навершие
+      const roof = `M${f(cx - rx - 5)} ${eave + 2} Q${f(cx - rx * .55)} ${eave - 2} ${f(cx - rx * .3)} ${y + 10} L${cx} ${top} L${f(cx + rx * .3)} ${y + 10} Q${f(cx + rx * .55)} ${eave - 2} ${f(cx + rx + 5)} ${eave + 2} Q${cx} ${eave + 6} ${f(cx - rx - 5)} ${eave + 2} Z`;
+      s += `<path d="${roof}" fill="${roofC}" ${st(2.4)}/><path d="${roof}" fill="url(#aShingle)" opacity=".6" pointer-events="none"/><path d="M${cx} ${top} L${f(cx - rx * .5)} ${eave + 3} M${cx} ${top} L${f(cx + rx * .5)} ${eave + 3} M${cx} ${top} V${eave + 5}" stroke="${Art.dark(roofC, .3)}" stroke-width="1.6"/>` +
+        Art.top(`M${cx} ${top} L${f(cx - rx * .3)} ${y + 10} Q${f(cx - rx * .55)} ${eave - 2} ${f(cx - rx - 5)} ${eave + 2} L${cx} ${eave + 4} Z`, .45) + `<path d="${roof}" fill="none" ${st(2.4)}/>` +
+        `<path d="M${cx} ${top} V${top - 4}" ${st(1.6)}/><circle cx="${cx}" cy="${top - 5.5}" r="2.6" fill="#F5C04A" ${st(1.3)}/>`;
+      if (ny) s += `<path d="M${f(cx - rx * .3)} ${y + 10} L${cx} ${top} L${f(cx + rx * .3)} ${y + 10} Q${cx} ${y + 13} ${f(cx - rx * .3)} ${y + 10} Z" fill="#FFFFFF" ${st(1.2)}/>`;
+      // гирлянда бумажных фонариков под краем крыши; ночью они светятся (свет — в слое фазы)
+      const gy = eave + 5, mid = gy + 6; s += `<path d="M${f(cx - rx - 3)} ${gy} Q${cx} ${mid + 4} ${f(cx + rx + 3)} ${gy}" fill="none" stroke="${O}" stroke-width="1.1"/>`;
+      s += [-.78, -.4, 0, .4, .78].map((t, i) => { const lx = cx + (rx + 3) * t, ly = gy + (mid + 4 - gy) * (1 - t * t) * .9 + 3.4, c = ['#E2453C', '#F5C04A', '#E86A86', '#F08A4B', '#E2453C'][i];
+        lights.glows.push([lx, ly, 11, .95]);
+        return `<path d="M${f(lx)} ${f(ly - 4.6)} v-1.4" stroke="${O}" stroke-width="1"/><ellipse cx="${f(lx)}" cy="${f(ly)}" rx="3.2" ry="3.8" fill="${c}" ${st(1.1)}/><path d="M${f(lx - 3.2)} ${f(ly)} h6.4 M${f(lx)} ${f(ly - 3.8)} v7.6" stroke="${Art.dark(c, .25)}" stroke-width=".7"/>` +
+          `<rect x="${f(lx - 1.6)}" y="${f(ly - 4.8)}" width="3.2" height="1.4" rx=".5" fill="#2B1F35"/><rect x="${f(lx - 1.6)}" y="${f(ly + 3.4)}" width="3.2" height="1.4" rx=".5" fill="#2B1F35"/>`; }).join('');
       return s; }
     return ''; },
   /** Один проект по его стадии. */
@@ -104,7 +125,7 @@ const ProjArt = {
   /** Картинка готового проекта для окна (своё окошко координат). */
   preview(p, stage = 3){ const [x, y, w, h] = this.box(p), L = { winR: [], glows: [], lamps: [], nyGlow: [] };
     const inner = stage === 1 ? this.fence(p) : stage === 2 ? this.scaffold(p) : this.done(p, L, Holiday.look());
-    return `<svg viewBox="${x - 10} ${y - 18} ${w + 20} ${h + 24}" xmlns="http://www.w3.org/2000/svg"><rect x="${x - 10}" y="${y - 18}" width="${w + 20}" height="${h + 24}" rx="10" style="fill:var(--t-grass)"/>${inner}</svg>`; },
+    return `<svg viewBox="${x - 10} ${y - 18} ${w + 20} ${h + 24}" xmlns="http://www.w3.org/2000/svg"><rect x="${x - 10}" y="${y - 18}" width="${w + 20}" height="${h + 24}" rx="10" style="fill:var(--t-grass, #BFE3A8)"/>${inner}</svg>`; },
 };
 Object.assign(UI, {
   /** Окно проекта: картинка, описание, прогресс, взносы +50 / +200 / «Сколько есть». */

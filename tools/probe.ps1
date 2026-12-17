@@ -5,7 +5,9 @@
     powershell -ExecutionPolicy Bypass -File tools\probe.ps1 -JsFile путь.js [-Throttle 4] [-Page /beta/index.html]
   Каждый шаг должен вернуть простое значение или JSON-строку; оно печатается.
 #>
-param([Parameter(Mandatory)] [string]$JsFile, [int]$Throttle = 1, [int]$Port = 18820, [string]$Page = '/beta/index.html', [int]$TimeoutSec = 600, [switch]$KeepTitle)
+param([Parameter(Mandatory)] [string]$JsFile, [int]$Throttle = 1, [int]$Port = 18820, [string]$Page = '/beta/index.html', [int]$TimeoutSec = 600, [switch]$KeepTitle, [double]$Dpr = 1, [int]$W = 390, [int]$H = 844)
+# Дополнительно: строка  //---NEXT---  делит шаг на части без перезагрузки страницы. Если часть вернула «CPU:имя:мс»,
+# скрипт мерит загрузку главного потока в покое (доля TaskDuration за мс, с текущим замедлением) и печатает её.
 $ErrorActionPreference = 'Stop'
 $Root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $steps = ([IO.File]::ReadAllText((Resolve-Path $JsFile).Path, [Text.Encoding]::UTF8)) -split '(?m)^//---RELOAD---\s*$'
@@ -15,6 +17,7 @@ $server = Start-Job -ArgumentList $Root, $Port -ScriptBlock {
   $types = @{ '.html' = 'text/html; charset=utf-8'; '.mp3' = 'audio/mpeg'; '.js' = 'text/javascript'; '.css' = 'text/css'; '.json' = 'application/json'; '.svg' = 'image/svg+xml' }
   while ($l.IsListening) {
     $c = $l.GetContext()
+    if ($c.Request.Url.AbsolutePath -eq '/__stop') { $c.Response.Close(); $l.Stop(); break } # выход без зависания на GetContext
     try {
       $p = [Uri]::UnescapeDataString($c.Request.Url.AbsolutePath); if ($p -eq '/') { $p = '/index.html' }
       $f = [IO.Path]::GetFullPath((Join-Path $Root ($p.TrimStart('/') -replace '/', '\')))
@@ -35,7 +38,7 @@ foreach ($k in 'chrome.exe', 'msedge.exe') {
 $dbg = $Port + 1
 $prof = Join-Path $env:TEMP ('murgrad-probe-' + [guid]::NewGuid().ToString('N'))
 $proc = Start-Process $browser -PassThru -ArgumentList @('--headless=new', '--enable-gpu', '--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu-rasterization', "--remote-debugging-port=$dbg", "--user-data-dir=`"$prof`"",
-  '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--mute-audio', '--window-size=390,844', 'about:blank')
+  '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--mute-audio', "--window-size=$W,$H", 'about:blank')
 $ws = $null
 try {
   $target = $null
@@ -66,30 +69,56 @@ try {
   }
   Cdp 'Page.enable' | Out-Null
   Cdp 'Page.addScriptToEvaluateOnNewDocument' @{ source = "window.__pageErrors = []; addEventListener('error', e => window.__pageErrors.push(e.target && e.target !== window ? 'не загрузился ' + (e.target.src || e.target.href) : e.message + ' @' + e.filename + ':' + e.lineno), true); addEventListener('unhandledrejection', e => window.__pageErrors.push(String(e.reason && e.reason.stack || e.reason)));" } | Out-Null
-  Cdp 'Emulation.setDeviceMetricsOverride' @{ width = 390; height = 844; deviceScaleFactor = 1; mobile = $true } | Out-Null
+  Cdp 'Emulation.setDeviceMetricsOverride' @{ width = $W; height = $H; deviceScaleFactor = $Dpr; mobile = ($W -lt 800) } | Out-Null
+  Cdp 'Performance.enable' | Out-Null
+  function TaskSec { ((Cdp 'Performance.getMetrics').metrics | Where-Object { $_.name -eq 'TaskDuration' }).value }
   $n = 0
   foreach ($s in $steps) {
     $n++
-    Cdp 'Page.navigate' @{ url = "http://localhost:$Port$Page" } | Out-Null
+    # строка «//PAGE:/путь» в шаге — открыть другую страницу того же адреса (общее хранилище), например копию основной игры в _tmp/
+    $pg = $Page; if ($s -match '(?m)^//PAGE:(\S+)') { $pg = $Matches[1] }
+    Cdp 'Page.navigate' @{ url = "http://localhost:$Port$pg" } | Out-Null
     $ok = $false
-    for ($i = 0; $i -lt 300; $i++) { Start-Sleep -Milliseconds 200; try { if ((Js "document.readyState === 'complete' && typeof UI !== 'undefined' && !!UI._ready && typeof S !== 'undefined' && !!S") -eq $true) { $ok = $true; break } } catch {} }
+    # старые сборки основной игры не знают UI._ready — для них ждём только готовое состояние S
+    $ready = $(if ($pg -match '/_tmp/main-') { "document.readyState === 'complete' && typeof S !== 'undefined' && !!S && typeof Save !== 'undefined'" } else { "document.readyState === 'complete' && typeof UI !== 'undefined' && !!UI._ready && typeof S !== 'undefined' && !!S" })
+    for ($i = 0; $i -lt 300; $i++) { Start-Sleep -Milliseconds 200; try { if ((Js $ready) -eq $true) { $ok = $true; break } } catch {} }
     if (-not $ok) { throw 'Страница не загрузилась.' }
+    if ($pg -match '/_tmp/main-') { Start-Sleep -Milliseconds 1200 }
     Start-Sleep -Milliseconds 500
     if (-not $KeepTitle) { Js "typeof Title !== 'undefined' && Title.skip(); 1" | Out-Null; Start-Sleep -Milliseconds 300 }
-    Cdp 'Emulation.setCPUThrottlingRate' @{ rate = $Throttle } | Out-Null
-    $v = Js $s $TimeoutSec
-    Cdp 'Emulation.setCPUThrottlingRate' @{ rate = 1 } | Out-Null
-    if ("$v" -match '^SHOT:([\w\-]+)') { # шаг вернул «SHOT:имя» — снимок экрана в tests-output/имя.png
-      $dir = Join-Path $Root 'tests-output'; if (-not (Test-Path $dir)) { New-Item -ItemType Directory $dir | Out-Null }
-      Start-Sleep -Milliseconds 400; $shot = Cdp 'Page.captureScreenshot' @{ format = 'png' }
-      [IO.File]::WriteAllBytes((Join-Path $dir ($Matches[1] + '.png')), [Convert]::FromBase64String($shot.data)); }
-    Write-Host "[$n] $v"
+    $parts = $s -split '(?m)^//---NEXT---\s*$'; $m = 0
+    foreach ($part in $parts) {
+      $m++
+      Cdp 'Emulation.setCPUThrottlingRate' @{ rate = $Throttle } | Out-Null
+      $v = Js $part $TimeoutSec
+      if ("$v" -match '^CPU:([^:]+):(\d+)(.*)$') { # часть вернула «CPU:имя:мс[:прочее]» — загрузка главного потока в покое
+        $nm = $Matches[1]; $ms = [int]$Matches[2]; $rest = $Matches[3]
+        $pids = @(Get-CimInstance Win32_Process -Filter "Name='chrome.exe' OR Name='msedge.exe'" | Where-Object { $_.CommandLine -like "*$prof*" } | ForEach-Object { $_.ProcessId })
+        $cpu = { ($pids | ForEach-Object { try { (Get-Process -Id $_ -ErrorAction Stop).TotalProcessorTime.TotalSeconds } catch { 0 } } | Measure-Object -Sum).Sum }
+        $met = { $h = @{}; (Cdp 'Performance.getMetrics').metrics | ForEach-Object { $h[$_.name] = $_.value }; $h }
+        $m0 = & $met; $a = $m0.TaskDuration; $c0 = & $cpu; $w0 = Get-Date; Start-Sleep -Milliseconds $ms; $m1 = & $met; $b = $m1.TaskDuration; $c1 = & $cpu; $w = ((Get-Date) - $w0).TotalSeconds
+        $pc = { param($k) [Math]::Round(100 * ($m1[$k] - $m0[$k]) / $w, 1) }; $ct = { param($k) [int](($m1[$k] - $m0[$k]) / $w) }
+        $v = "${nm}: ЦП в покое $([Math]::Round(100 * ($b - $a) / $w, 1))% (все процессы браузера $([Math]::Round(100 * ($c1 - $c0) / $w, 1))% ядра; скрипт $(& $pc 'ScriptDuration')%, стили $(& $pc 'RecalcStyleDuration')% ($(& $ct 'RecalcStyleCount')/с), раскладка $(& $pc 'LayoutDuration')% ($(& $ct 'LayoutCount')/с))$rest" }
+      Cdp 'Emulation.setCPUThrottlingRate' @{ rate = 1 } | Out-Null
+      foreach ($line in ("$v" -split "`n")) { # несколько снимков — по строке «SHOT:…» на каждый
+      if ($line -match '^SHOT:([\w\-]+)(@([\d.]+),([\d.]+),([\d.]+),([\d.]+),([\d.]+))?') { # «SHOT:имя» — снимок в tests-output/имя.png; «SHOT:имя@x,y,w,h,масштаб» — участок крупно
+        $dir = Join-Path $Root 'tests-output'; if (-not (Test-Path $dir)) { New-Item -ItemType Directory $dir | Out-Null }
+        $sp = @{ format = 'png' }; if ($Matches[2]) { $sp.clip = @{ x = [double]$Matches[3]; y = [double]$Matches[4]; width = [double]$Matches[5]; height = [double]$Matches[6]; scale = [double]$Matches[7] }; $sp.captureBeyondViewport = $true }
+        Start-Sleep -Milliseconds 400; $shot = Cdp 'Page.captureScreenshot' $sp
+        [IO.File]::WriteAllBytes((Join-Path $dir ($Matches[1] + '.png')), [Convert]::FromBase64String($shot.data)); } }
+      $tag = $(if ($parts.Count -gt 1) { "$n.$m" } else { "$n" })
+      Write-Host "[$tag] $v"
+    }
     $pe = Js "JSON.stringify(window.__pageErrors || [])"; if ($pe -ne '[]') { Write-Host "[$n] ОШИБКИ СТРАНИЦЫ: $pe" }
   }
 }
 finally {
   if ($ws) { try { $ws.Dispose() } catch {} }
   if ($proc -and -not $proc.HasExited) { & taskkill.exe /PID $proc.Id /T /F 2>$null | Out-Null }
-  Stop-Job $server -ErrorAction SilentlyContinue; Remove-Job $server -Force -ErrorAction SilentlyContinue
+  try { Invoke-WebRequest "http://localhost:$Port/__stop" -UseBasicParsing -TimeoutSec 3 | Out-Null } catch {}
+  # сервер-задание живёт в отдельном процессе powershell: если он не вышел сам, закрываем его, чтобы не держал порт
+  Wait-Job $server -Timeout 3 | Out-Null
+  Get-CimInstance Win32_Process -Filter "ParentProcessId=$PID AND Name='powershell.exe'" -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+  Remove-Job $server -Force -ErrorAction SilentlyContinue
   Start-Sleep -Milliseconds 300; Remove-Item $prof -Recurse -Force -ErrorAction SilentlyContinue
 }
