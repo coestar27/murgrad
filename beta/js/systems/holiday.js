@@ -17,18 +17,18 @@ const Holiday = {
   giftsThisSeason(){ const h = isObj(S && S.hol) ? S.hol : {}; return h.season === this.season() && isInt(h.n, 0, 99) ? h.n : 0; },
   claimGift(R = Math.random){ if (!this.giftReady()) return null;
     S.hol = { ...(isObj(S.hol) ? S.hol : {}), gift: this.key(), season: this.season(), n: Math.min(99, this.giftsThisSeason() + 1) }; let r;
-    const HG = BALANCE.income.holidayGift; if (R() < HG.coinChance){ const c = HG.min + Math.floor(R() * (HG.max - HG.min + 1)); Economy.addCoins(c); r = { coins: c, text: `Под ёлкой мешочек с монетами: +${c}! С наступающим!` }; }
-    else { S.items.treat = (S.items.treat || 0) + 1; r = { treat: 1, text: 'Под ёлкой угощение «Мур-мур»! Оно уже в кладовке.' }; }
+    const HG = BALANCE.income.holidayGift; if (R() < HG.coinChance){ const c = HG.min + Math.floor(R() * (HG.max - HG.min + 1)); Economy.addCoins(c); r = { coins: c, text: Tr(`Под ёлкой мешочек с монетами: +{c}! С наступающим!`, { c }) }; }
+    else { S.items.treat = (S.items.treat || 0) + 1; r = { treat: 1, text: Tr('Под ёлкой угощение «Мур-мур»! Оно уже в кладовке.') }; }
     const snow = Dynasty.winterCheck(); if (snow) r.snow = snow;
-    else if (!S.dyn.got.snow){ const left = MYTHS.snow.gifts - this.giftsThisSeason(); if (left > 0 && left <= 2) r.text += ' За окном кружит снежинка… кажется, кто-то присматривается к твоему дому.'; }
+    else if (!S.dyn.got.snow){ const left = MYTHS.snow.gifts - this.giftsThisSeason(); if (left > 0 && left <= 2) r.text += Tr(' За окном кружит снежинка… кажется, кто-то присматривается к твоему дому.'); }
     Save.schedule(); return r; },
-  HATS: { hat:'Колпачок', scarf:'Шарфик' },
+  HATS: { hat:Tr('Колпачок'), scarf:Tr('Шарфик') },
   /** Два новогодних заказа жителей: видны только в праздники (вместе с обычными), выполняются один раз. */
   ORDERS: [
-    { id:'ny_mittens', type:'breed', need:{ paws:'mittens' }, reward:BALANCE.income.holidayOrder, from:'Ёжиха Иголочка', building:'Библиотека',
-      text:'Лепим снеговика у библиотеки! Нужен котик в «варежках», а то у остальных лапки мёрзнут.' },
-    { id:'ny_gingerbread', type:'puzzle', level:'bakery1', from:'Мишка Крендель', building:'Пекарня',
-      text:'Пеку пряничный Мурград к Новому году, а тесто замёрзло! Нужен кто-то тёплый.' },
+    { id:'ny_mittens', type:'breed', need:{ paws:'mittens' }, reward:BALANCE.income.holidayOrder, from:Tr('Ёжиха Иголочка'), building:Tr('Библиотека'),
+      text:Tr('Лепим снеговика у библиотеки! Нужен котик в «варежках», а то у остальных лапки мёрзнут.') },
+    { id:'ny_gingerbread', type:'puzzle', level:'bakery1', from:Tr('Мишка Крендель'), building:Tr('Пекарня'),
+      text:Tr('Пеку пряничный Мурград к Новому году, а тесто замёрзло! Нужен кто-то тёплый.') },
   ],
   orders(){ return this.on() ? this.ORDERS.filter(o => !Orders.done(o.id) && Orders.bOpen(o.building)) : []; },
 };

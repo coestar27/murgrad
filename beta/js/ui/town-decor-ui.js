@@ -16,14 +16,14 @@ Object.assign(UI, {
   /* ---------- Украшения города ---------- */
   openTownDecor(){ let sh, pick = null; const map = el('div', { class: 'tdmap' }), list = el('div', { class: 'shop' }), hint = el('div', { class: 'sub' });
     const draw = () => { const at = TownDecor.st().at;
-      hint.textContent = pick ? `Выбрано: ${TDECOR[pick].name}. Нажми на свободное место (кружок).` : 'Выбери украшение, потом место на карте. Нажми на поставленное украшение, чтобы убрать его.';
-      map.innerHTML = W5Art.scheme(); map.append(...TDECOR_SPOTS.map(([x, y], k) => { const id = at[k]; const b = el('button', { class: 'tdspot' + (id ? ' on' : '') + (pick && !id ? ' free' : ''), style: `left:${(x / 720 * 100).toFixed(1)}%;top:${((y - 220) / 480 * 100).toFixed(1)}%`, title: id ? TDECOR[id].name : 'Свободно', onclick: () => {
-          if (id){ if (TownDecor.remove(k).ok){ Sound.play('soft'); this.toast(`${TDECOR[id].name} убрано.`); draw(); } return; }
-          if (!pick) return this.toast('Сначала выбери украшение ниже.'); const r = TownDecor.buy(pick, k); if (r.error){ Sound.play('soft'); return this.toast(r.error); } Sound.play('coin'); this.toast(`${TDECOR[pick].name} — на месте! Посмотри в городе.`); pick = null; draw(); } });
+      hint.textContent = pick ? Tr(`Выбрано: {a}. Нажми на свободное место (кружок).`, { a: TDECOR[pick].name }) : Tr('Выбери украшение, потом место на карте. Нажми на поставленное украшение, чтобы убрать его.');
+      map.innerHTML = W5Art.scheme(); map.append(...TDECOR_SPOTS.map(([x, y], k) => { const id = at[k]; const b = el('button', { class: 'tdspot' + (id ? ' on' : '') + (pick && !id ? ' free' : ''), style: `left:${(x / 720 * 100).toFixed(1)}%;top:${((y - 220) / 480 * 100).toFixed(1)}%`, title: id ? TDECOR[id].name : Tr('Свободно'), onclick: () => {
+          if (id){ if (TownDecor.remove(k).ok){ Sound.play('soft'); this.toast(Tr(`{a} убрано.`, { a: TDECOR[id].name })); draw(); } return; }
+          if (!pick) return this.toast(Tr('Сначала выбери украшение ниже.')); const r = TownDecor.buy(pick, k); if (r.error){ Sound.play('soft'); return this.toast(r.error); } Sound.play('coin'); this.toast(Tr(`{a} — на месте! Посмотри в городе.`, { a: TDECOR[pick].name })); pick = null; draw(); } });
         if (id) b.innerHTML = `<svg viewBox="-30 -70 60 76" xmlns="http://www.w3.org/2000/svg">${TDECOR_ART(id, 0, 0, Holiday.look())}</svg>`; return b; }));
       list.replaceChildren(...Object.entries(TDECOR).map(([id, T]) => { const a = el('div'); a.innerHTML = `<svg viewBox="-32 -72 64 80" xmlns="http://www.w3.org/2000/svg">${TDECOR_ART(id, 0, 0, false)}</svg>`;
-        return el('div', { class: 'it' + (pick === id ? ' sel' : '') }, a, el('div', { class: 'nm', text: T.name }), el('div', { class: 'd', text: T.desc }), el('button', { class: 'btn small' + (pick === id ? '' : ' alt'), text: `${pick === id ? 'Выбрано' : 'Выбрать'} · ${T.price}`, onclick: () => { pick = pick === id ? null : id; Sound.play('blip'); draw(); } })); })); };
-    draw(); sh = this.sheet(el('div', { class: 'title', text: 'Украсить город' }), el('div', { class: 'muted', text: 'Только для красоты: никаких бонусов и обязательств. Убрать можно в любой момент (монеты не возвращаются).' }), hint, map, list,
-      el('div', { class: 'row' }, el('button', { class: 'btn alt', text: 'Готово', onclick: () => { sh.close(); if (this.current === 'town') this.show('town'); } }))); },
+        return el('div', { class: 'it' + (pick === id ? ' sel' : '') }, a, el('div', { class: 'nm', text: T.name }), el('div', { class: 'd', text: T.desc }), el('button', { class: 'btn small' + (pick === id ? '' : ' alt'), text: `${pick === id ? Tr('Выбрано') : Tr('Выбрать')} · ${T.price}`, onclick: () => { pick = pick === id ? null : id; Sound.play('blip'); draw(); } })); })); };
+    draw(); sh = this.sheet(el('div', { class: 'title', text: Tr('Украсить город') }), el('div', { class: 'muted', text: Tr('Только для красоты: никаких бонусов и обязательств. Убрать можно в любой момент (монеты не возвращаются).') }), hint, map, list,
+      el('div', { class: 'row' }, el('button', { class: 'btn alt', text: Tr('Готово'), onclick: () => { sh.close(); if (this.current === 'town') this.show('town'); } }))); },
 
 });

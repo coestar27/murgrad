@@ -1077,3 +1077,49 @@ body.sheeton .screen.on,body.sheeton .screen.on *{animation-play-state:paused!im
 .boardsheet .bbody>.empty{background:var(--card);border:2px dashed rgba(43,31,53,.22);border-radius:14px;padding:10px 8px}
 /* полировка H: грядки — мягкий огородный фон и твёрдая тень, как у карточек (днём; ночью — прежний цвет карточки) */
 :root:not([data-time="night"]) .gbed{background:radial-gradient(ellipse 70% 38% at 50% 46%,rgba(255,255,255,.7),rgba(255,255,255,0)),linear-gradient(#F3FAEC,#DDEFCC)}.gbed{box-shadow:0 3px 0 var(--outline)}:root:not([data-time="night"]) .gbed.ready{background:linear-gradient(#FFF8DC,#FFE9A8)}
+
+/* «Новые игры»: «Мокрые лапки» — ручей с камушками (только transform и opacity) */
+.bhostrow{display:flex;align-items:center;gap:6px;justify-content:center;margin:2px auto 4px;max-width:340px}
+.bhost svg{display:block;width:84px;height:auto}
+.bhostrow .jsay{margin:0;flex:1}
+.brookwrap{position:relative;max-width:340px;margin:4px auto}
+.brookview{height:190px;overflow:hidden;border:4px solid var(--outline);border-radius:18px;background:#7CC3DE;position:relative}
+.brooksvg{display:block;transition:transform .5s ease;will-change:transform}
+.brooksvg.snap,.bcat.snap{transition:none}
+.bflow{animation:bflow 2.6s linear infinite}
+@keyframes bflow{from{transform:translateY(0)}to{transform:translateY(24px)}}
+.bcat{transition:transform .42s cubic-bezier(.4,0,.4,1)}
+.bhop{transition:transform .25s ease-in,opacity .25s}
+.bcat.hop .bhop{animation:bhop .42s ease-out}
+@keyframes bhop{0%{transform:translateY(0)}45%{transform:translateY(-28px)}100%{transform:translateY(0)}}
+.bcat.sink .bhop{animation:none;transform:translateY(16px);opacity:0}
+.bwet{transform-box:fill-box;transform-origin:50% 100%}
+.bcat.wet .bwet{animation:bshake .18s ease-in-out 6 alternate}
+@keyframes bshake{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+.bdrip{opacity:0}
+.bcat.wet .bdrip{animation:bdrip 1.1s ease-in 2}
+.bcat.wet .bdrip.d1{animation-delay:.35s}.bcat.wet .bdrip.d2{animation-delay:.7s}
+@keyframes bdrip{0%{opacity:0;transform:translateY(0)}20%{opacity:1}100%{opacity:0;transform:translateY(26px)}}
+.bst text{transition:opacity .3s}
+.bst.past text{opacity:.35}
+.bst.next ellipse{stroke:#F5C04A;opacity:1;stroke-width:3}
+.bst.wob{transform-box:fill-box;transform-origin:50% 70%;animation:bwob .14s ease-in-out 3 alternate}
+@keyframes bwob{from{transform:rotate(-9deg)}to{transform:rotate(9deg)}}
+.bsplash{opacity:0}
+.brooksvg.splash .bsplash{opacity:1}
+.bdrop{opacity:0}
+.brooksvg.splash .bdrop{animation:bdrop .85s ease-out forwards}
+@keyframes bdrop{0%{opacity:1;transform:translate(0,0)}65%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy))}}
+.bring{transform-box:fill-box;transform-origin:50% 50%;opacity:0}
+.brooksvg.splash .bring{animation:bring .8s ease-out forwards}
+@keyframes bring{0%{opacity:.9;transform:scale(.4)}100%{opacity:0;transform:scale(2.2)}}
+.blamps{animation:blamp 3.2s ease-in-out infinite alternate}
+@keyframes blamp{from{opacity:.75}to{opacity:1}}
+.bnote{text-align:center;font-size:12px;margin:2px 0 4px}
+.brookwrap .jbanner{top:38%}
+.brookwrap .jbanner.on{animation-delay:0s}
+@media (prefers-reduced-motion:reduce){.bflow,.blamps,.bcat.hop .bhop,.bcat.wet .bwet,.bcat.wet .bdrip,.bst.wob,.brooksvg.splash .bdrop,.brooksvg.splash .bring{animation:none}.brooksvg,.bcat,.bhop{transition:none}}body.eco .bflow,body.eco .blamps{animation:none}
+
+/* «Новые игры»: «Котолёт» — холст поля */
+.flybox{position:relative;width:min(360px,90vw);margin:0 auto;overflow:hidden;border:3px solid var(--outline);border-radius:16px;background:#BFE6F5;touch-action:none;cursor:pointer;user-select:none;-webkit-user-select:none}
+.flycv{display:block;width:100%;height:auto}

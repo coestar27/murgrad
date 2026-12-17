@@ -1,20 +1,20 @@
 /* Пункт 23: «Происшествия» — значок «!» на карте города, окно происшествия, карточка на доске. SVG — из кода, анимация — только transform (CSS). */
 Object.assign(UI, {
-  incidentCard(x, ctx){ const list = Incident.cats(x), need = Object.keys(x.need).length ? Orders.needText(x.need) : 'любой';
+  incidentCard(x, ctx){ const list = Incident.cats(x), need = Object.keys(x.need).length ? Orders.needText(x.need) : Tr('любой');
     return el('div', { class: 'order inccard' }, el('div', { class: 'who', text: `${x.from} · ❗ ${x.name}` }), el('div', { class: 'txt', text: x.text }),
-      el('div', { class: 'muted', text: `Нужен кот: ${need}. Награда: +${Incident.reward(x)} 🪙` }),
+      el('div', { class: 'muted', text: Tr(`Нужен кот: {need}. Награда: +{a} 🪙`, { need, a: Incident.reward(x) }) }),
       el('div', { class: 'row', style: 'justify-content:flex-start' },
-        el('button', { class: 'btn small' + (list.length ? '' : ' alt'), text: list.length ? 'Помочь' : 'Нет подходящего кота', onclick: () => { ctx && ctx.close(); this.incidentGo(x); } }),
-        el('button', { class: 'btn small alt', text: 'На карте', onclick: () => { ctx && ctx.close(); this.incidentShow(x); } }))); },
+        el('button', { class: 'btn small' + (list.length ? '' : ' alt'), text: list.length ? Tr('Помочь') : Tr('Нет подходящего кота'), onclick: () => { ctx && ctx.close(); this.incidentGo(x); } }),
+        el('button', { class: 'btn small alt', text: Tr('На карте'), onclick: () => { ctx && ctx.close(); this.incidentShow(x); } }))); },
   /** Выбрать кота и помочь. */
-  incidentGo(x){ const list = Incident.cats(x), need = Object.keys(x.need).length ? Orders.needText(x.need) : 'любой';
-    if (!list.length){ Sound.play('soft'); return this.toast(`Нужен кот: ${need}. Происшествие подождёт — торопиться некуда.`); }
-    this.pickCat(`${x.name}: кто поможет?`, list, id => { const r = Incident.solve(id); if (r.error){ Sound.play('soft'); return this.toast(r.error); }
+  incidentGo(x){ const list = Incident.cats(x), need = Object.keys(x.need).length ? Orders.needText(x.need) : Tr('любой');
+    if (!list.length){ Sound.play('soft'); return this.toast(Tr(`Нужен кот: {need}. Происшествие подождёт — торопиться некуда.`, { need })); }
+    this.pickCat(Tr(`{name}: кто поможет?`, { name: x.name }), list, id => { const r = Incident.solve(id); if (r.error){ Sound.play('soft'); return this.toast(r.error); }
       Sound.play('coin'); this.updateCoins && this.updateCoins(); document.querySelectorAll('.tspr.incident').forEach(n => n.remove()); this.navDots && this.navDots();
-      const ph = Town.raining() ? 'rain' : Town.phase(); this.incidentScene = this.nightScene({ name: x.name, when: ph }, Cats.get(id), r, `${x.from} благодарит. Следующее происшествие — не раньше, чем через ${Incident.B().everyMin} минут.`); }); },
+      const ph = Town.raining() ? 'rain' : Town.phase(); this.incidentScene = this.nightScene({ name: x.name, when: ph }, Cats.get(id), r, Tr(`{from} благодарит. Следующее происшествие — не раньше, чем через {a}.`, { from: x.from, a: nw(Incident.B().everyMin, 'минуту', 'минуты', 'минут') })); }); },
   /** Окно при нажатии на значок на карте. */
   openIncident(x){ let sh; sh = this.sheet(el('div', { class: 'title', text: `❗ ${x.name}` }), this.incidentCard(x, { close: () => sh.close() }),
-    el('div', { class: 'row' }, el('button', { class: 'btn alt', text: 'Позже', onclick: () => sh.close() }))); return sh; },
+    el('div', { class: 'row' }, el('button', { class: 'btn alt', text: Tr('Позже'), onclick: () => sh.close() }))); return sh; },
   /** Перейти в город и подвести карту к происшествию. */
   incidentShow(x){ this.townPos = [Math.max(0, x.at[0] - 180), Math.max(0, x.at[1] - 200)]; this.show('town');
     setTimeout(() => { const n = document.querySelector('.tspr.incident'); if (n){ n.classList.add('ping'); setTimeout(() => n.classList.remove('ping'), 1600); } }, 400); },

@@ -82,7 +82,7 @@ try {
     # старые сборки основной игры не знают UI._ready — для них ждём только готовое состояние S
     $ready = $(if ($pg -match '/_tmp/main-') { "document.readyState === 'complete' && typeof S !== 'undefined' && !!S && typeof Save !== 'undefined'" } else { "document.readyState === 'complete' && typeof UI !== 'undefined' && !!UI._ready && typeof S !== 'undefined' && !!S" })
     for ($i = 0; $i -lt 300; $i++) { Start-Sleep -Milliseconds 200; try { if ((Js $ready) -eq $true) { $ok = $true; break } } catch {} }
-    if (-not $ok) { throw 'Страница не загрузилась.' }
+    if (-not $ok) { $pe = ''; try { $pe = Js "JSON.stringify((window.__pageErrors || []).slice(0, 12))" } catch {}; throw "Страница не загрузилась. Ошибки страницы: $pe" }
     if ($pg -match '/_tmp/main-') { Start-Sleep -Milliseconds 1200 }
     Start-Sleep -Milliseconds 500
     if (-not $KeepTitle) { Js "typeof Title !== 'undefined' && Title.skip(); 1" | Out-Null; Start-Sleep -Milliseconds 300 }

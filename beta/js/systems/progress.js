@@ -14,13 +14,13 @@ const Unlocks = {
     for (let L = from + 1; L <= max && out.length < n; L++){ const a = this.at(L); if (a.length) out.push({ lv: L, items: a }); } return out; },
   /** Короткая строка для шапки: «8: 🎁 25 монет» или пусто, если всё уже открыто. */
   short(from = Dynasty.level()){ const n = this.next(from, 1)[0]; if (!n) return ''; const it = n.items[0];
-    return `${n.lv} ур.: ${it.icon} ${it.text}` + (n.items.length > 1 ? ` и ещё ${n.items.length - 1}` : ''); },
-  rewardText(r){ const t = []; if (r.coins) t.push(`${r.coins} монет`); if (r.treat) t.push(`угощение ×${r.treat}`);
-    if (r.decor && typeof DECOR !== 'undefined' && DECOR[r.decor]) t.push(`«${DECOR[r.decor].name}»`); if (r.card) t.push('открытка'); return t.join(', '); },
+    return Tr(`{lv} ур.: {icon} {text}`, { lv: n.lv, icon: it.icon, text: it.text }) + (n.items.length > 1 ? Tr(` и ещё {a}`, { a: n.items.length - 1 }) : ''); },
+  rewardText(r){ const t = []; if (r.coins) t.push(`${nw(r.coins, 'монета', 'монеты', 'монет')}`); if (r.treat) t.push(Tr(`угощение ×{treat}`, { treat: r.treat }));
+    if (r.decor && typeof DECOR !== 'undefined' && DECOR[r.decor]) t.push(`«${DECOR[r.decor].name}»`); if (r.card) t.push(Tr('открытка')); return t.join(', '); },
 };
-Unlocks.add(L => DYN_MYTH_IDS.filter(id => MYTHS[id].level === L).map(() => ({ icon: '✨', text: 'мифический кот', myth: 1 })));
+Unlocks.add(L => DYN_MYTH_IDS.filter(id => MYTHS[id].level === L).map(() => ({ icon: '✨', text: Tr('мифический кот'), myth: 1 })));
 Unlocks.add(L => BALANCE.levelRewards[L] ? [{ icon: '🎁', text: Unlocks.rewardText(BALANCE.levelRewards[L]) }] : []);
-Unlocks.add(L => { const i = typeof STORY_LV !== 'undefined' ? STORY_LV.indexOf(L) : -1; return i > 0 ? [{ icon: '📜', text: `глава ${i + 1} сюжета` }] : []; });
+Unlocks.add(L => { const i = typeof STORY_LV !== 'undefined' ? STORY_LV.indexOf(L) : -1; return i > 0 ? [{ icon: '📜', text: Tr(`глава {a} сюжета`, { a: i + 1 }) }] : []; });
 
 /* ===== Ядро 2: лента «Что сейчас готово» =====
    Только то, что игрок и так может увидеть в игре (подросшие котята, вернувшиеся экспедиции, грядки, награды, заказы, гости).
@@ -39,31 +39,31 @@ const Feed = {
   valid(f){ if (f == null) return true; return isObj(f) && Object.keys(f).every(k => ['g', 's', 'o'].includes(k)) && (f.g == null || isNum(f.g, 0, 1e15)) && (f.s == null || isNum(f.s, 0, 1e15))
     && (f.o == null || (Array.isArray(f.o) && f.o.length <= 24 && f.o.every(x => typeof x === 'string' && x.length <= 60))); },
 };
-const feedNames = list => list.slice(0, 2).map(c => c.name).join(', ') + (list.length > 2 ? ` и ещё ${list.length - 2}` : '');
+const feedNames = list => list.slice(0, 2).map(c => c.name).join(', ') + (list.length > 2 ? Tr(` и ещё {a}`, { a: list.length - 2 }) : '');
 // подросшие котята (рождённые дома), с прошлого показа
 Feed.add(now => { const f = Feed.st(), g = Cats.list().filter(c => c.home !== 'guest' && !c.myth && c.grownAt > f.g && c.grownAt <= now);
-  return g.length ? { key: 'grown', icon: '🐱', title: g.length === 1 ? `${g[0].name} подрос` : 'Котята подросли', text: (g.length > 1 ? feedNames(g) + '. ' : '') + 'Можно скрещивать и брать на заказы.', tab: 'breed',
+  return g.length ? { key: 'grown', icon: '🐱', title: g.length === 1 ? Tr(`{a} подрос`, { a: g[0].name }) : Tr('Котята подросли'), text: (g.length > 1 ? feedNames(g) + '. ' : '') + Tr('Можно скрещивать и брать на заказы.'), tab: 'breed',
     go: () => { Feed.ack('g', now); UI.openCat ? UI.openCat(g[0].id) : UI.show('breed'); } } : null; });
 // вернувшиеся экспедиции
 Feed.add(now => { const w = S.w3 && isObj(S.w3.trips) ? S.w3.trips.active : []; const d = (w || []).filter(t => t.end <= now);
-  return d.length ? { key: 'trip', icon: '🧭', title: d.length === 1 ? 'Экспедиция вернулась' : `Вернулись экспедиции: ${d.length}`, text: 'Команда ждёт тебя с находками.', tab: 'town', go: () => UI.openTrips() } : null; });
+  return d.length ? { key: 'trip', icon: '🧭', title: d.length === 1 ? Tr('Экспедиция вернулась') : Tr(`Вернулись экспедиции: {n}`, { n: d.length }), text: Tr('Команда ждёт тебя с находками.'), tab: 'town', go: () => UI.openTrips() } : null; });
 // созревшие грядки
 Feed.add(now => { if (typeof Garden === 'undefined' || !isObj(S.garden)) return null; const n = Garden.st().beds.filter(b => b && Garden.ready(b, now)).length;
-  return n ? { key: 'garden', icon: '🌱', title: n === 1 ? 'Грядка созрела' : `Созрели грядки: ${n}`, text: 'Урожай можно собрать.', tab: 'town', go: () => UI.openGarden() } : null; });
+  return n ? { key: 'garden', icon: '🌱', title: n === 1 ? Tr('Грядка созрела') : Tr(`Созрели грядки: {n}`, { n }), text: Tr('Урожай можно собрать.'), tab: 'town', go: () => UI.openGarden() } : null; });
 // выполненные достижения, за которые ещё не забраны монеты
 Feed.add(() => { if (typeof Ach === 'undefined') return null; const st = Ach.st(), n = Ach.list().filter(a => a.done && !st.got[a.id]).length;
-  return n ? { key: 'ach', icon: '🏆', title: n === 1 ? 'Достижение выполнено' : `Достижений выполнено: ${n}`, text: 'Награда ждёт — загляни в список.', tab: 'home', go: () => UI.openAch() } : null; });
+  return n ? { key: 'ach', icon: '🏆', title: n === 1 ? Tr('Достижение выполнено') : Tr(`Достижений выполнено: {n}`, { n }), text: Tr('Награда ждёт — загляни в список.'), tab: 'home', go: () => UI.openAch() } : null; });
 // новые заказы (которые ещё не показывались в ленте)
 Feed.add(() => { const f = Feed.st(), fresh = Orders.visible().filter(o => !f.o.includes(o.id));
-  return fresh.length ? { key: 'order', icon: '📜', title: fresh.length === 1 ? 'Новый заказ' : `Новые заказы: ${fresh.length}`, text: (fresh[0].from || 'Жители Мурграда') + (fresh.length > 1 ? ' и другие' : '') + ' ждут помощи.', tab: 'home',
-    go: () => { Feed.ack('o', fresh.map(o => o.id)); if (UI.openBoard && S.flags.tutorial >= TUTORIAL.done) return UI.openBoard('orders'); UI.show('home'); setTimeout(() => { const h = [...document.querySelectorAll('#scr-home h2')].find(x => x.textContent === 'Заказы'); if (h) h.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 60); } } : null; });
+  return fresh.length ? { key: 'order', icon: '📜', title: fresh.length === 1 ? Tr('Новый заказ') : Tr(`Новые заказы: {n}`, { n: fresh.length }), text: (fresh[0].from || Tr('Жители Мурграда')) + (fresh.length > 1 ? Tr(' и другие') : '') + Tr(' ждут помощи.'), tab: 'home',
+    go: () => { Feed.ack('o', fresh.map(o => o.id)); if (UI.openBoard && S.flags.tutorial >= TUTORIAL.done) return UI.openBoard('orders'); UI.show('home'); setTimeout(() => { const h = [...document.querySelectorAll('#scr-home h2')].find(x => x.textContent === Tr('Заказы')); if (h) h.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 60); } } : null; });
 // кот ждёт у порога (подарок за заказ, приз)
-Feed.add(() => S.wait && S.wait.length ? { key: 'wait', icon: '🎁', title: S.wait.length === 1 ? `${S.wait[0].name} ждёт у порога` : `У порога ждут котов: ${S.wait.length}`, text: 'Подарок — нужно свободное место.', tab: 'home',
+Feed.add(() => S.wait && S.wait.length ? { key: 'wait', icon: '🎁', title: S.wait.length === 1 ? Tr(`{a} ждёт у порога`, { a: S.wait[0].name }) : Tr(`У порога ждут котов: {n}`, { n: S.wait.length }), text: Tr('Подарок — нужно свободное место.'), tab: 'home',
   go: () => { UI.show('home'); setTimeout(() => { const b = document.querySelector('#scr-home .waitbox'); if (b) b.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 60); } } : null);
 // подарок под ёлкой
-Feed.add(() => typeof Holiday !== 'undefined' && Holiday.giftReady() ? { key: 'gift', icon: '🎄', title: 'Подарок под ёлкой', text: 'В парке у фонтана что-то лежит.', tab: 'town', go: () => UI.show('town') } : null);
+Feed.add(() => typeof Holiday !== 'undefined' && Holiday.giftReady() ? { key: 'gift', icon: '🎄', title: Tr('Подарок под ёлкой'), text: Tr('В парке у фонтана что-то лежит.'), tab: 'town', go: () => UI.show('town') } : null);
 // касса города
 Feed.add(now => { const r = Town.rate(); if (!r) return null; const n = Math.floor(Math.min(now - S.town.at, CONFIG.town.maxHours * 3600e3) / 3600e3 * r);
-  return n >= 5 ? { key: 'cash', icon: '🪙', title: `Касса города: ${n} монет`, text: 'Коты-работники постарались.', tab: 'town', go: () => UI.show('town') } : null; });
+  return n >= 5 ? { key: 'cash', icon: '🪙', title: Tr(`Касса города: {a}`, { a: nw(n, 'монета', 'монеты', 'монет') }), text: Tr('Коты-работники постарались.'), tab: 'town', go: () => UI.show('town') } : null; });
 // новые бродячие коты
-Feed.add(() => { const f = Feed.st(); return S.strays && S.strays.list.length && S.strays.at > f.s ? { key: 'strays', icon: '🐾', title: 'В городе новые бродячие коты', text: 'Может, среди них тот, кто нужен?', tab: 'town', go: () => { Feed.ack('s', S.strays.at); UI.show('town'); } } : null; });
+Feed.add(() => { const f = Feed.st(); return S.strays && S.strays.list.length && S.strays.at > f.s ? { key: 'strays', icon: '🐾', title: Tr('В городе новые бродячие коты'), text: Tr('Может, среди них тот, кто нужен?'), tab: 'town', go: () => { Feed.ack('s', S.strays.at); UI.show('town'); } } : null; });

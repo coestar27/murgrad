@@ -36,6 +36,8 @@
   S1.team = async () => { set('day', false); UI.show('town'); UI.openTeamList(); };
   const H = { salon: () => UI.openGroom(Cats.adults()[0]), photo: () => UI.openPhoto(), garden: () => UI.openGarden(), trips: () => UI.openTrips(), shows: () => UI.openShows(), dynasty: () => UI.openDynasty(), ach: () => UI.openAch(), album: () => UI.openAlbum(), settings: () => UI.openSettings() };
   for (const [k, fn] of Object.entries(H)) S1['h-' + k] = async () => { set('day', false); UI.show('town'); try { fn(); } catch (e) { console.warn(k, e); } };
+  // жители 2026-12: куски востока на телефоне; два заказа генератора от жителей без фигурок (ласточка, гусыня) — «!» над их ящиками
+  for (const [k, x, y] of [['fair', 700, 0], ['hill', 1110, 0], ['pond', 700, 250], ['street', 1050, 300], ['cape', 960, 470]]) S1['east-' + k] = async () => { set('day', false); S.flags.tutorial = TUTORIAL.done; S.gen.list = [{ id: 'gen_9901', type: 'breed', need: { quiet: 'quiet' }, who: 17, reward: 12 }, { id: 'gen_9902', type: 'breed', need: { loud: 'loud' }, who: 24, reward: 12 }]; UI.show('breed'); UI.show('town'); await wait(300); const sc = document.querySelector('#scr-town .tscroll'); sc.scrollLeft = x; sc.scrollTop = y; await wait(500); };
   for (const t of ['orders', 'tasks', 'night', 'incident', 'projects', 'trace', 'friend', 'season', 'guest']) S1['board-' + t] = async () => { set('day', false); UI.show('town'); UI.openBoard(t); };
   window.__todo = (P.list || ['town-day', 'town-night-hol']).filter(k => S1[k]); window.__S1 = S1; window.__shot = shot; return 'готово: ' + window.__todo.join(', '); })()
 //---NEXT---

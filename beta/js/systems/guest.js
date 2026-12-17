@@ -17,24 +17,24 @@ const GUEST_STOCK = ['bed', 'sofa', 'armchair', 'rocker', 'beanbag', 'pinkpouf',
 /* Пожелание: { t: текст, k: вид проверки, ... }. Виды: count (группа, сколько), none (без группы), near (две группы ближе d), window (группа у окна),
    center (группа в середине комнаты), wallUp (группа на стене — высоко), max (не больше n предметов). */
 const GUEST_CLIENTS = [
-  { id:'g_owl', from:'Сова Ухоух', name:'Тихий уголок для чтения', wall:'#E9E2F7', stripe:'#D9CFF0', wish:[
-    { t:'Где почитать: книжная полка или стопка книг', k:'count', g:'books', n:1 }, { t:'Лампа рядом с креслом', k:'near', a:'light', b:'seat', d:90 }, { t:'Ничего шумного', k:'none', g:'noisy' } ] },
-  { id:'g_seal', from:'Тюлень Бульк', name:'Морская каюта', wall:'#DDEFF7', stripe:'#C8E3F0', wish:[
-    { t:'Две морские вещи', k:'count', g:'sea', n:2 }, { t:'Что-нибудь на стене, повыше', k:'wallUp', g:'wall' }, { t:'Место, чтобы выспаться', k:'count', g:'sleep', n:1 } ] },
-  { id:'g_frog', from:'Лягушонок Лопушок', name:'Зелёная комната', wall:'#E3F2DC', stripe:'#D0E8C6', wish:[
-    { t:'Растение у окна', k:'window', g:'plant' }, { t:'Ещё хотя бы два растения или лесные вещи', k:'countAny', gs:['plant', 'forest'], n:3 }, { t:'Ковёр посередине', k:'center', g:'rug' } ] },
-  { id:'g_bear', from:'Мишка Крендель', name:'Тёплая спальня', wall:'#F7E6D2', stripe:'#EED6BC', wish:[
-    { t:'Камин или лампа — чтобы было светло и тепло', k:'count', g:'light', n:1 }, { t:'Два спальных места', k:'count', g:'sleep', n:2 }, { t:'Плед или ковёр', k:'count', g:'rug', n:1 }, { t:'Не больше шести вещей — без тесноты', k:'max', n:6 } ] },
-  { id:'g_squirrel', from:'Белка Юла', name:'Комната для игр', wall:'#FFF0C9', stripe:'#F7E2A6', wish:[
-    { t:'Три игрушки или игровые вещи', k:'count', g:'play', n:3 }, { t:'Что-нибудь музыкальное', k:'countAny', gs:['noisy'], n:1 }, { t:'Где отдохнуть после игры', k:'count', g:'seat', n:1 } ] },
-  { id:'g_rabbit', from:'Зайчиха Пилюлька', name:'Спокойная палата', wall:'#F2F4F7', stripe:'#E2E7EE', wish:[
-    { t:'Ничего шумного', k:'none', g:'noisy' }, { t:'Растение — для свежего воздуха', k:'count', g:'plant', n:1 }, { t:'Кровать у окна, к солнышку', k:'window', g:'sleep' }, { t:'Не больше пяти вещей', k:'max', n:5 } ] },
-  { id:'g_mouse', from:'Мышка Безе', name:'Розовая мечта', wall:'#FBE3EC', stripe:'#F4CDDB', wish:[
-    { t:'Две розовые вещи', k:'count', g:'pink', n:2 }, { t:'Ночник', k:'count', g:'light', n:1 }, { t:'Картина или фото на стене', k:'wallUp', g:'wall' } ] },
-  { id:'g_mole', from:'Крот Копуша', name:'Кабинет историка', wall:'#EFE6D8', stripe:'#E2D5BF', wish:[
-    { t:'Глобус, полка или книги — две вещи', k:'count', g:'books', n:2 }, { t:'Лампа возле книг', k:'near', a:'light', b:'books', d:100 }, { t:'Сундук, комод или шкаф', k:'countAny', gs:['hide'], n:1 } ] },
-  { id:'g_raccoon', from:'Енот Шнырь', name:'Мастерская художника', wall:'#E4EEF4', stripe:'#D2E2EC', wish:[
-    { t:'Свет от окна: у окна ничего громоздкого', k:'windowFree' }, { t:'Две вещи на стенах', k:'wallUpN', g:'wall', n:2 }, { t:'Кресло для раздумий', k:'count', g:'seat', n:1 } ] },
+  { id:'g_owl', from:Tr('Сова Ухоух'), name:Tr('Тихий уголок для чтения'), wall:'#E9E2F7', stripe:'#D9CFF0', wish:[
+    { t:Tr('Где почитать: книжная полка или стопка книг'), k:'count', g:'books', n:1 }, { t:Tr('Лампа рядом с креслом'), k:'near', a:'light', b:'seat', d:90 }, { t:Tr('Ничего шумного'), k:'none', g:'noisy' } ] },
+  { id:'g_seal', from:Tr('Тюлень Бульк'), name:Tr('Морская каюта'), wall:'#DDEFF7', stripe:'#C8E3F0', wish:[
+    { t:Tr('Две морские вещи'), k:'count', g:'sea', n:2 }, { t:Tr('Что-нибудь на стене, повыше'), k:'wallUp', g:'wall' }, { t:Tr('Место, чтобы выспаться'), k:'count', g:'sleep', n:1 } ] },
+  { id:'g_frog', from:Tr('Лягушонок Лопушок'), name:Tr('Зелёная комната'), wall:'#E3F2DC', stripe:'#D0E8C6', wish:[
+    { t:Tr('Растение у окна'), k:'window', g:'plant' }, { t:Tr('Ещё хотя бы два растения или лесные вещи'), k:'countAny', gs:['plant', 'forest'], n:3 }, { t:Tr('Ковёр посередине'), k:'center', g:'rug' } ] },
+  { id:'g_bear', from:Tr('Мишка Крендель'), name:Tr('Тёплая спальня'), wall:'#F7E6D2', stripe:'#EED6BC', wish:[
+    { t:Tr('Камин или лампа — чтобы было светло и тепло'), k:'count', g:'light', n:1 }, { t:Tr('Два спальных места'), k:'count', g:'sleep', n:2 }, { t:Tr('Плед или ковёр'), k:'count', g:'rug', n:1 }, { t:Tr('Не больше шести вещей — без тесноты'), k:'max', n:6 } ] },
+  { id:'g_squirrel', from:Tr('Белка Юла'), name:Tr('Комната для игр'), wall:'#FFF0C9', stripe:'#F7E2A6', wish:[
+    { t:Tr('Три игрушки или игровые вещи'), k:'count', g:'play', n:3 }, { t:Tr('Что-нибудь музыкальное'), k:'countAny', gs:['noisy'], n:1 }, { t:Tr('Где отдохнуть после игры'), k:'count', g:'seat', n:1 } ] },
+  { id:'g_rabbit', from:Tr('Зайчиха Пилюлька'), name:Tr('Спокойная палата'), wall:'#F2F4F7', stripe:'#E2E7EE', wish:[
+    { t:Tr('Ничего шумного'), k:'none', g:'noisy' }, { t:Tr('Растение — для свежего воздуха'), k:'count', g:'plant', n:1 }, { t:Tr('Кровать у окна, к солнышку'), k:'window', g:'sleep' }, { t:Tr('Не больше пяти вещей'), k:'max', n:5 } ] },
+  { id:'g_mouse', from:Tr('Мышка Безе'), name:Tr('Розовая мечта'), wall:'#FBE3EC', stripe:'#F4CDDB', wish:[
+    { t:Tr('Две розовые вещи'), k:'count', g:'pink', n:2 }, { t:Tr('Ночник'), k:'count', g:'light', n:1 }, { t:Tr('Картина или фото на стене'), k:'wallUp', g:'wall' } ] },
+  { id:'g_mole', from:Tr('Медведь Медок'), name:Tr('Кабинет историка'), wall:'#EFE6D8', stripe:'#E2D5BF', wish:[
+    { t:Tr('Глобус, полка или книги — две вещи'), k:'count', g:'books', n:2 }, { t:Tr('Лампа возле книг'), k:'near', a:'light', b:'books', d:100 }, { t:Tr('Сундук, комод или шкаф'), k:'countAny', gs:['hide'], n:1 } ] },
+  { id:'g_raccoon', from:Tr('Енот Шнырь'), name:Tr('Мастерская художника'), wall:'#E4EEF4', stripe:'#D2E2EC', wish:[
+    { t:Tr('Свет от окна: у окна ничего громоздкого'), k:'windowFree' }, { t:Tr('Две вещи на стенах'), k:'wallUpN', g:'wall', n:2 }, { t:Tr('Кресло для раздумий'), k:'count', g:'seat', n:1 } ] },
 ];
 const Guest = {
   B(){ return BALANCE.missions.guest; },
@@ -61,8 +61,8 @@ const Guest = {
   lines(id, P){ const c = this.get(id); return c.wish.map(w => ({ t: w.t, ok: this.check(w, P) })); },
   stars(id, P){ if (!P.length) return 0; const L = this.lines(id, P), miss = L.filter(l => !l.ok).length; return miss === 0 ? 3 : miss === 1 ? 2 : 1; },
   /** Сдать комнату: награда за первую сдачу по звёздам, потом — только за улучшение. */
-  finish(id, P){ const c = this.get(id); if (!c || !this.open(id)) return { error: 'Этот гость пока не приехал.' };
-    const clean = this.clean(P); if (!clean.length) return { error: 'Комната пустая — поставь хоть что-нибудь.' };
+  finish(id, P){ const c = this.get(id); if (!c || !this.open(id)) return { error: Tr('Этот гость пока не приехал.') };
+    const clean = this.clean(P); if (!clean.length) return { error: Tr('Комната пустая — поставь хоть что-нибудь.') };
     const st = this.stars(id, clean), prev = this.best(id), B = this.B(), coins = prev ? Math.max(0, st - prev) * B.improve : B.first[st];
     if (!isObj(S.guest)) S.guest = { best: {} }; if (!isObj(S.guest.best)) S.guest.best = {}; S.guest.best[id] = Math.max(prev, st); S.coins += coins; Save.schedule();
     return { ok: true, stars: st, coins, first: !prev }; },
@@ -73,7 +73,7 @@ const Guest = {
   valid(v){ if (v == null) return true; if (!isObj(v) || Object.keys(v).some(k => k !== 'best') || !isObj(v.best)) return false;
     return Object.entries(v.best).every(([k, s]) => GUEST_CLIENTS.some(c => c.id === k) && isInt(s, 1, 3)); },
 };
-Board.add('guest', { intro: 'Жители ждут гостей и просят обставить комнату. Мебель — из гостиничной кладовой, покупать ничего не нужно. Каждое пожелание отмечается сразу, как только оно выполнено.',
-  empty: 'Все гости устроены на три звезды. Спасибо!',
+Board.add('guest', { intro: Tr('Жители ждут гостей и просят обставить комнату. Мебель — из гостиничной кладовой, покупать ничего не нужно. Каждое пожелание отмечается сразу, как только оно выполнено.'),
+  empty: Tr('Все гости устроены на три звезды. Спасибо!'),
   items(){ return Guest.next().slice(0, 3).map(c => ({ key: 'guest:' + c.id + ':' + Guest.best(c.id), c })); },
   render(it, ctx){ return UI.guestCard(it.c, ctx); } });

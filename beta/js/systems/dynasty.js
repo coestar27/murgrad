@@ -1,5 +1,5 @@
 /* Дополнение 2 (Б3): уровень династии и мифические коты (по одному на игрока, только за уровни, не наследуются). */
-const DYN_LABELS = { order:'заказ', star:'звёзды', birth:'котёнок', discovery:'открытие в Котопедии', gene:'страница книги генов', fish:'новая рыба', match:'рекорд «Сокровищ»', matchLevel:'уровень «Сокровищ»', guide:'статья путеводителя', show:'выставка', trip:'экспедиция', story:'глава «Тайны старого Мурграда»', game:'рекорд в «Игровом дворике»' };
+const DYN_LABELS = { order:Tr('заказ'), star:Tr('звёзды'), birth:Tr('котёнок'), discovery:Tr('открытие в Котопедии'), gene:Tr('страница книги генов'), fish:Tr('новая рыба'), match:Tr('рекорд «Сокровищ»'), matchLevel:Tr('уровень «Сокровищ»'), guide:Tr('статья путеводителя'), show:Tr('выставка'), trip:Tr('экспедиция'), story:Tr('глава «Тайны старого Мурграда»'), game:Tr('рекорд в «Игровом дворике»') };
 const Dynasty = {
   xp(){ return (S && S.dyn && S.dyn.xp) || 0; },
   level(xp = this.xp()){ const T = CONFIG.dynasty.levels; let L = 1; for (let i = 0; i < T.length; i++) if (xp >= T[i]) L = i + 1; return L; },
@@ -11,13 +11,13 @@ const Dynasty = {
   add(kind, n = 1){ if (!S || !S.dyn) return 0; let v = (CONFIG.dynasty.xp[kind] || 0) * (typeof n === 'number' && isFinite(n) ? Math.max(0, Math.min(n, 99)) : 1);
     if (kind === 'match') v = CONFIG.dynasty.xp.match; if (!v) return 0;
     const before = this.level(); S.dyn.xp = Math.min(1e7, Math.round(S.dyn.xp + v)); const after = this.level(); Save.schedule();
-    if (after > before){ for (let L = before + 1; L <= after; L++) S.album && UI && UI._ready && Album.add('level', Cats.list().find(c => c.home !== 'guest') || null, `Династия достигла уровня ${L}!`);
+    if (after > before){ for (let L = before + 1; L <= after; L++) S.album && UI && UI._ready && Album.add('level', Cats.list().find(c => c.home !== 'guest') || null, Tr(`Династия достигла уровня {L}!`, { L }));
       if (typeof UI !== 'undefined' && UI._ready && !this.quiet) setTimeout(() => UI.levelUp(after), 400); }
     this.check(); if (typeof UI !== 'undefined' && UI.dynPill) UI.dynPill(); return v; },
   /** Выдать заслуженных мифических котов (каждого — один раз). Возвращает новых. */
   check(){ if (!S || !S.dyn) return []; const L = this.level(), out = [];
     for (const id of DYN_MYTH_IDS) if (MYTHS[id].level <= L && !S.dyn.got[id]){ const c = this.makeMyth(id); S.dyn.got[id] = c.id; Cats.add(c);
-      Album.add('myth', c, `${c.name} пришёл в династию: награда за уровень ${MYTHS[id].level}!`); out.push(c); }
+      Album.add('myth', c, Tr(`{name} {a} в династию: награда за уровень {b}!`, { name: c.name, a: catG(c, 'пришёл', 'пришла'), b: MYTHS[id].level })); out.push(c); }
     this.winterCheck(); this.rewards(L);
     if (out.length){ Save.schedule(); if (typeof UI !== 'undefined' && UI._ready && !this.quiet) setTimeout(() => out.forEach((c, i) => setTimeout(() => UI.mythArrive(c), i * 2600)), 900); }
     return out; },
@@ -26,11 +26,11 @@ const Dynasty = {
   lastReward: {},
   rewards(L = this.level()){ if (!S || !S.dyn) return []; const RW = BALANCE.levelRewards, out = []; let rw = isInt(S.dyn.rw, 0, 99) ? S.dyn.rw : 0;
     for (const k of Object.keys(RW).map(Number).sort((a, b) => a - b)){ if (k <= rw || k > L) continue; const r = RW[k], got = [];
-      if (r.coins){ Economy.addCoins(r.coins); got.push(`+${r.coins} монет`); }
-      if (r.treat){ Items.add('treat', r.treat); got.push(`угощение ×${r.treat}`); }
-      if (r.decor && DECOR[r.decor]){ if ((S.decor.owned[r.decor] || 0) < CONFIG.room.maxEach){ S.decor.owned[r.decor] = (S.decor.owned[r.decor] || 0) + 1; got.push(`«${DECOR[r.decor].name}» в кладовку`); }
-        else { Economy.addCoins(BALANCE.levelRewardDecorCoins); got.push(`+${BALANCE.levelRewardDecorCoins} монет`); } }
-      if (r.card){ got.push('открытка'); if (typeof Album !== 'undefined' && S.album) Album.add('level', Cats.list().find(c => c.home !== 'guest') || null, 'Открытка: ' + r.card); }
+      if (r.coins){ Economy.addCoins(r.coins); got.push(`+${nw(r.coins, 'монета', 'монеты', 'монет')}`); }
+      if (r.treat){ Items.add('treat', r.treat); got.push(Tr(`угощение ×{treat}`, { treat: r.treat })); }
+      if (r.decor && DECOR[r.decor]){ if ((S.decor.owned[r.decor] || 0) < CONFIG.room.maxEach){ S.decor.owned[r.decor] = (S.decor.owned[r.decor] || 0) + 1; got.push(Tr(`«{a}» в кладовку`, { a: DECOR[r.decor].name })); }
+        else { Economy.addCoins(BALANCE.levelRewardDecorCoins); got.push(`+${nw(BALANCE.levelRewardDecorCoins, 'монета', 'монеты', 'монет')}`); } }
+      if (r.card){ got.push(Tr('открытка')); if (typeof Album !== 'undefined' && S.album) Album.add('level', Cats.list().find(c => c.home !== 'guest') || null, Tr('Открытка: ') + r.card); }
       this.lastReward[k] = { text: got.join(', '), card: r.card || '' }; out.push({ level: k, ...r }); rw = k; }
     if (out.length){ S.dyn.rw = rw; Save.schedule(); }
     return out; },
@@ -47,7 +47,7 @@ const Dynasty = {
     return Math.min(1e7, orders * X.order + stars * X.star + kittens * X.birth + (breeds + muts) * X.discovery + genes.length * X.gene); },
   /** Этап 3: мифический кот за особое дело (сюжет, горы, выставки) — один раз на игрока, как Снежный Вихрь. */
   special(id, note){ if (!S || !S.dyn || !MYTHS[id] || S.dyn.got[id]) return null; const c = this.makeMyth(id); S.dyn.got[id] = c.id; Cats.add(c);
-    Album.add('myth', c, note || `${c.name} пришёл в Мурград!`); Save.schedule(); if (typeof UI !== 'undefined' && UI._ready && !this.quiet) setTimeout(() => UI.mythArrive(c), 1400); return c; },
+    Album.add('myth', c, note || Tr(`{name} {a} в Мурград!`, { name: c.name, a: catG(c, 'пришёл', 'пришла') })); Save.schedule(); if (typeof UI !== 'undefined' && UI._ready && !this.quiet) setTimeout(() => UI.mythArrive(c), 1400); return c; },
   /** Мифический кот — по самому коту (не по генам). */
   tierOf(cat){ return cat && cat.myth && MYTHS[cat.myth] ? 'mythic' : null; },
   care(){ if (!S) return 0; const w = Holiday.shop(); /* праздничный сезон (или проверка разработчика) */ return Cats.list().filter(c => c.myth && MYTHS[c.myth] && c.home !== 'guest')
@@ -55,11 +55,11 @@ const Dynasty = {
   /** Зимний мифический кот: приходит, когда за праздничный сезон забрано MYTHS.snow.gifts подарков. Только в сезон, один раз. */
   winterCheck(){ if (!S || !S.dyn || S.dyn.got.snow || !Holiday.shop()) return null;
     const h = isObj(S.hol) ? S.hol : {}; if (h.season !== Holiday.season() || !(h.n >= MYTHS.snow.gifts)) return null;
-    const c = this.makeMyth('snow'); S.dyn.got.snow = c.id; Cats.add(c); Album.add('myth', c, `${c.name} пришёл в Мурград с первой метелью!`); Save.schedule();
+    const c = this.makeMyth('snow'); S.dyn.got.snow = c.id; Cats.add(c); Album.add('myth', c, Tr(`{name} {a} в Мурград с первой метелью!`, { name: c.name, a: catG(c, 'пришёл', 'пришла') })); Save.schedule();
     if (typeof UI !== 'undefined' && UI._ready && !this.quiet) setTimeout(() => UI.mythArrive(c), 1400);
     return c; },
 };
-const MYTHIC_TIER = { id:'mythic', name:'Мифический' };
+const MYTHIC_TIER = { id:'mythic', name:Tr('Мифический') };
 /** Путеводитель: состояние статей (S.guide = { seen: здание → когда впервые зашёл, read: статья → когда впервые прочитана }). */
 const Guide = {
   ids(){ return GUIDE_IDS; },

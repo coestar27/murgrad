@@ -37,9 +37,9 @@ const Decor = {  cells(){ return CONFIG.room.cols * CONFIG.room.rows; },
   stock(id){ return (S.decor.owned[id] || 0) - S.decor.placed.filter(p => p.i === id).length; },
   /** Предмет в старой клетке c (совместимость). */
   at(c, r = 'living'){ return S.decor.placed.find(p => (p.r || 'living') === r && typeof c === 'number' && (() => { const q = this.cellPos(c, p.i); return q.x === p.x && q.y === p.y; })()) || null; },
-  buy(id){ const d = DECOR[id]; if (!d) return { error:'Такого нет.' };
-    if ((S.decor.owned[id] || 0) >= CONFIG.room.maxEach) return { error:'Хватит и этих!' };
-    if (S.coins < d.price) return { error:`Нужно ${d.price} монет. Заказы и коты-работники помогут!` };
+  buy(id){ const d = DECOR[id]; if (!d) return { error:Tr('Такого нет.') };
+    if ((S.decor.owned[id] || 0) >= CONFIG.room.maxEach) return { error:Tr('Хватит и этих!') };
+    if (S.coins < d.price) return { error:Tr(`Нужно {a}. Заказы и коты-работники помогут!`, { a: nw(d.price, 'монета', 'монеты', 'монет') }) };
     Economy.addCoins(-d.price); S.decor.owned[id] = (S.decor.owned[id] || 0) + 1; Save.schedule(); return { ok:true }; },
   snap(v){ const g = ROOM_ZONE.grid; return Math.round(v / g) * g; },
   /** Прямоугольник, который предмет занимает (на полу — след, на стене — сам предмет). */

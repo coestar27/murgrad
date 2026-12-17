@@ -17,7 +17,7 @@ const ROOM_STYLE = {
 const RoomArt = {
   _c: new Map(),
   bg(r, phase, items){ const fl = typeof Finish !== 'undefined' ? Finish.lv(r) : 0, m = this.mask(r, (items || []).filter(p => Decor.kind(p.i) === 'wall'), fl), dk = typeof RoomLight !== 'undefined' && RoomLight.dark(r, phase) ? 1 : 0;
-    const mf = this.propMask(r, (items || []).filter(p => Decor.kind(p.i) !== 'wall')), sea = this.sea(), k = r + '|' + phase + '|' + m + '|' + fl + (dk ? '|d' : '') + '|' + mf + '|' + sea; let v = this._c.get(k); // полировка B: + мелочи на полу и сезон за окном
+    const mf = this.propMask(r, (items || []).filter(p => Decor.kind(p.i) !== 'wall')), sea = this.sea(), k = r + '|' + phase + '|' + m + '|' + fl + (dk ? '|d' : '') + '|' + mf + '|' + sea + '|' + I18N.lang; let v = this._c.get(k); // полировка B: + мелочи на полу и сезон за окном
     if (!v){ if (this._c.size > 48) this._c.clear(); this._sea = sea; v = this.build(r, phase, m, fl, dk, mf); this._c.set(k, v); } return v; }, // правки 6: + уровень отделки; игра 3.2: + свет выключен
   SKY: { morning:['#FFD7A8', '#FFE9C4', '#FFF4DE'], day:['#9FD3F0', '#C4E6F7', '#E6F5FC'], sunset:['#E97A63', '#F7A979', '#FFD3A1'], night:['#221D4A', '#2F2A55', '#4A4580'] },
   st(w = 3){ return `stroke="${THEME.outline}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"`; },

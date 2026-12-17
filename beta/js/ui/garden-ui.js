@@ -21,15 +21,15 @@ const W5Art = {
       `<rect x="240" y="230" width="215" height="190" rx="14" fill="#BFE3B0" stroke="${O}" stroke-width="3"/><circle cx="345" cy="325" r="42" fill="#8FC9E8" stroke="${O}" stroke-width="3"/>` +
       `<rect x="470" y="230" width="240" height="190" rx="14" fill="#F5D7A8" stroke="${O}" stroke-width="3"/><rect x="10" y="230" width="215" height="190" rx="14" fill="#F2C98A" stroke="${O}" stroke-width="3" opacity=".6"/>` +
       `<rect x="0" y="470" width="720" height="160" fill="#D9C9E8" opacity=".7"/><rect x="0" y="630" width="720" height="40" fill="#F5D7A8"/><rect x="0" y="668" width="720" height="40" fill="#8FC9E8"/>` +
-      t(345, 412, 'Парк') + t(590, 270, 'Рынок') + t(118, 330, 'Кошатник') + t(360, 560, 'Улица мастерских') + t(620, 694, 'Набережная') + '</svg>'; },
+      t(345, 412, Tr('Парк')) + t(590, 270, Tr('Рынок')) + t(118, 330, Tr('Кошатник')) + t(360, 560, Tr('Улица мастерских')) + t(620, 694, Tr('Набережная')) + '</svg>'; },
 };
 
 Object.assign(UI, {
   /** Строки раздела «Приключения» в городе (этап 5). */
   w5Rows(row){ const g = Garden.st(), ready = g.beds.filter(b => Garden.ready(b)).length, cook = Object.keys(RECIPES).filter(r => Garden.canCook(r)).length;
-    return [row('🌻', 'Сад и кухня', `${Season.name()}. ${ready ? `Созрело грядок: ${ready}! ` : ''}${cook ? `Можно приготовить: ${cook}.` : 'Сажай, поливай, собирай и готовь угощения.'}`, () => this.openGarden(), ready > 0),
-      row('🏮', 'Украсить город', `Клумбы, скамейки, фонари. Поставлено: ${Object.keys(TownDecor.st().at).length} из ${TDECOR_SPOTS.length}.`, () => this.openTownDecor()),
-      row('📸', 'Фото-ателье', 'Расставь котов, выбери позы, эмоции, фон и рамку — и сохрани картинку.', () => this.openPhoto())]; },
+    return [row('🌻', Tr('Сад и кухня'), `${Season.name()}. ${ready ? Tr(`Созрело грядок: {ready}! `, { ready }) : ''}${cook ? Tr(`Можно приготовить: {cook}.`, { cook }) : Tr('Сажай, поливай, собирай и готовь угощения.')}`, () => this.openGarden(), ready > 0),
+      row('🏮', Tr('Украсить город'), Tr(`Клумбы, скамейки, фонари. Поставлено: {a} из {n}.`, { a: Object.keys(TownDecor.st().at).length, n: TDECOR_SPOTS.length }), () => this.openTownDecor()),
+      row('📸', Tr('Фото-ателье'), Tr('Расставь котов, выбери позы, эмоции, фон и рамку — и сохрани картинку.'), () => this.openPhoto())]; },
 
   /* ---------- Сад ---------- */
   openGarden(tab = 'garden'){ let sh, timer = 0; const body = el('div'), tabs = el('div', { class: 'tabs' });
@@ -38,28 +38,28 @@ Object.assign(UI, {
       const scene = el('div', { class: 'gscene s-' + Season.id() }, el('div', { class: 'gsky' }), ...cats.map((c, i) => { const a = this.catArt(c, 'gcat'); a.style.left = (12 + i * 60) + '%'; a.style.animationDelay = (i * 1.4) + 's'; return a; }));
       const grid = el('div', { class: 'gbeds' }, ...g.beds.map((b, i) => { const pr = Garden.progress(b, now), stage = !b ? 0 : pr >= 1 ? 3 : pr >= .5 ? 2 : pr >= .15 ? 1 : 0, left = b ? Math.max(0, Garden.need(b) - (now - b.at)) : 0;
         const btn = el('button', { class: 'gbed' + (b && pr >= 1 ? ' ready' : ''), onclick: () => tapBed(i) }); btn.append(svgBox('gart', W5Art.bed(b && b.p, stage, b && b.w)),
-          el('div', { class: 'gl', text: !b ? 'Пусто — посадить' : pr >= 1 ? `${PLANTS[b.p].name}: собрать!` : `${PLANTS[b.p].name} · ${Math.ceil(left / 60e3)} мин${b.w ? ' · полито' : ''}` }),
+          el('div', { class: 'gl', text: !b ? Tr('Пусто — посадить') : pr >= 1 ? Tr(`{a}: собрать!`, { a: PLANTS[b.p].name }) : Tr(`{a} · {b} мин{c}`, { a: PLANTS[b.p].name, b: Math.ceil(left / 60e3), c: b.w ? Tr(' · полито') : '' }) }),
           ...(b && pr < 1 ? [el('div', { class: 'gbar' }, el('i', { style: `transform:scaleX(${pr.toFixed(3)})` }))] : [])); return btn; }));
       const bag = Object.entries(g.bag).filter(([, n]) => n > 0);
       body.replaceChildren(scene, el('div', { class: 'sub', text: `${Season.name()}: ${Season.text()}` }), grid,
-        el('div', { class: 'muted', style: 'margin-top:8px', text: bag.length ? 'Урожай: ' + bag.map(([k, n]) => `${PLANTS[k].icon} ${PLANTS[k].name} ×${n}`).join(', ') : 'Урожая пока нет. Урожай не портится и не пропадает.' })); };
+        el('div', { class: 'muted', style: 'margin-top:8px', text: bag.length ? Tr('Урожай: ') + bag.map(([k, n]) => `${PLANTS[k].icon} ${PLANTS[k].name} ×${n}`).join(', ') : Tr('Урожая пока нет. Урожай не портится и не пропадает.') })); };
     const tapBed = i => { const b = Garden.st().beds[i];
       if (!b) return this.gardenSeed(i, () => draw());
-      if (Garden.ready(b)){ const r = Garden.harvest(i); if (r.error) return this.toast(r.error); Sound.play('chime'); this.toast(`Собрано: ${PLANTS[r.p].name} ×${r.n}${Season.id() === 'autumn' ? ' (осенний урожай +1)' : ''}`); return draw(); }
-      const r = Garden.water(i); if (r.error){ Sound.play('soft'); return this.toast(r.error); } Sound.play('pop'); this.toast('Полито — вырастет быстрее.'); draw(); };
-    const drawKitchen = () => { body.replaceChildren(el('div', { class: 'sub', text: 'Готовь из урожая и рыбы. Угощение делает кота «Ухоженным». Бонусы скромные и честные.' }),
+      if (Garden.ready(b)){ const r = Garden.harvest(i); if (r.error) return this.toast(r.error); Sound.play('chime'); this.toast(Tr(`Собрано: {a} ×{n}{b}`, { a: PLANTS[r.p].name, n: r.n, b: Season.id() === 'autumn' ? Tr(' (осенний урожай +1)') : '' })); return draw(); }
+      const r = Garden.water(i); if (r.error){ Sound.play('soft'); return this.toast(r.error); } Sound.play('pop'); this.toast(Tr('Полито — вырастет быстрее.')); draw(); };
+    const drawKitchen = () => { body.replaceChildren(el('div', { class: 'sub', text: Tr('Готовь из урожая и рыбы. Угощение делает кота «Ухоженным». Бонусы скромные и честные.') }),
       ...Object.entries(RECIPES).map(([id, R]) => { const can = Garden.canCook(id);
         return el('div', { class: 'box krec' + (can ? '' : ' off') }, el('b', { text: R.name }), el('div', { class: 'muted', text: R.desc }),
-          el('div', { class: 'kneed' }, ...Object.entries(R.need).map(([k, n]) => { const have = Garden.have(k), nm = k === 'fish' ? '🐟 любая рыба' : `${PLANTS[k].icon} ${PLANTS[k].name}`; return el('span', { class: 'chip' + (have >= n ? ' ok' : ''), text: `${nm}: ${Math.min(have, n)}/${n}` }); })),
-          el('button', { class: 'btn small' + (can ? '' : ' alt'), text: 'Приготовить', onclick: () => { const r = Garden.cook(id); if (r.error){ Sound.play('soft'); return this.toast(r.error); }
-            Sound.play('chime'); FX.burst(innerWidth / 2, innerHeight / 2, 12); this.toast(`Готово! ${[r.give.treat ? `+${r.give.treat} ${ITEMS.treat.icon}` : '', r.give.coins ? `+${r.give.coins} монет` : ''].filter(Boolean).join(', ')}`); draw(); } })); })); };
-    const draw = () => { if (sh && !document.body.contains(sh.sh)){ clearInterval(timer); return; } tabs.replaceChildren(...[['garden', '🌱 Сад'], ['kitchen', '🍳 Кухня']].map(([k, t]) => el('button', { class: 'btn small' + (tab === k ? '' : ' alt'), text: t, onclick: () => { tab = k; draw(); } })));
+          el('div', { class: 'kneed' }, ...Object.entries(R.need).map(([k, n]) => { const have = Garden.have(k), nm = k === 'fish' ? Tr('🐟 любая рыба') : `${PLANTS[k].icon} ${PLANTS[k].name}`; return el('span', { class: 'chip' + (have >= n ? ' ok' : ''), text: `${nm}: ${Math.min(have, n)}/${n}` }); })),
+          el('button', { class: 'btn small' + (can ? '' : ' alt'), text: Tr('Приготовить'), onclick: () => { const r = Garden.cook(id); if (r.error){ Sound.play('soft'); return this.toast(r.error); }
+            Sound.play('chime'); FX.burst(innerWidth / 2, innerHeight / 2, 12); this.toast(Tr(`Готово! {a}`, { a: [r.give.treat ? `+${r.give.treat} ${ITEMS.treat.icon}` : '', r.give.coins ? `+${nw(r.give.coins, 'монета', 'монеты', 'монет')}` : ''].filter(Boolean).join(', ') })); draw(); } })); })); };
+    const draw = () => { if (sh && !document.body.contains(sh.sh)){ clearInterval(timer); return; } tabs.replaceChildren(...[['garden', Tr('🌱 Сад')], ['kitchen', Tr('🍳 Кухня')]].map(([k, t]) => el('button', { class: 'btn small' + (tab === k ? '' : ' alt'), text: t, onclick: () => { tab = k; draw(); } })));
       if (tab === 'garden') drawGarden(); else drawKitchen(); };
     draw(); timer = setInterval(() => { if (!sh || !document.body.contains(sh.sh)) return clearInterval(timer); if (!document.hidden && tab === 'garden') drawGarden(); }, 10000);
-    sh = this.sheet(el('div', { class: 'title', text: 'Сад и кухня' }), tabs, body, el('div', { class: 'row' }, el('button', { class: 'btn alt', text: 'Закрыть', onclick: () => sh.close() }))); },
-  gardenSeed(i, done){ let sh; sh = this.sheet(el('div', { class: 'title', text: 'Что посадим?' }), el('div', { class: 'sub', text: `Время — настоящее. ${Season.id() === 'spring' ? 'Весной всё растёт на 20% быстрее. ' : ''}Полив ускоряет рост на треть. Ничего не вянет.` }),
+    sh = this.sheet(el('div', { class: 'title', text: Tr('Сад и кухня') }), tabs, body, el('div', { class: 'row' }, el('button', { class: 'btn alt', text: Tr('Закрыть'), onclick: () => sh.close() }))); },
+  gardenSeed(i, done){ let sh; sh = this.sheet(el('div', { class: 'title', text: Tr('Что посадим?') }), el('div', { class: 'sub', text: Tr(`Время — настоящее. {a}Полив ускоряет рост на треть. Ничего не вянет.`, { a: Season.id() === 'spring' ? Tr('Весной всё растёт на 20% быстрее. ') : '' }) }),
       el('div', { class: 'w3list' }, ...Object.entries(PLANTS).map(([p, P]) => el('button', { class: 'w3row', onclick: () => { const r = Garden.plant(i, p); if (r.error){ Sound.play('soft'); return this.toast(r.error); } Sound.play('pop'); sh.close(); done(); } },
-        el('span', { class: 'w3i', text: P.icon }), el('span', { class: 'w3t' }, el('b', { text: `${P.name} · ${P.seed} монет` }), el('span', { class: 'muted', text: `${P.desc} Растёт ${P.min >= 60 ? P.min / 60 + ' ч' : P.min + ' мин'}, урожай ×${P.yield}.` }))))),
-      el('div', { class: 'row' }, el('button', { class: 'btn alt', text: 'Отмена', onclick: () => sh.close() }))); },
+        el('span', { class: 'w3i', text: P.icon }), el('span', { class: 'w3t' }, el('b', { text: `${P.name} · ${nw(P.seed, 'монета', 'монеты', 'монет')}` }), el('span', { class: 'muted', text: Tr(`{desc} Растёт {a}, урожай ×{yield}.`, { desc: P.desc, a: P.min >= 60 ? P.min / 60 + Tr(' ч') : P.min + Tr(' мин'), yield: P.yield }) }))))),
+      el('div', { class: 'row' }, el('button', { class: 'btn alt', text: Tr('Отмена'), onclick: () => sh.close() }))); },
 
 });

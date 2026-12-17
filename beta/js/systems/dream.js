@@ -2,16 +2,16 @@
 /* ===== Ядро 6: «Мечта заводчика» =====
    Игрок выбирает 1–5 признаков (только уже встреченные в Котопедии). Всё считается ТОЛЬКО через playerView (облик + факты + по желанию догадки):
    одинаковые сведения → одинаковый ответ при любом скрытом генотипе. Состояние — необязательное поле S.dream = { t: {ген: признак}, at, n }. */
-DYN_LABELS.dream = 'исполненная мечта заводчика';
+DYN_LABELS.dream = Tr('исполненная мечта заводчика');
 const Dream = {
   st(){ if (!S) return null; if (!isObj(S.dream)) S.dream = { n: 0 }; return S.dream; },
   target(){ const d = S && isObj(S.dream) ? S.dream : null; return d && isObj(d.t) && Object.keys(d.t).length ? d.t : null; },
   /** Какие признаки можно загадать: виденные в Котопедии (у черт — только сама черта, не «без черты»). */
   choices(gid){ const G = GENES[gid]; if (!G || (G.kind !== 'look' && G.kind !== 'trait')) return [];
     return Genetics.phenoIds(gid).filter(p => !(G.kind === 'trait' && p === 'none') && S.codex && S.codex.genes[gid + ':' + p]); },
-  set(t){ if (!isObj(t)) return { error: 'Пустая мечта.' }; const clean = {};
+  set(t){ if (!isObj(t)) return { error: Tr('Пустая мечта.') }; const clean = {};
     for (const [g, p] of Object.entries(t)){ if (!Object.prototype.hasOwnProperty.call(GENES, g) || !this.choices(g).includes(p)) continue; clean[g] = p; }
-    const n = Object.keys(clean).length; if (!n) return { error: 'Выбери хотя бы один признак.' }; if (n > BALANCE.core.dream.max) return { error: `Не больше ${BALANCE.core.dream.max} признаков.` };
+    const n = Object.keys(clean).length; if (!n) return { error: Tr('Выбери хотя бы один признак.') }; if (n > BALANCE.core.dream.max) return { error: Tr(`Не больше {a}.`, { a: nw(BALANCE.core.dream.max, 'признака', 'признаков', 'признаков') }) };
     const d = this.st(); d.t = clean; d.at = Date.now(); Save.schedule(); return { ok: true }; },
   clear(){ const d = this.st(); delete d.t; delete d.at; Save.schedule(); },
   /** Совпадение кота с мечтой — только по облику. */
@@ -39,27 +39,27 @@ const Dream = {
     for (const c of [pair.A, pair.B]){ const v = playerView(c), may = [], vague = [];
       for (const g of Object.keys(t)){ const x = v.genes[g]; if (x.precise || x.contradiction) continue;
         if (GENES[g].alleles[t[g]] && x.options.some(o => o.a === t[g] || o.b === t[g]) && v.pheno[g] !== t[g]) may.push('«' + Genetics.phenoInfo(g, t[g]).name + '»'); else vague.push('«' + GENES[g].name + '»'); }
-      if (may.length) out.push({ cat: c, text: `${c.name} может носить скрыто: ${may.join(', ')}.` });
-      if (vague.length) out.push({ cat: c, text: `${c.name}: ${vague.join(', ')} — известно не до конца.` }); }
-    if (out.length) out.push({ cat: null, text: 'Как узнать: скрести кота с тем, у кого признак виден, и посмотри на котят — или сходи к ветеринару (талон или монеты).' });
+      if (may.length) out.push({ cat: c, text: Tr(`{name} может носить скрыто: {a}.`, { name: c.name, a: may.join(', ') }) });
+      if (vague.length) out.push({ cat: c, text: Tr(`{name}: {a} — известно не до конца.`, { name: c.name, a: vague.join(', ') }) }); }
+    if (out.length) out.push({ cat: null, text: Tr('Как узнать: скрести кота с тем, у кого признак виден, и посмотри на котят — или сходи к ветеринару (талон или монеты).') });
     return out; },  /** План на несколько поколений — только по видимому и известному. */
   plan(t = this.target()){ if (!t) return []; const cats = this.mine(), steps = [];
     const shows = g => cats.filter(c => Cats.pheno(c)[g] === t[g]), carries = g => cats.filter(c => GENES[g].alleles[t[g]] && Know.certain(c, g).includes(t[g]) && Cats.pheno(c)[g] !== t[g]);
     const missing = Object.keys(t).filter(g => !shows(g).length && !carries(g).length);
-    if (missing.length) steps.push(`Найти кота с признаками: ${missing.map(g => Genetics.phenoInfo(g, t[g]).name.toLowerCase()).join(', ')}. Загляни к бродячим котам в городе, в заказы и к друзьям — или скрещивай котов, которые могут быть носителями.`);
+    if (missing.length) steps.push(Tr(`Найти кота с признаками: {a}. Загляни к бродячим котам в городе, в заказы и к друзьям — или скрещивай котов, которые могут быть носителями.`, { a: missing.map(g => Genetics.phenoInfo(g, t[g]).name.toLowerCase()).join(', ') }));
     const recessive = Object.keys(t).filter(g => carries(g).length && !shows(g).length);
-    if (recessive.length) steps.push(`Признаки ${recessive.map(g => '«' + Genetics.phenoInfo(g, t[g]).name + '»').join(', ')} пока только у носителей: скрести двух носителей (или носителя с котом, у которого признак виден) — признак проявится у части котят.`);
-    if (Object.keys(t).length > 1) steps.push('Собирай признаки по частям: оставляй котят, у которых видно больше признаков мечты, и скрещивай их между собой.');
-    steps.push('Когда в одном коте соберутся все признаки — мечта исполнится.'); return steps; },
+    if (recessive.length) steps.push(Tr(`Признаки {a} пока только у носителей: скрести двух носителей (или носителя с котом, у которого признак виден) — признак проявится у части котят.`, { a: recessive.map(g => '«' + Genetics.phenoInfo(g, t[g]).name + '»').join(', ') }));
+    if (Object.keys(t).length > 1) steps.push(Tr('Собирай признаки по частям: оставляй котят, у которых видно больше признаков мечты, и скрещивай их между собой.'));
+    steps.push(Tr('Когда в одном коте соберутся все признаки — мечта исполнится.')); return steps; },
   /** Сколько помётов в среднем до первого нужного котёнка (помёт ≈ 1,55 котёнка). */
   litters(p){ if (!(p > 0)) return Infinity; const k = 1 + CONFIG.litter.weights[2]; return Math.max(1, Math.round(1 / (1 - Math.pow(1 - p, k)))); },
   /** Награда за исполненную мечту: опыт и монеты; мечта очищается, можно ставить новую. */
-  claim(){ const pr = this.progress(); if (!pr || !pr.done) return { error: 'Мечта ещё не исполнилась.' }; const d = this.st(), n = Object.keys(d.t).length, coins = BALANCE.core.dream.coins + BALANCE.core.dream.perTrait * n;
-    Economy.addCoins(coins); Dynasty.add('dream'); d.n = (d.n || 0) + 1; const cat = pr.done; Album.add('dream', cat, `Мечта заводчика исполнилась: ${cat.name}!`); this.clear(); return { ok: true, coins, cat }; },
+  claim(){ const pr = this.progress(); if (!pr || !pr.done) return { error: Tr('Мечта ещё не исполнилась.') }; const d = this.st(), n = Object.keys(d.t).length, coins = BALANCE.core.dream.coins + BALANCE.core.dream.perTrait * n;
+    Economy.addCoins(coins); Dynasty.add('dream'); d.n = (d.n || 0) + 1; const cat = pr.done; Album.add('dream', cat, Tr(`Мечта заводчика исполнилась: {name}!`, { name: cat.name })); this.clear(); return { ok: true, coins, cat }; },
   valid(d){ if (d == null) return true; if (!isObj(d) || Object.keys(d).some(k => !['t', 'at', 'n'].includes(k))) return false;
     if (d.n != null && !isInt(d.n, 0, 99999)) return false; if (d.at != null && !isNum(d.at, 0, 1e15)) return false;
     if (d.t != null){ if (!isObj(d.t) || Object.keys(d.t).length > BALANCE.core.dream.max) return false;
       for (const [g, p] of Object.entries(d.t)) if (!Object.prototype.hasOwnProperty.call(GENES, g) || typeof p !== 'string' || !Genetics.phenoIds(g).includes(p)) return false; }
     return true; },
 };
-Feed.add(() => { const pr = Dream.progress(); return pr && pr.done ? { key: 'dream', icon: '🌟', title: 'Мечта исполнилась!', text: `${pr.done.name} — тот самый кот. Забери награду.`, tab: 'breed', go: () => UI.show('breed') } : null; });
+Feed.add(() => { const pr = Dream.progress(); return pr && pr.done ? { key: 'dream', icon: '🌟', title: Tr('Мечта исполнилась!'), text: Tr(`{name} — тот самый кот. Забери награду.`, { name: pr.done.name }), tab: 'breed', go: () => UI.show('breed') } : null; });

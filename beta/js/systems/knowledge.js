@@ -1,9 +1,9 @@
 const Wait = {
   add(cat, why){ cat.home = 'house'; cat.wait = why || 'gift'; if (Dev.on()) cat.dev = 1;
-    if (Places.free() > 0 && !Breeding.tutorialActive()){ delete cat.wait; Cats.add(cat); Codex.observe(cat); Album.add('home', cat, `${cat.name} заселился в кошатник.`); Orders.checkBreed([cat], 900); return 'home'; }
+    if (Places.free() > 0 && !Breeding.tutorialActive()){ delete cat.wait; Cats.add(cat); Codex.observe(cat); Album.add('home', cat, Tr(`{name} {a} в кошатник.`, { name: cat.name, a: catG(cat, 'заселился', 'заселилась') })); Orders.checkBreed([cat], 900); return 'home'; }
     S.wait.push(cat); if (S.wait.length > CONFIG.waitMax) S.wait.shift().home = 'house'; Save.schedule(); return 'wait'; },
   letIn(id){ const c = S.wait.find(x => x.id === id); if (!c) return null; if (Places.free() < 1) return { error: Places.noRoomText };
-    S.wait = S.wait.filter(x => x !== c); delete c.wait; c.born = Date.now(); Cats.add(c); Codex.observe(c); Album.add('home', c, `${c.name} дождался места и заселился в кошатник.`); Orders.checkBreed([c], 900); Save.schedule(); return c; },
+    S.wait = S.wait.filter(x => x !== c); delete c.wait; c.born = Date.now(); Cats.add(c); Codex.observe(c); Album.add('home', c, Tr(`{name} {a} места и заселился в кошатник.`, { name: c.name, a: catG(c, 'дождался', 'дождалась') })); Orders.checkBreed([c], 900); Save.schedule(); return c; },
 };
 
 /* Знания игрока: факты (ветеринар, авто-отметка носителей) и проверка гипотез блокнота.
@@ -15,8 +15,8 @@ const Know = {
   addFact(cat, gid, a){ cat.know[gid] = { a: [...Cats.facts(cat, gid), a] }; Notebook.verify(cat, gid); Save.schedule(); },
   /** Ветеринар раскрывает оба аллеля гена за монеты. */
   vet(cat, gid){
-    if (this.fullyKnown(cat, gid)) return { error:'Тут и так всё известно.' };
-    if (S.coins < CONFIG.vetPrice) return { error:`Нужно ${CONFIG.vetPrice} монет. Заказы помогут!` };
+    if (this.fullyKnown(cat, gid)) return { error:Tr('Тут и так всё известно.') };
+    if (S.coins < CONFIG.vetPrice) return { error:Tr(`Нужно {a}. Заказы помогут!`, { a: nw(CONFIG.vetPrice, 'монета', 'монеты', 'монет') }) };
     Economy.addCoins(-CONFIG.vetPrice);
     cat.know[gid] = { a: cat.g[gid].slice() };
     const r = Notebook.verify(cat, gid); Save.schedule(); return { ok:true, hypo:r };
@@ -34,8 +34,8 @@ const Notebook = {
   verify(cat, gid){ const h = Cats.hypo(cat, gid); if (!h) return null;
     const pid = Cats.pheno(cat)[gid], facts = Cats.facts(cat, gid);
     if (containsMultiset(Know.certain(cat, gid), [h.a])){ this.clear(cat, gid); S.flags.expert = (S.flags.expert || 0) + 1;
-      UI.toast(`Знаток! Догадка про ${cat.name} подтвердилась`); return 'confirmed'; }
-    if (!Genetics.candidates(gid, pid, [...facts, h.a]).length){ this.clear(cat, gid); UI.toast(`Догадка про ${cat.name} не подтвердилась — бывает!`); return 'refuted'; }
+      UI.toast(Tr(`Знаток! {name}: догадка подтвердилась`, { name: cat.name })); return 'confirmed'; }
+    if (!Genetics.candidates(gid, pid, [...facts, h.a]).length){ this.clear(cat, gid); UI.toast(Tr(`{name}: догадка не подтвердилась — бывает!`, { name: cat.name })); return 'refuted'; }
     return null; },
 };
 
@@ -61,7 +61,7 @@ function playerView(cat, { useHypo = false } = {}){
   return { id: cat.id, name: cat.name, seed: cat.seed, char: cat.char, quirk: cat.quirk, owner: cat.owner,
     origin: cat.origin, home: cat.home, grownAt: cat.grownAt, pheno, genes, myth: cat.myth || null,
     // мифический кот: уровень «Мифический» и способность — от самого кота (не от генов, по наследству не передаются)
-    rarity: cat.myth && MYTHS[cat.myth] ? { ...rarityOf(pheno), tier: 'mythic', name: 'Мифический', why: [mythWhen(cat.myth, true)] } : rarityOf(pheno),
+    rarity: cat.myth && MYTHS[cat.myth] ? { ...rarityOf(pheno), tier: 'mythic', name: Tr('Мифический'), why: [mythWhen(cat.myth, true)] } : rarityOf(pheno),
     actions: cat.myth && MYTHS[cat.myth] ? [...new Set([...Genetics.actionsOf(pheno), ...MYTHS[cat.myth].grants])] : Genetics.actionsOf(pheno) };
 }
 

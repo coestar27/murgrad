@@ -20,10 +20,10 @@ const Codex = {
     for (const g of TRAIT_GENES) ph[g] = 'none'; return Object.assign(ph, need); },
   /** Доминантность варианта словами (по рангам из таблицы генов). */
   domText(gid, pid){ const G = GENES[gid], c = (G.combos || []).find(x => x.id === pid);
-    if (c) return `особое сочетание: ${G.alleles[c.a].name} + ${G.alleles[c.b].name}`;
+    if (c) return Tr(`особое сочетание: {a} + {b}`, { a: G.alleles[c.a].name, b: G.alleles[c.b].name });
     const r = G.alleles[pid].rank, others = Object.keys(G.alleles).filter(a => a !== pid).map(a => G.alleles[a].rank);
-    const up = others.filter(x => x < r).length, down = others.filter(x => x > r).length, m = G.alleles[pid].mutant ? 'мутация, ' : '';
-    return m + (!down ? 'доминантный: проявляется от одной копии' : !up ? 'рецессивный: нужны две копии' : `промежуточный: сильнее ${up}, слабее ${down} вариантов`); },
+    const up = others.filter(x => x < r).length, down = others.filter(x => x > r).length, m = G.alleles[pid].mutant ? Tr('мутация, ') : '';
+    return m + (!down ? Tr('доминантный: проявляется от одной копии') : !up ? Tr('рецессивный: нужны две копии') : Tr(`промежуточный: сильнее {up}, слабее {down} вариантов`, { up, down })); },
   /** «Книга генов»: все гены и варианты фенотипа (у черт без варианта «—»). Неоткрытые — без названия и описания. */
   geneBook(){
     return GENE_IDS.map(gid => { const G = GENES[gid], look = G.kind === 'look';
@@ -34,10 +34,10 @@ const Codex = {
       return { gid, name: G.name, look, rows }; }); },
   /** Записи вкладки «Породы и мутации»: сначала породы, затем мутации. */
   entries(){
-    const out = BREEDS.map(b => ({ key: 'breed:' + b.id, kind: 'Порода', name: b.name, hint: b.hint, desc: b.desc, pheno: this.samplePheno(b.need),
+    const out = BREEDS.map(b => ({ key: 'breed:' + b.id, kind: Tr('Порода'), name: b.name, hint: b.hint, desc: b.desc, pheno: this.samplePheno(b.need),
       found: S.codex.breeds[b.id] || null }));
     for (const gid of GENE_IDS) for (const [a, info] of Object.entries(GENES[gid].alleles)) if (info.mutant)
-      out.push({ key: gid + ':' + a, kind: 'Мутация · ' + GENES[gid].name, name: info.name, hint: MUT_HINTS[gid + ':' + a] || 'Мутация. Случается сама — скрещивай почаще.',
+      out.push({ key: gid + ':' + a, kind: Tr('Мутация · ') + GENES[gid].name, name: info.name, hint: MUT_HINTS[gid + ':' + a] || Tr('Мутация. Случается сама — скрещивай почаще.'),
         desc: info.desc, pheno: this.samplePheno({ [gid]: a }), found: S.codex.genes[gid + ':' + a] || null });
     return out; },
 };
@@ -53,19 +53,19 @@ const Social = {
     const cat = Cats.make({ g: p.g, name: p.name, seed: p.seed, char: p.char, quirk: p.quirk, origin: 'friend', owner: p.owner });
     cat.home = 'guest'; if (p.pedigree) cat.ped = p.pedigree; if (p.fa) cat.fa = p.fa; if (p.joke) cat.joke = p.joke; if (p.dev) cat.dev = 1;
     if (p.myth) cat.mythOf = p.myth;
-    Cats.add(cat); Codex.observe(cat); Album.add('guest', cat, `${cat.name} приехал в гости от ${cat.owner || 'друга'}.`); return cat;
+    Cats.add(cat); Codex.observe(cat); Album.add('guest', cat, Tr(`{name} {a} в гости. Хозяин — {b}.`, { name: cat.name, a: catG(cat, 'приехал', 'приехала'), b: cat.owner || Tr('твой друг') })); return cat;
   },
   /** Ближайший кот друга среди предков котёнка от A и B: { n, o, d } (d = 1 — сын, 2 — внук…). */
   lineFrom(A, B){ let best = null;
-    for (const p of [A, B]){ const f = p.home === 'guest' ? { n: p.name, o: p.owner || 'друг', d: 1 } : p.fa ? { n: p.fa.n, o: p.fa.o, d: p.fa.d + 1 } : null;
+    for (const p of [A, B]){ const f = p.home === 'guest' ? { n: p.name, o: p.owner || Tr('друг'), d: 1 } : p.fa ? { n: p.fa.n, o: p.fa.o, d: p.fa.d + 1 } : null;
       if (f && f.d <= 99 && (!best || f.d < best.d)) best = f; }
     return best; },
   /** «внук Рыжика от Маши» — для карточки. */
   lineText(cat){ const f = cat.fa; if (!f) return '';
-    const w = f.d === 1 ? 'котёнок' : f.d === 2 ? 'внук' : f.d === 3 ? 'правнук' : 'потомок';
-    return `${w} кота «${f.n}» · хозяин ${f.o}`; },
+    const w = f.d === 1 ? Tr('котёнок') : f.d === 2 ? catG(cat, 'внук', 'внучка') : f.d === 3 ? catG(cat, 'правнук', 'правнучка') : Tr('потомок');
+    return Tr(`{w} кота «{n}» · хозяин {o}`, { w, n: f.n, o: f.o }); },
   /** Подпись хозяина: «хозяин: Маша» для гостей и котов друзей. */
-  ownerText(cat){ return cat.owner ? 'хозяин: ' + cat.owner : ''; },
+  ownerText(cat){ return cat.owner ? Tr('хозяин: ') + cat.owner : ''; },
 
   /** PNG-карточка кота: только то, что знает игрок (playerView), родословная по именам, редкость. Возвращает canvas. */
   async card(cat){
@@ -80,8 +80,8 @@ const Social = {
       if (line){ x.fillText(line, X, Y); Y += lh; } return Y; };
     const TC = { common:'#8C82A3', uncommon:'#1F7A57', rare:'#4B3BB4', legendary:'#F5C04A' }[v.rarity.tier] || '#8C82A3';
     x.lineWidth = 6; x.strokeStyle = OUT;
-    x.fillStyle = '#5B4BC4'; x.font = F(900, 26); x.textAlign = 'left'; x.fillText('Мурград', 56, 74);
-    x.textAlign = 'right'; x.fillStyle = INK; x.font = F(800, 20); x.fillText('поколение ' + cat.gen, W - 56, 74);
+    x.fillStyle = '#5B4BC4'; x.font = F(900, 26); x.textAlign = 'left'; x.fillText(Tr('Мурград'), 56, 74);
+    x.textAlign = 'right'; x.fillStyle = INK; x.font = F(800, 20); x.fillText(Tr('поколение ') + cat.gen, W - 56, 74);
     // кот: тот же drawCat, что и в игре (фенотип + seed)
     const svg = drawCat(v.pheno, v.seed, { char: v.char, rarity: v.rarity.tier, uid: 'png' }).replace('<svg ', '<svg width="440" height="423" ');
     await new Promise(res => { const im = new Image(); im.onload = () => { x.drawImage(im, (W - 440) / 2, 74, 440, 423); res(); }; im.onerror = res;
@@ -99,23 +99,23 @@ const Social = {
     // внешность и черты — видимое; скрытое — только известное игроку
     x.textAlign = 'left'; x.fillStyle = INK; x.font = F(800, 21); y += 14;
     const looks = LOOK_GENES.map(g => phenoLabel(g, v.pheno[g]).toLowerCase()).join(', ');
-    y = wrap('Внешность: ' + looks, 60, y, W - 120, 27, 3);
+    y = wrap(Tr('Внешность: ') + looks, 60, y, W - 120, 27, 3);
     const acts = v.actions.map(a => ACTIONS[a] ? ACTIONS[a].name : a);
-    y = wrap('Умеет: ' + (acts.length ? acts.join(', ') : 'пока только мурчать'), 60, y + 2, W - 120, 27, 2);
+    y = wrap(Tr('Умеет: ') + (acts.length ? acts.join(', ') : Tr('пока только мурчать')), 60, y + 2, W - 120, 27, 2);
     const carried = Pedigree.carried(cat), mysteries = GENE_IDS.filter(g => !v.genes[g].precise).length;
     x.fillStyle = '#5B4BC4';
-    if (carried.length) y = wrap('Тайно носит: ' + carried.map(c => GENES[c.gid].alleles[c.a].name).join(', '), 60, y + 2, W - 120, 27, 2);
-    y = wrap(mysteries ? `Загадок в генах: ${mysteries} — разгадай сам!` : 'Все гены разгаданы.', 60, y + 2, W - 120, 27, 1);
+    if (carried.length) y = wrap(Tr('Тайно носит: ') + carried.map(c => GENES[c.gid].alleles[c.a].name).join(', '), 60, y + 2, W - 120, 27, 2);
+    y = wrap(mysteries ? Tr(`Загадок в генах: {mysteries} — разгадай сам!`, { mysteries }) : Tr('Все гены разгаданы.'), 60, y + 2, W - 120, 27, 1);
     // родословная по именам
     const T = Pedigree.tree(cat), nm = t => t && t.cat ? t.cat.name : null;
     let par = T.parents.map(nm), gp = T.parents.flatMap(t => t && t.cat ? t.parents.map(nm) : [null, null]);
     if (!par.some(Boolean) && cat.ped) par = cat.ped.map(p => p ? p.n + (p.o ? ' (' + p.o + ')' : '') : null);
     x.fillStyle = INK;
-    if (par.some(Boolean)){ y = wrap('Родители: ' + par.map(n => n || 'из Мурграда').join(' и '), 60, y + 6, W - 120, 27, 2);
-      if (gp.some(Boolean)) y = wrap('Бабушки и дедушки: ' + gp.filter(Boolean).join(', '), 60, y, W - 120, 27, 2); }
-    else y = wrap('Родословная: родом из Мурграда', 60, y + 6, W - 120, 27, 1);
+    if (par.some(Boolean)){ y = wrap(Tr('Родители: ') + par.map(n => n || Tr('из Мурграда')).join(Tr(' и ')), 60, y + 6, W - 120, 27, 2);
+      if (gp.some(Boolean)) y = wrap(Tr('Бабушки и дедушки: ') + gp.filter(Boolean).join(', '), 60, y, W - 120, 27, 2); }
+    else y = wrap(Tr('Родословная: родом из Мурграда'), 60, y + 6, W - 120, 27, 1);
     x.textAlign = 'center'; x.fillStyle = '#8C82A3'; x.font = F(800, 19);
-    x.fillText('Хочешь этого кота в гости? Попроси у хозяина код.', W / 2, y + 26); x.fillText('coestar27.github.io/murgrad', W / 2, y + 52);
+    x.fillText(Tr('Хочешь этого кота в гости? Попроси у хозяина код.'), W / 2, y + 26); x.fillText('coestar27.github.io/murgrad', W / 2, y + 52);
     // итоговая карточка: фон, рамка и подложка редкости, поверх — содержимое
     const H = Math.min(1400, y + 100), out = document.createElement('canvas'); out.width = W; out.height = H; const o = out.getContext('2d');
     o.fillStyle = '#EEE9F6'; o.fillRect(0, 0, W, H);
@@ -129,30 +129,30 @@ const Social = {
 
   /** «Свои коты и пасхалки»: проверка таблицы CUSTOM. Ошибочные записи пропускаются, список ошибок — в отладке. */
   checkCustom(){ const errs = [], cats = [], orders = [], signs = [];
-    const asList = (v, name) => Array.isArray(v) ? v : (errs.push(`${name}: должен быть список в [ ]`), []);
-    asList(CUSTOM.friendCats, 'friendCats').forEach((d, i) => { const tag = `friendCats, запись ${i + 1}`;
-      if (!isObj(d)) return errs.push(tag + ': нужны фигурные скобки { }');
-      const name = sanitizeText(d.name, CONFIG.limits.name); if (!name) return errs.push(tag + ': нет имени (name)');
+    const asList = (v, name) => Array.isArray(v) ? v : (errs.push(Tr(`{name}: должен быть список в [ ]`, { name })), []);
+    asList(CUSTOM.friendCats, 'friendCats').forEach((d, i) => { const tag = Tr(`friendCats, запись {a}`, { a: i + 1 });
+      if (!isObj(d)) return errs.push(tag + Tr(': нужны фигурные скобки { }'));
+      const name = sanitizeText(d.name, CONFIG.limits.name); if (!name) return errs.push(tag + Tr(': нет имени (name)'));
       const genes = {}; let bad = false;
-      if (d.genes != null && !isObj(d.genes)){ errs.push(tag + ': genes нужно писать в { }'); bad = true; }
+      if (d.genes != null && !isObj(d.genes)){ errs.push(tag + Tr(': genes нужно писать в { }')); bad = true; }
       for (const [gid, val] of Object.entries(isObj(d.genes) ? d.genes : {})){
         const pair = Array.isArray(val) ? val : [val, val];
-        if (!GENES[gid]){ errs.push(`${tag}: неизвестный ген «${String(gid).slice(0, 20)}»`); bad = true; continue; }
-        if (pair.length !== 2 || !pair.every(a => Genetics.isAllele(gid, a))){ errs.push(`${tag}: у гена ${gid} нет варианта «${String(pair.find(a => !Genetics.isAllele(gid, a))).slice(0, 20)}»`); bad = true; continue; }
+        if (!GENES[gid]){ errs.push(Tr(`{tag}: неизвестный ген «{a}»`, { tag, a: String(gid).slice(0, 20) })); bad = true; continue; }
+        if (pair.length !== 2 || !pair.every(a => Genetics.isAllele(gid, a))){ errs.push(Tr(`{tag}: у гена {gid} нет варианта «{a}»`, { tag, gid, a: String(pair.find(a => !Genetics.isAllele(gid, a))).slice(0, 20) })); bad = true; continue; }
         genes[gid] = pair.slice(); }
       if (bad) return;
       cats.push({ key: ('cat:' + name + '|' + sanitizeText(d.owner, CONFIG.limits.owner)).slice(0, 60), name, owner: sanitizeText(d.owner, CONFIG.limits.owner) || null,
         joke: sanitizeText(d.joke, CONFIG.limits.note) || null, genes }); });
-    asList(CUSTOM.townSigns, 'townSigns').forEach((t, i) => { const x = sanitizeText(t, 60); if (x) signs.push(x); else errs.push(`townSigns, запись ${i + 1}: пустая табличка`); });
-    asList(CUSTOM.specialOrders, 'specialOrders').forEach((d, i) => { const tag = `specialOrders, запись ${i + 1}`;
-      if (!isObj(d)) return errs.push(tag + ': нужны фигурные скобки { }');
+    asList(CUSTOM.townSigns, 'townSigns').forEach((t, i) => { const x = sanitizeText(t, 60); if (x) signs.push(x); else errs.push(Tr(`townSigns, запись {a}: пустая табличка`, { a: i + 1 })); });
+    asList(CUSTOM.specialOrders, 'specialOrders').forEach((d, i) => { const tag = Tr(`specialOrders, запись {a}`, { a: i + 1 });
+      if (!isObj(d)) return errs.push(tag + Tr(': нужны фигурные скобки { }'));
       const from = sanitizeText(d.from, CONFIG.limits.owner), text = sanitizeText(d.text, CONFIG.limits.note);
-      if (!from || !text) return errs.push(tag + ': нужны from и text');
-      if (!isObj(d.need) || !Object.keys(d.need).length) return errs.push(tag + ': нужен need — какой кот нужен');
+      if (!from || !text) return errs.push(tag + Tr(': нужны from и text'));
+      if (!isObj(d.need) || !Object.keys(d.need).length) return errs.push(tag + Tr(': нужен need — какой кот нужен'));
       const bad = Object.entries(d.need).find(([g, v]) => !GENES[g] || !Genetics.phenoIds(g).includes(v));
-      if (bad) return errs.push(`${tag}: непонятно «${String(bad[0]).slice(0, 20)}: ${String(bad[1]).slice(0, 20)}»`);
-      if (d.building != null && !BUILDINGS[d.building]) return errs.push(tag + ': building — library, bakery или port');
-      const reward = d.reward == null ? 15 : d.reward; if (!isInt(reward, 0, 200)) return errs.push(tag + ': reward — целое число от 0 до 200');
+      if (bad) return errs.push(Tr(`{tag}: непонятно «{a}: {b}»`, { tag, a: String(bad[0]).slice(0, 20), b: String(bad[1]).slice(0, 20) }));
+      if (d.building != null && !BUILDINGS[d.building]) return errs.push(tag + Tr(': building — library, bakery или port'));
+      const reward = d.reward == null ? 15 : d.reward; if (!isInt(reward, 0, 200)) return errs.push(tag + Tr(': reward — целое число от 0 до 200'));
       const u8 = new TextEncoder().encode(from + '|' + text), h = (fnv16(u8) * 65536 + fnv16(u8.reverse())) >>> 0;
       orders.push({ id: 'cus_' + h.toString(36), type: 'breed', need: { ...d.need }, from, text, reward, building: BUILDINGS[d.building || 'library'] }); });
     return { errs, cats, orders, signs }; },

@@ -6,19 +6,19 @@
 /* ---------- Выставки ---------- */
 // Темы недели: key — видимый признак, ids — подходящие фенотипы (проверяются по генам при загрузке). Тема меняется в понедельник.
 const SHOW_THEMES = [
-  { id:'sun', name:'Рыжее солнце', key:'color', ids:['orange', 'cream', 'golden', 'cinnamon', 'red'], text:'Рыжие, кремовые и золотистые коты — все оттенки солнышка.' },
-  { id:'fluff', name:'Пушистый парад', key:'fur', ids:['long', 'star', 'rex'], text:'Длинная, кудрявая и самая необычная шерсть.' },
-  { id:'night', name:'Ночные тени', key:'color', ids:['black', 'smoke', 'chocolate', 'lilac'], text:'Тёмные и дымчатые коты, таинственные, как ночь.' },
-  { id:'stripes', name:'Полосатый вечер', key:'pattern', ids:['tabby', 'ticked', 'marble', 'mackerel', 'swirl', 'spotted'], text:'Полоски, мрамор и пятнышки.' },
-  { id:'snow', name:'Снежная королева', key:'color', ids:['white', 'silver', 'smoke'], text:'Белые и серебристые, как иней на окне.' },
-  { id:'eyes', name:'Зоркие глаза', key:'eyes', ids:['blue', 'odd', 'third', 'green'], text:'Голубые, разноцветные и очень внимательные глаза.' },
-  { id:'small', name:'Маленькие чудеса', key:'size', ids:['small'], text:'Маленькие коты с большим характером.' },
-  { id:'ears', name:'Ушки на макушке', key:'ears', ids:['tufted', 'fold', 'pointy'], text:'Кисточки, складочки и острые ушки.' },
+  { id:'sun', name:Tr('Рыжее солнце'), key:'color', ids:['orange', 'cream', 'golden', 'cinnamon', 'red'], text:Tr('Рыжие, кремовые и золотистые коты — все оттенки солнышка.') },
+  { id:'fluff', name:Tr('Пушистый парад'), key:'fur', ids:['long', 'star', 'rex'], text:Tr('Длинная, кудрявая и самая необычная шерсть.') },
+  { id:'night', name:Tr('Ночные тени'), key:'color', ids:['black', 'smoke', 'chocolate', 'lilac'], text:Tr('Тёмные и дымчатые коты, таинственные, как ночь.') },
+  { id:'stripes', name:Tr('Полосатый вечер'), key:'pattern', ids:['tabby', 'ticked', 'marble', 'mackerel', 'swirl', 'spotted'], text:Tr('Полоски, мрамор и пятнышки.') },
+  { id:'snow', name:Tr('Снежная королева'), key:'color', ids:['white', 'silver', 'smoke'], text:Tr('Белые и серебристые, как иней на окне.') },
+  { id:'eyes', name:Tr('Зоркие глаза'), key:'eyes', ids:['blue', 'odd', 'third', 'green'], text:Tr('Голубые, разноцветные и очень внимательные глаза.') },
+  { id:'small', name:Tr('Маленькие чудеса'), key:'size', ids:['small'], text:Tr('Маленькие коты с большим характером.') },
+  { id:'ears', name:Tr('Ушки на макушке'), key:'ears', ids:['tufted', 'fold', 'pointy'], text:Tr('Кисточки, складочки и острые ушки.') },
 ];
-const SHOW_CATS = { theme:{ name:'Тема недели', text:'Главное — подходит ли кот к теме. Даже самый обычный кот может победить!' },
-  charm:{ name:'Обаяние', text:'Характер, умения и ухоженность.' }, look:{ name:'Редкий облик', text:'Необычная внешность. Тема тоже немного помогает.' } };
-const SHOW_RIVALS = ['Барсик из Подмурья', 'Мурка гусыни Гагуши', 'Пушок с Флюгерной', 'Тиша от Совы Ухоух', 'Кекс мишки Кренделя', 'Боцман альбатроса-капитана',
-  'Зефирка мышки Безе', 'Граф Усик-младший', 'Сметанка с рынка', 'Луковка кролика Кабачка', 'Рыжик пингвина Окунька', 'Ириска из кафе'];
+const SHOW_CATS = { theme:{ name:Tr('Тема недели'), text:Tr('Главное — подходит ли кот к теме. Даже самый обычный кот может победить!') },
+  charm:{ name:Tr('Обаяние'), text:Tr('Характер, умения и ухоженность.') }, look:{ name:Tr('Редкий облик'), text:Tr('Необычная внешность. Тема тоже немного помогает.') } };
+const SHOW_RIVALS = [Tr('Барсик из Подмурья'), Tr('Мурка гусыни Гагуши'), Tr('Пушок с Флюгерной'), Tr('Тиша от Совы Ухоух'), Tr('Кекс мишки Кренделя'), Tr('Боцман альбатроса-капитана'),
+  Tr('Зефирка мышки Безе'), Tr('Граф Усик-младший'), Tr('Сметанка с рынка'), Tr('Луковка кролика Кабачка'), Tr('Рыжик пингвина Окунька'), Tr('Ириска из кафе')];
 
 /** Только свои ключи таблицы (никаких __proto__, constructor и т. п. из чужих данных). */
 const w3own = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
@@ -48,34 +48,34 @@ const W3 = {
   /** Соперники дня (одни и те же весь день) + коды друзей этой недели. */
   rivals(cat, day = Casino.today()){ const R = mulberry32(this.hash(day + cat)), B = this.B().shows, out = [], names = SHOW_RIVALS.slice();
     for (let i = 0; i < B.rivals; i++){ const k = (R() * names.length) | 0, n = names.splice(k, 1)[0]; out.push({ name: n, score: Math.round(B.rivalBase + R() * B.rivalSpread + (i === 0 ? B.rivalTop * R() : 0)) }); }
-    const w = Weekly.week(); for (const f of this.st().shows.friends) if (f.w === w && isInt(f.sc[cat], 0, 200)) out.push({ name: f.name + ' (друг)', score: f.sc[cat], friend: true });
+    const w = Weekly.week(); for (const f of this.st().shows.friends) if (f.w === w && isInt(f.sc[cat], 0, 200)) out.push({ name: f.name + Tr(' (друг)'), score: f.sc[cat], friend: true });
     return out; },
   hash(s){ let h = 2166136261; for (const ch of s) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; },
   entered(cat, day = Casino.today()){ return this.st().shows.hist.find(h => h.d === day && h.cat === cat) || null; },
   /** Выставить кота в категории (раз в день на категорию, по желанию). Награда по месту. */
   enter(catId, cat){ const c = Cats.get(catId), w = this.st(), day = Casino.today(), B = this.B().shows;
-    if (!w3own(SHOW_CATS, cat)) return { error:'Нет такой категории.' }; if (!c) return { error:'Кот не найден.' };
-    if (c.myth) return { error:`${c.name} — мифический кот: на выставках он вне конкурса (почётный гость).` };
-    if (Cats.busy(c)) return Cats.busyError(c); if (!this.canEnter(c)) return { error:'Этот кот сейчас не может участвовать.' }; if (this.entered(cat, day)) return { error:'В этой категории ты уже участвовал сегодня. Завтра — новая выставка!' };
+    if (!w3own(SHOW_CATS, cat)) return { error:Tr('Нет такой категории.') }; if (!c) return { error:Tr('Кот не найден.') };
+    if (c.myth) return { error:Tr(`{name} — мифический кот: на выставках он вне конкурса (почётный гость).`, { name: c.name }) };
+    if (Cats.busy(c)) return Cats.busyError(c); if (!this.canEnter(c)) return { error:Tr('Этот кот сейчас не может участвовать.') }; if (this.entered(cat, day)) return { error:Tr('В этой категории ты уже участвовал сегодня. Завтра — новая выставка!') };
     const th = this.theme(), my = this.score(c, cat, day, th), table = [...this.rivals(cat, day), { name: c.name, score: my, me: true }].sort((a, b) => b.score - a.score || (a.me ? -1 : 1));
     const place = table.findIndex(x => x.me) + 1, coins = B.prize[place - 1] != null ? B.prize[place - 1] : B.prize[B.prize.length - 1];
     Economy.addCoins(coins); Dynasty.add('show', place === 1 ? 2 : 1);
     w.shows.hist.unshift({ d: day, cat, id: c.id, n: c.name, p: place, s: my, th: th.id }); w.shows.hist.length = Math.min(w.shows.hist.length, B.hist); w.shows.n++;
-    let myth = null; if (place === 1){ w.shows.wins++; Album.add('show', c, `${c.name} победил на выставке «${th.name}» (${SHOW_CATS[cat].name})!`);
-      if (w.shows.wins >= B.forestWins) myth = Dynasty.special('forest', 'Хранитель Леса пришёл посмотреть на победителей выставок — и остался!'); }
+    let myth = null; if (place === 1){ w.shows.wins++; Album.add('show', c, Tr(`{name} {a} на выставке «{name2}» ({b})!`, { name: c.name, a: catG(c, 'победил', 'победила'), name2: th.name, b: SHOW_CATS[cat].name }));
+      if (w.shows.wins >= B.forestWins) myth = Dynasty.special('forest', Tr('Хранитель Леса пришёл посмотреть на победителей выставок — и остался!')); }
     Save.schedule(); return { place, coins, table, score: my, theme: th, myth }; },
   /** Код выставки для друга: только имя, неделя и очки (никаких генов). */
   showCode(){ const w = this.st(), week = Weekly.week(), sc = {}; for (const h of w.shows.hist) if (h.d && this.weekOfDay(h.d) === week) sc[h.cat] = Math.max(sc[h.cat] || 0, h.s);
-    if (!Object.keys(sc).length) return null; const name = sanitizeText(S.playerName || (Cats.list().find(c => c.home === 'house') || {}).name || 'Друг', 24);
+    if (!Object.keys(sc).length) return null; const name = sanitizeText(S.playerName || (Cats.list().find(c => c.home === 'house') || {}).name || Tr('Друг'), 24);
     return 'MGS1-' + this.b64(JSON.stringify({ w: week, n: name, sc })); },
   weekOfDay(d){ const m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(d); return m ? Weekly.week(new Date(+m[1], +m[2] - 1, +m[3], 12).getTime()) : -1; },
   /** Принять код выставки друга — строгая проверка (недоверенные данные). */
-  addFriend(code){ code = String(code || '').trim(); if (code.length > 400 || !/^MGS1-[A-Za-z0-9+/=_-]+$/.test(code)) return { error:'Это не код выставки.' };
-    let o; try { o = JSON.parse(this.unb64(code.slice(5))); } catch (e) { return { error:'Код повреждён.' }; }
-    if (!isObj(o) || Object.keys(o).some(k => !['w', 'n', 'sc'].includes(k)) || !isInt(o.w, 0, 1e7) || typeof o.n !== 'string' || !isObj(o.sc)) return { error:'Код повреждён.' };
-    const sc = {}; for (const [k, v] of Object.entries(o.sc)){ if (!w3own(SHOW_CATS, k) || !isNum(v, 0, 1e6)) return { error:'Код повреждён.' }; sc[k] = Math.max(0, Math.min(200, Math.round(v))); }
-    if (o.w !== Weekly.week()) return { error:'Этот код с прошлой недели — выставки уже сменились.' };
-    const name = sanitizeText(o.n, 24) || 'Друг', F = this.st().shows.friends.filter(f => f.w === o.w && f.name !== name); F.unshift({ w: o.w, name, sc }); this.st().shows.friends = F.slice(0, 8); Save.schedule();
+  addFriend(code){ code = String(code || '').trim(); if (code.length > 400 || !/^MGS1-[A-Za-z0-9+/=_-]+$/.test(code)) return { error:Tr('Это не код выставки.') };
+    let o; try { o = JSON.parse(this.unb64(code.slice(5))); } catch (e) { return { error:Tr('Код повреждён.') }; }
+    if (!isObj(o) || Object.keys(o).some(k => !['w', 'n', 'sc'].includes(k)) || !isInt(o.w, 0, 1e7) || typeof o.n !== 'string' || !isObj(o.sc)) return { error:Tr('Код повреждён.') };
+    const sc = {}; for (const [k, v] of Object.entries(o.sc)){ if (!w3own(SHOW_CATS, k) || !isNum(v, 0, 1e6)) return { error:Tr('Код повреждён.') }; sc[k] = Math.max(0, Math.min(200, Math.round(v))); }
+    if (o.w !== Weekly.week()) return { error:Tr('Этот код с прошлой недели — выставки уже сменились.') };
+    const name = sanitizeText(o.n, 24) || Tr('Друг'), F = this.st().shows.friends.filter(f => f.w === o.w && f.name !== name); F.unshift({ w: o.w, name, sc }); this.st().shows.friends = F.slice(0, 8); Save.schedule();
     return { name, sc }; },
   b64(s){ return btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g, '-').replace(/\//g, '_'); },
   unb64(s){ const b = atob(s.replace(/-/g, '+').replace(/_/g, '/')); return new TextDecoder().decode(Uint8Array.from(b, ch => ch.charCodeAt(0))); },

@@ -4,8 +4,8 @@ Object.assign(UI, {
   guestCard(c, ctx){ const b = Guest.best(c.id);
     return el('div', { class: 'order guestcard' }, el('div', { class: 'who', text: `${c.from} · 🛋 ${c.name}` }),
       el('ul', { class: 'gwish' }, ...c.wish.map(w => el('li', { text: w.t }))),
-      el('div', { class: 'row', style: 'justify-content:flex-start' }, el('button', { class: 'btn small', text: b ? 'Переставить' : 'Обставить комнату', onclick: () => { ctx && ctx.close(); this.openGuest(c.id); } }),
-        el('span', { class: 'muted', text: b ? '  ' + '★'.repeat(b) + '☆'.repeat(3 - b) : `  до ${Guest.B().first[3]} 🪙` }))); },
+      el('div', { class: 'row', style: 'justify-content:flex-start' }, el('button', { class: 'btn small', text: b ? Tr('Переставить') : Tr('Обставить комнату'), onclick: () => { ctx && ctx.close(); this.openGuest(c.id); } }),
+        el('span', { class: 'muted', text: b ? '  ' + '★'.repeat(b) + '☆'.repeat(3 - b) : Tr(`  до {a} 🪙`, { a: Guest.B().first[3] }) }))); },
   /** Фон гостевой комнаты (правки 5 — в стиле новых комнат, RoomArt): обои клиента, окно с видом по времени суток и занавесками, лампа, картина,
       плинтус, пол в перспективе, дверь, свет из окна. Строится один раз на открытие. Координаты комнаты (GUEST_ROOM) прежние. */
   guestBg(c){ const O = THEME.outline, G = GUEST_ROOM, [wx, wy, ww, wh] = G.window, ph = Town.phase(), P = Art.PHASE[ph] || Art.PHASE.day, night = ph === 'night', f = v => (+v).toFixed(1);
@@ -43,14 +43,14 @@ Object.assign(UI, {
     return `<g class="gi${sel ? ' on' : ''}" data-n="${p.n}">${wall ? '' : `<ellipse cx="${p.x}" cy="${p.y}" rx="${22 * s}" ry="${6 * s}" fill="${THEME.outline}" opacity=".16"/>`}` +
       `<g transform="translate(${(p.x - F[0] * s).toFixed(1)} ${(p.y - F[1] * s).toFixed(1)}) scale(${s})">${A.back || ''}${A.front || ''}</g>` +
       (sel ? `<rect x="${p.x - 36}" y="${p.y - 60}" width="72" height="66" rx="8" fill="none" stroke="#5B4BC4" stroke-width="2.5" stroke-dasharray="5 4"/>` : '') + `</g>`; },
-  openGuest(id){ const c = Guest.get(id); if (!c || !Guest.open(id)) return this.toast('Этот гость пока не приехал.');
+  openGuest(id){ const c = Guest.get(id); if (!c || !Guest.open(id)) return this.toast(Tr('Этот гость пока не приехал.'));
     this.closeSheets(); const old = document.querySelector('.pz'); if (old) old.remove();
     const G = GUEST_ROOM, st = { P: [], sel: null, n: 0 }, wrap = el('div', { class: 'pz gst' }), inner = el('div', { class: 'in' }); wrap.append(inner); document.body.append(wrap);
     const room = el('div', { class: 'groom' }); room.innerHTML = `<svg viewBox="0 0 ${G.W} ${G.H}" xmlns="http://www.w3.org/2000/svg"><g class="gbg">${this.guestBg(c)}</g><g class="gitems"></g></svg>`;
     const svg = room.firstChild, layer = svg.querySelector('.gitems'), lines = el('ul', { class: 'gwish live' }), stars = el('div', { class: 'muted' });
     const draw = () => { layer.innerHTML = st.P.slice().sort((a, b) => a.y - b.y).map(p => this.guestItem(p, p === st.sel)).join('');
       const L = Guest.lines(id, st.P), sc = Guest.stars(id, st.P); lines.replaceChildren(...L.map(l => el('li', { class: l.ok ? 'ok' : '', text: (l.ok ? '✓ ' : '○ ') + l.t })));
-      stars.textContent = st.P.length ? `Сейчас: ${'★'.repeat(sc)}${'☆'.repeat(3 - sc)} · вещей ${st.P.length} из ${G.max}` : `Выбери вещь внизу — она появится в комнате. Двигай пальцем.`; };
+      stars.textContent = st.P.length ? Tr(`Сейчас: {a}{b} · вещей {n} из {max}`, { a: '★'.repeat(sc), b: '☆'.repeat(3 - sc), n: st.P.length, max: G.max }) : Tr(`Выбери вещь внизу — она появится в комнате. Двигай пальцем.`); };
     const pt = e => { const m = svg.getScreenCTM(); if (!m) return [0, 0]; const q = svg.createSVGPoint(); q.x = e.clientX; q.y = e.clientY; const r = q.matrixTransform(m.inverse()); return [r.x, r.y]; };
     let drag = null;
     svg.addEventListener('pointerdown', e => { const g = e.target.closest('.gi'); if (!g){ st.sel = null; draw(); return; } const p = st.P.find(q => q.n === +g.dataset.n); if (!p) return;
@@ -61,20 +61,20 @@ Object.assign(UI, {
     const pal = el('div', { class: 'gpal' }); for (const k of GUEST_STOCK){ const A = DECOR_ART[k]; if (!A || !DECOR[k]) continue;
       const b = el('button', { class: 'gpi', title: DECOR[k].name, 'aria-label': DECOR[k].name }); b.innerHTML = `<svg viewBox="-4 -20 68 72" xmlns="http://www.w3.org/2000/svg">${A.back || ''}${A.front || ''}</svg>`;
       b.append(el('span', { text: DECOR[k].name }));
-      b.onclick = () => { if (st.P.length >= G.max){ Sound.play('soft'); return this.toast(`Не больше ${G.max} вещей — гостю нужно где-то ходить.`); }
+      b.onclick = () => { if (st.P.length >= G.max){ Sound.play('soft'); return this.toast(Tr(`Не больше {a} — гостю нужно где-то ходить.`, { a: nw(G.max, 'вещи', 'вещей', 'вещей') })); }
         const wall = GUEST_GROUPS.wall(k), p = { i: k, n: ++st.n, x: 150 + (st.n * 23) % 60, y: wall ? 64 : 160 + (st.n * 7) % 30 }; st.P.push(p); st.sel = p; Sound.play('pop'); draw(); };
       pal.append(b); }
     const done = () => { const r = Guest.finish(id, st.P); if (r.error){ Sound.play('soft'); return this.toast(r.error); }
       Sound.play('fanfare'); FX.burst(innerWidth / 2, innerHeight / 3, 22); this.updateCoins && this.updateCoins(); this.navDots && this.navDots();
       const s = el('div', { class: 'stars' }); for (let i = 1; i <= 3; i++) s.append(el('span', { class: i <= r.stars ? '' : 'off', text: '★' }));
-      inner.append(el('div', { class: 'box', style: 'text-align:center' }, el('h3', { text: `${c.from} в восторге!` }), s,
-        el('p', { text: (r.coins ? `+${r.coins} монет. ` : '') + (r.stars < 3 ? 'Можно переставить ещё — каждое пожелание видно в списке.' : 'Все пожелания исполнены!') }),
-        el('div', { class: 'row' }, el('button', { class: 'btn', text: 'Готово', onclick: () => { wrap.remove(); this.refresh && this.refresh(); } }), el('button', { class: 'btn alt', text: 'Переставить', onclick: () => inner.lastChild.remove() }))));
+      inner.append(el('div', { class: 'box', style: 'text-align:center' }, el('h3', { text: Tr(`{from} в восторге!`, { from: c.from }) }), s,
+        el('p', { text: (r.coins ? `+${nw(r.coins, 'монета', 'монеты', 'монет')}. ` : '') + (r.stars < 3 ? Tr('Можно переставить ещё — каждое пожелание видно в списке.') : Tr('Все пожелания исполнены!')) }),
+        el('div', { class: 'row' }, el('button', { class: 'btn', text: Tr('Готово'), onclick: () => { wrap.remove(); this.refresh && this.refresh(); } }), el('button', { class: 'btn alt', text: Tr('Переставить'), onclick: () => inner.lastChild.remove() }))));
       inner.lastChild.scrollIntoView({ behavior: 'smooth' }); };
-    inner.append(el('div', { class: 'hdr' }, el('div', {}, el('div', { class: 'nm', text: `🛋 ${c.name}` }), el('div', { class: 'muted', text: `${c.from} ждёт гостя. Пожелания — под комнатой: выполненное сразу отмечается галочкой.` }))),
+    inner.append(el('div', { class: 'hdr' }, el('div', {}, el('div', { class: 'nm', text: `🛋 ${c.name}` }), el('div', { class: 'muted', text: Tr(`{from} ждёт гостя. Пожелания — под комнатой: выполненное сразу отмечается галочкой.`, { from: c.from }) }))),
       room, stars, lines, pal,
-      el('div', { class: 'row' }, el('button', { class: 'btn small alt', text: 'Убрать выбранное', onclick: () => { if (!st.sel) return this.toast('Нажми на вещь в комнате, чтобы выбрать её.'); st.P = st.P.filter(p => p !== st.sel); st.sel = null; Sound.play('soft'); draw(); } }),
-        el('button', { class: 'btn small alt', text: 'Очистить', onclick: () => { st.P = []; st.sel = null; draw(); } }),
-        el('button', { class: 'btn small', text: 'Пригласить гостя', onclick: done }), el('button', { class: 'btn small alt', text: 'Выйти', onclick: () => wrap.remove() })));
+      el('div', { class: 'row' }, el('button', { class: 'btn small alt', text: Tr('Убрать выбранное'), onclick: () => { if (!st.sel) return this.toast(Tr('Нажми на вещь в комнате, чтобы выбрать её.')); st.P = st.P.filter(p => p !== st.sel); st.sel = null; Sound.play('soft'); draw(); } }),
+        el('button', { class: 'btn small alt', text: Tr('Очистить'), onclick: () => { st.P = []; st.sel = null; draw(); } }),
+        el('button', { class: 'btn small', text: Tr('Пригласить гостя'), onclick: done }), el('button', { class: 'btn small alt', text: Tr('Выйти'), onclick: () => wrap.remove() })));
     draw(); this.gst = st; return { wrap, st, draw }; },
 });

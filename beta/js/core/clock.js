@@ -69,8 +69,8 @@ const DayClock = {
     night: '<path d="M15.5 3.5 A8.5 8.5 0 1 0 20.5 15 A7 7 0 0 1 15.5 3.5 Z" fill="#C9B8F0" stroke="#2B1F35" stroke-width="2" stroke-linejoin="round"/><circle cx="18" cy="6" r="1.2" fill="#2B1F35"/><circle cx="20.5" cy="10" r=".9" fill="#2B1F35"/>' },
   /** Кнопка в шапке: значок текущей фазы; «А» — смена суток идёт сама. */
   icon(){ const b = document.getElementById('daybtn'); if (!b) return; const p = Town.phase(), auto = this.mode() === 'auto';
-    b.innerHTML = `<svg viewBox="0 0 24 24">${this.ICONS[p]}</svg>` + (auto ? '<i class="dauto">А</i>' : '');
-    b.setAttribute('aria-label', `Время суток: ${TIME_NAMES[p]}${auto ? ' (смена суток)' : ' (выбрано вручную)'}. Нажми — следующее, держи — снова смена суток`);
+    b.innerHTML = `<svg viewBox="0 0 24 24">${this.ICONS[p]}</svg>` + (auto ? ('<i class="dauto">' + Tr('А') + '</i>') : '');
+    b.setAttribute('aria-label', Tr(`Время суток: {a}{b}. Нажми — следующее, держи — снова смена суток`, { a: TIME_NAMES[p], b: auto ? Tr(' (смена суток)') : Tr(' (выбрано вручную)') }));
     b.classList.toggle('hidden', !(typeof UI !== 'undefined' && (UI.current === 'home' || UI.current === 'town'))); },
 };
 const Ambient = {

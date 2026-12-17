@@ -3,50 +3,50 @@ Object.assign(UI, {
   /** Выбор одного кота или пары (для парных уровней) и запуск головоломки. */
   choosePuzzleCats(levelId, ctx = {}, extra = []){
     const L = LEVELS[levelId], list = [...new Set([...Cats.adults(), ...extra])];
-    if (!L.pair) return this.pickCat('Кто пойдёт?', list, id => this.startPuzzle(levelId, [id], ctx));
-    if (list.length < 2) return this.toast('Нужны двое взрослых котов.');
-    this.pickCat('Первый кот (старт снизу)', list, a => setTimeout(() => this.pickCat('Второй кот (старт у второго входа)', list.filter(c => c.id !== a), b => { const A = Cats.get(a), B = Cats.get(b);
-      if (Rel.kind(A, B) === 'rivals'){ Sound.play('soft'); return this.toast(`${A.name} и ${B.name} в ссоре и не хотят работать вместе. Помири их в карточке кота.`); }
+    if (!L.pair) return this.pickCat(Tr('Кто пойдёт?'), list, id => this.startPuzzle(levelId, [id], ctx));
+    if (list.length < 2) return this.toast(Tr('Нужны двое взрослых котов.'));
+    this.pickCat(Tr('Первый кот (старт снизу)'), list, a => setTimeout(() => this.pickCat(Tr('Второй кот (старт у второго входа)'), list.filter(c => c.id !== a), b => { const A = Cats.get(a), B = Cats.get(b);
+      if (Rel.kind(A, B) === 'rivals'){ Sound.play('soft'); return this.toast(Tr(`{name} и {name2} в ссоре и не хотят работать вместе. Помири их в карточке кота.`, { name: A.name, name2: B.name })); }
       this.startPuzzle(levelId, [a, b], ctx); }), 60));
   },
   renderTown(){
-    const s = $('#scr-town'), kids = [el('h2', { text: 'Город' })], done = S.flags.tutorial >= TUTORIAL.done;
-    if (Strays.refresh()) this.toast('В город пришли новые бродячие коты!');
-    const got = Town.collect(); if (got) setTimeout(() => this.toast(`Коты-работники заработали +${got}`), 350);
+    const s = $('#scr-town'), kids = [el('h2', { text: Tr('Город') })], done = S.flags.tutorial >= TUTORIAL.done;
+    if (Strays.refresh()) this.toast(Tr('В город пришли новые бродячие коты!'));
+    const got = Town.collect(); if (got) setTimeout(() => this.toast(Tr(`Коты-работники заработали +{got}`, { got })), 350);
     // в праздник вместо дождя идёт снег — и подпись, и звук дождя это учитывают
     const phase = Town.phase(), ny = Holiday.look(), rain = Town.raining() && !ny, nW = Town.workers().length;
-    kids.push(el('span', { class: 'chip daychip', text: `${TIME_NAMES[phase]}${ny ? ' · снежок' : rain ? ' · дождик' : ''} · работников: ${nW}${nW ? ` · +${Town.rate()} в час` : ''}` }),
+    kids.push(el('span', { class: 'chip daychip', text: Tr(`{a}{b} · работников: {nW}{c}`, { a: TIME_NAMES[phase], b: ny ? Tr(' · снежок') : rain ? Tr(' · дождик') : '', nW, c: nW ? Tr(` · +{a} в час`, { a: Town.rate() }) : '' }) }),
       this.townMapCached(phase, rain && done),
       (() => { const signs = Social.custom().signs; if (!signs.length) return null;
         const h = Math.floor(Date.now() / 36e5), r = mulberry32(h ^ 0x5161)(); // табличка висит не всегда и меняется раз в час
-        return r < CONFIG.social.signChance ? el('div', { class: 'tsign', text: 'Табличка: ' + signs[h % signs.length] }) : null; })(),
-      el('p', { class: 'muted', text: `Карту можно двигать пальцем. Нажми на кота, здание, голубей, фонтан или лодку. Закрытые здания открываются за монеты и заказы. Коты-работники копят монеты, даже пока тебя нет (до ${CONFIG.town.maxHours} часов).` }));
+        return r < CONFIG.social.signChance ? el('div', { class: 'tsign', text: Tr('Табличка: ') + signs[h % signs.length] }) : null; })(),
+      el('p', { class: 'muted', text: Tr(`Карту можно двигать пальцем. Нажми на кота, здание, голубей, фонтан или лодку. Закрытые здания открываются за монеты и заказы. Коты-работники копят монеты, даже пока тебя нет (до {a}).`, { a: nw(CONFIG.town.maxHours, 'часа', 'часов', 'часов') }) }));
     if (done){
       const sg = el('div', { class: 'grid' });
       for (const c of S.strays.list){ const v = playerView(c), card = el('div', { class: 'card' }, this.catArt(c), el('div', { class: 'nm', text: c.name }),
-          Strays.isRare(c) ? el('div', { class: 'rar rare', text: 'Редкий гость' }) : null,
-          el('div', { class: 'badge', text: v.actions.map(a => ACTIONS[a].name).join(', ') || 'без особых черт' }),
-          el('button', { class: 'btn small', text: 'Приютить', onclick: () => { const k = Strays.adopt(c.id); if (!k) return;
-            if (k.error){ Sound.play('soft'); return this.toast('Дома нет свободного спального места. Купи лежанку, открой комнату или пересели кого-нибудь в Мурград.'); }
+          Strays.isRare(c) ? el('div', { class: 'rar rare', text: Tr('Редкий гость') }) : null,
+          el('div', { class: 'badge', text: v.actions.map(a => ACTIONS[a].name).join(', ') || Tr('без особых черт') }),
+          el('button', { class: 'btn small', text: Tr('Приютить'), onclick: () => { const k = Strays.adopt(c.id); if (!k) return;
+            if (k.error){ Sound.play('soft'); return this.toast(Tr('Дома нет свободного спального места. Купи лежанку, открой комнату или пересели кого-нибудь в Мурград.')); }
             Sound.catMeow(k); const [x, y] = Juice.center(card); FX.hearts(x, y, 6);
-            this.toast(`${k.name} теперь живёт в кошатнике!`);
+            this.toast(Tr(`{name} теперь живёт в кошатнике!`, { name: k.name }));
             this.renderTown(); } }));
         card.firstChild.addEventListener('click', () => this.petCat(c, card.firstChild)); sg.append(card); }
-      kids.push(el('h2', { id: 'strays', text: 'Бродячие коты' }), el('p', { class: 'muted', text: `Свежая кровь для кошатника: у бродяг бывают гены, которых нет у твоих котов. Новая компания придёт через ${Strays.hoursLeft()} ч. С каждой ${CONFIG.strays.rareEvery}-й компанией приходит редкий гость с мутацией.` }),
-        el('p', { class: 'muted', text: `Свободных спальных мест дома: ${Places.free()} из ${Places.total()}.` }),
-        S.strays.list.length ? sg : el('p', { class: 'muted', text: 'Все бродяги нашли дом. Скоро придут новые.' }));
+      kids.push(el('h2', { id: 'strays', text: Tr('Бродячие коты') }), el('p', { class: 'muted', text: Tr(`Свежая кровь для кошатника: у бродяг бывают гены, которых нет у твоих котов. Новая компания придёт через {a} ч. С каждой {rareEvery}-й компанией приходит редкий гость с мутацией.`, { a: Strays.hoursLeft(), rareEvery: CONFIG.strays.rareEvery }) }),
+        el('p', { class: 'muted', text: Tr(`Свободных спальных мест дома: {a} из {b}.`, { a: Places.free(), b: Places.total() }) }),
+        S.strays.list.length ? sg : el('p', { class: 'muted', text: Tr('Все бродяги нашли дом. Скоро придут новые.') }));
     }
     if (this.w3Town) kids.push(...this.w3Town()); // этап 3: выставки, экспедиции, тайна старого Мурграда
     const lv = Object.keys(S.puzzles).filter(id => LEVELS[id] && !LEVELS[id].rule && !LEVELS[id].team); // командные задачи — на доске (пункт 21)
-    if (lv.length){ kids.push(el('h2', { text: 'Здания' }));
+    if (lv.length){ kids.push(el('h2', { text: Tr('Здания') }));
       for (const [b, name] of Object.entries(BUILDINGS)){ const mine = lv.filter(id => LEVELS[id].building === b); if (!mine.length) continue;
-        const box = el('div', { class: 'box' }, el('h3', { text: name }), el('div', { class: 'muted', text: 'Головоломки можно перепройти ради звёзд.' }));
+        const box = el('div', { class: 'box' }, el('h3', { text: name }), el('div', { class: 'muted', text: Tr('Головоломки можно перепройти ради звёзд.') }));
         for (const id of mine) box.append(el('div', { class: 'lvrow' }, el('span', { text: `${LEVELS[id].name} ${'★'.repeat(S.puzzles[id].stars)}${'☆'.repeat(3 - S.puzzles[id].stars)}` }),
-          el('button', { class: 'btn small alt', text: 'Сыграть', onclick: () => this.choosePuzzleCats(id, {}) })));
+          el('button', { class: 'btn small alt', text: Tr('Сыграть'), onclick: () => this.choosePuzzleCats(id, {}) })));
         kids.push(box); } }
     const live = Cats.list().filter(c => c.home === 'town');
-    if (live.length){ const grid = el('div', { class: 'grid' }); live.forEach(c => grid.append(el('button', { class: 'card', onclick: () => this.openCat(c.id) }, this.catArt(c), el('div', { class: 'nm', text: c.name }), el('div', { class: 'badge', text: c.job ? 'работает: ' + BUILDINGS[c.job] : 'гуляет по городу' }))));
-      kids.push(el('h2', { text: 'Живут в городе' }), el('p', { class: 'muted', text: 'Их можно звать на свидания в «Разведение» и на заказы, а в карточке кота — позвать домой.' }), grid); }
+    if (live.length){ const grid = el('div', { class: 'grid' }); live.forEach(c => grid.append(el('button', { class: 'card', onclick: () => this.openCat(c.id) }, this.catArt(c), el('div', { class: 'nm', text: c.name }), el('div', { class: 'badge', text: c.job ? Tr('работает: ') + BUILDINGS[c.job] : Tr('гуляет по городу') }))));
+      kids.push(el('h2', { text: Tr('Живут в городе') }), el('p', { class: 'muted', text: Tr('Их можно звать на свидания в «Разведение» и на заказы, а в карточке кота — позвать домой.') }), grid); }
     s.replaceChildren(...kids.filter(Boolean));
     Ambient.rain(rain && done);
   },
@@ -55,7 +55,7 @@ Object.assign(UI, {
   townMapCached(phase, rain){
     const L = TOWN_MAP.layers(b => Town.isOpen(b)), done = S.flags.tutorial >= TUTORIAL.done;
     const sig = JSON.stringify([L.key, phase, rain, Season.id(), Holiday.on(), document.body.classList.contains('eco'), DayClock.reduced(), done,
-      Cats.list().map(c => c.id + c.home + (c.job || '') + (Cats.isGrown(c) ? 1 : 0)).join(), S.strays.list.map(c => c.id).join(), Orders.visible().map(o => Orders.card(o).building).join()]);
+      Cats.list().map(c => c.id + c.home + (c.job || '') + (Cats.isGrown(c) ? 1 : 0)).join(), S.strays.list.map(c => c.id).join(), Orders.visible().map(o => { const c = Orders.card(o); return c.building + c.from; }).join()]);
     const C = this._townC;
     if (C && C.sig === sig && C.wrap && C.wrap._resume){ this.townHits = (this.townHits || 0) + 1; C.wrap._resume(); return C.wrap; }
     const wrap = this.townMap(phase, rain); this._townC = { sig, wrap }; return wrap;
@@ -109,8 +109,11 @@ Object.assign(UI, {
       return box(`<g class="rwalk" data-f="${i}"><g class="flip">${f.lamb ? `<g transform="scale(.78)">${fig}</g>` : fig}</g></g>`, 0, 0, ' walk'); }).join('');
     const open = new Set(Orders.visible().map(o => { const b = Orders.card(o).building; return Object.keys(BUILDINGS).find(k => BUILDINGS[k] === b); }));
     // волна 2: «!» и над районами востока, где жители ждут заказ
-    const dOpen = new Set(Orders.visible().map(o => Orders.card(o).building).map(n => Object.keys(DISTRICTS).find(k => DISTRICTS[k].name === n)).filter(Boolean));
+    // жители 2026-12: заказ жителя без фигурки ждёт в его почтовом ящике — «!» над ящиком, а не над районом
+    const cards = Orders.visible().map(o => Orders.card(o)), postR = cards.map(c => RESIDENTS.find(r => r.post && r.name === c.from)).filter(Boolean);
+    const dOpen = new Set(cards.filter(c => !RESIDENTS.some(r => r.post && r.name === c.from)).map(c => c.building).map(n => Object.keys(DISTRICTS).find(k => DISTRICTS[k].name === n)).filter(Boolean));
     const bangAt = b => TOWN_MAP.bang(b) || (TOWN_EAST.bang[b] || null);
+    html += [...new Set(postR)].map(r => { const P = TOWN_EAST.POST[r.name]; return P ? box(`<g class="bang" pointer-events="none"><circle cx="0" cy="8" r="10" fill="#F5C04A" stroke="#2B1F35" stroke-width="3"/><path d="M0 3 v6" stroke="#2B1F35" stroke-width="3.5" stroke-linecap="round"/><circle cx="0" cy="13.5" r="2" fill="#2B1F35"/></g>`, P[0], P[1] - 62, '', [-16, -6, 32, 34]) : ''; }).join('');
     html += [...open, ...dOpen].filter(b => b && bangAt(b)).map(b => { const [x, y] = bangAt(b);
       return box(`<g class="bang" pointer-events="none"><circle cx="0" cy="8" r="10" fill="#F5C04A" stroke="#2B1F35" stroke-width="3"/><path d="M0 3 v6" stroke="#2B1F35" stroke-width="3.5" stroke-linecap="round"/><circle cx="0" cy="13.5" r="2" fill="#2B1F35"/></g>`, x, y, '', [-16, -6, 32, 34]); }).join('');
     const spr = el('div', { class: 'tsprites' }); spr.innerHTML = html; stack.append(spr);
@@ -119,7 +122,7 @@ Object.assign(UI, {
       spr.querySelectorAll('.tspr:not(.walk)').forEach(n => fio.observe(n)); if (this._fio) this._fio.disconnect(); this._fio = fio; } // гуляющим far ставит сама прогулка (игра 5)
     for (const g of guests){ const node = spr.querySelector(`.walker[data-id="${g.id}"]`); if (!node) continue;
       const t = document.createElementNS('http://www.w3.org/2000/svg', 'text'); t.setAttribute('class', 'owner'); t.setAttribute('y', '12'); t.setAttribute('text-anchor', 'middle');
-      t.textContent = g.owner || 'друг'; node.append(t); }
+      t.textContent = g.owner || Tr('друг'); node.append(t); }
     /* Игра 5: прогулка без покадрового JS. Отрезок пути между узлами — одна анимация браузера (Web Animations, transform маленького слоя):
        её считает видеокарта, главный поток в покое не трудится (раньше цикл кадров двигал каждого гуляющего и стоил ~60% процессора при ×4).
        Отрезок целиком за краем видимой части карты не анимируется: кот «идёт» по таймеру и встаёт в конце; прокрутили к нему — анимация
@@ -193,28 +196,29 @@ Object.assign(UI, {
   /** Отклик мелочей на карте: голуби взлетают, фонтан брызжет, фонарь мигает, флюгер крутится, лодка гудит, маяк светит. */
   townPoke(ob){ const o = ob.dataset.o; if (ob._busy) return; ob._busy = true; const done = ms => setTimeout(() => { ob.classList.remove('go'); ob._busy = false; }, ms);
     ob.classList.add('go');
-    if (o === 'pigeon'){ Sound.play('whoosh'); this.toast(['Голуби взлетели и обиженно воркуют с крыши.', 'Голубь сделал круг и вернулся: тут крошки.', 'Курлык! Голуби считают эту площадь своей.'][(Math.random() * 3) | 0]); return done(2600); }
+    if (o === 'pigeon'){ Sound.play('whoosh'); this.toast([Tr('Голуби взлетели и обиженно воркуют с крыши.'), Tr('Голубь сделал круг и вернулся: тут крошки.'), Tr('Курлык! Голуби считают эту площадь своей.')][(Math.random() * 3) | 0]); return done(2600); }
     if (o === 'xtree'){ const g = Holiday.claimGift(); Sound.play(g ? 'fanfare' : 'chime');
-      this.toast(g ? g.text : ['Ёлка звенит игрушками. Подарок будет завтра!', 'Котик на верхушке? Нет, это звезда. Пока.', 'Огоньки мигают в такт мурчанию.'][(Math.random() * 3) | 0]);
+      this.toast(g ? g.text : [Tr('Ёлка звенит игрушками. Подарок будет завтра!'), Tr('Котик на верхушке? Нет, это звезда. Пока.'), Tr('Огоньки мигают в такт мурчанию.')][(Math.random() * 3) | 0]);
       if (g){ (ob.closest('.townmap') || ob).querySelectorAll('.ngift').forEach(n => n.remove()); if (Dev.on()) this.devBar(); } return done(1200); }
-    if (o === 'fountain'){ Sound.play('splash'); this.toast('Плюх! Фонтан брызнул. Коты на всякий случай отошли подальше.'); return done(1400); }
+    if (o === 'fountain'){ Sound.play('splash'); this.toast(Tr('Плюх! Фонтан брызнул. Коты на всякий случай отошли подальше.')); return done(1400); }
     if (o === 'lamp'){ Sound.play('tick'); ob.classList.toggle('lit'); return done(600); }
-    if (o === 'vane'){ Sound.play('whoosh'); this.toast('Флюгер закрутился. Ветер, кажется, дует отовсюду сразу.'); return done(1600); }
-    if (o === 'boat'){ Sound.play('horn'); this.toast('Ту-ту! Лодка покачивается на волнах. Альбатрос-капитан машет крылом.'); return done(1800); }
-    if (o === 'lighthouse'){ Sound.play('chime'); this.toast('Маяк мигнул. Ночью он светит всем котам, которые возвращаются домой.'); return done(1600); }
+    if (o === 'vane'){ Sound.play('whoosh'); this.toast(Tr('Флюгер закрутился. Ветер, кажется, дует отовсюду сразу.')); return done(1600); }
+    if (o === 'boat'){ Sound.play('horn'); this.toast(Tr('Ту-ту! Лодка покачивается на волнах. Альбатрос-капитан машет крылом.')); return done(1800); }
+    if (o === 'lighthouse'){ Sound.play('chime'); this.toast(Tr('Маяк мигнул. Ночью он светит всем котам, которые возвращаются домой.')); return done(1600); }
     // волна 2: новые районы
-    if (o === 'res'){ const R = RESIDENTS[+ob.dataset.r]; if (R){ Sound.play('blip'); this.townBubble(ob, City.say(R)); } return done(700); }
+    if (o === 'res'){ const R = RESIDENTS[+ob.dataset.r]; if (R){ Sound.play('blip'); const os = this.resOrders(R); // жители 2026-12: ящик открывает заказы жителя; житель говорит и, если ждёт заказ, показывает его
+      if (R.post){ done(700); return this.openPost(R, os); } this.townBubble(ob, City.say(R)); if (os.length) setTimeout(() => this.openPost(R, os), 650); } return done(700); }
     if (o === 'fairshop'){ Sound.play('chime'); done(600); return this.openFair(); }
-    if (o === 'carousel'){ Sound.play('chime'); this.toast(['Карусель закрутилась! Лошадки скачут, коты держатся за гривы.', 'Белка Юла: «Круг — за улыбку!» Улыбка принята.', 'Музыка играет, флажки трепещут. Голова кружится — значит, весело.'][(Math.random() * 3) | 0]); return done(600); }
+    if (o === 'carousel'){ Sound.play('chime'); this.toast([Tr('Карусель закрутилась! Лошадки скачут, коты держатся за гривы.'), Tr('Белка Юла: «Круг — за улыбку!» Улыбка принята.'), Tr('Музыка играет, флажки трепещут. Голова кружится — значит, весело.')][(Math.random() * 3) | 0]); return done(600); }
     if (o === 'tower'){ Sound.play('tick'); done(600); if (this.openTower) return this.openTower(); this.toast(TOWER.text); return; }
-    if (o === 'stones'){ Sound.play('soft'); this.toast('Старые камни покрыты мхом. Если прислушаться, кажется, что они мурчат.'); return done(600); }
-    if (o === 'scope'){ Sound.play('blip'); this.toast(['В подзорную трубу виден весь Мурград: крыши, флюгеры и фонтан на площади.', 'Отсюда видно маяк и лодки. А ещё кота, который спит на крыше пекарни.'][(Math.random() * 2) | 0]); return done(600); }
+    if (o === 'stones'){ Sound.play('soft'); this.toast(Tr('Старые камни покрыты мхом. Если прислушаться, кажется, что они мурчат.')); return done(600); }
+    if (o === 'scope'){ Sound.play('blip'); this.toast([Tr('В подзорную трубу виден весь Мурград: крыши, флюгеры и фонтан на площади.'), Tr('Отсюда видно маяк и лодки. А ещё кота, который спит на крыше пекарни.')][(Math.random() * 2) | 0]); return done(600); }
     if (o === 'pondfish'){ done(400); return this.openFishing('park'); }
     if (o === 'capefish'){ done(400); return this.openFishing('cape'); }
-    if (o === 'laundry'){ Sound.play('whoosh'); this.toast('Бельё полощется на ветру. Гусыня Гагуша пересчитывает носки — опять одного не хватает.'); return done(1200); }
-    if (o === 'vane2'){ Sound.play('whoosh'); this.toast('Флюгер повернулся. Бобр Грызь говорит, что он показывает на пирожки.'); return done(800); }
-    if (o === 'gull'){ Sound.play('whoosh'); this.toast(['Чайка возмущённо крикнула и отвернулась.', 'Чайка разглядывает твой бутерброд. Бутерброда нет — она не верит.'][(Math.random() * 2) | 0]); return done(700); }
-    if (o === 'boatrent'){ Sound.play('horn'); done(600); if (this.openTrips) return this.openTrips(); this.toast('Лодочный сарай. Лодки чистые, вёсла сухие — коты предпочитают смотреть на воду с берега.'); return; } // этап 3: отсюда уходят экспедиции
+    if (o === 'laundry'){ Sound.play('whoosh'); this.toast(Tr('Бельё полощется на ветру. Гусыня Гагуша пересчитывает носки — опять одного не хватает.')); return done(1200); }
+    if (o === 'vane2'){ Sound.play('whoosh'); this.toast(Tr('Флюгер повернулся. Бобр Грызь говорит, что он показывает на пирожки.')); return done(800); }
+    if (o === 'gull'){ Sound.play('whoosh'); this.toast([Tr('Чайка возмущённо крикнула и отвернулась.'), Tr('Чайка разглядывает твой бутерброд. Бутерброда нет — она не верит.')][(Math.random() * 2) | 0]); return done(700); }
+    if (o === 'boatrent'){ Sound.play('horn'); done(600); if (this.openTrips) return this.openTrips(); this.toast(Tr('Лодочный сарай. Лодки чистые, вёсла сухие — коты предпочитают смотреть на воду с берега.')); return; } // этап 3: отсюда уходят экспедиции
     done(800); },
   /** Атмосфера карты (волна 2). Тени облаков лежат на земле и медленно дрейфуют по ветру, листья осенью, пыльца и лепестки весной и летом.
       Частиц не больше 14 (в «Экономно» 6, при «уменьшить движение» — нет). Нажатия пропускает. */
@@ -274,7 +278,7 @@ Object.assign(UI, {
     let n1, n2;
     if (free.length){ const c = free[(R() * free.length) | 0]; cats.push(c); n1 = n2 = c.name; }
     else { for (let i = 0; i < (S0.kits || S0.cats || 1); i++) cats.push(Cats.make({ g: Genetics.wildGenotype(R), name: CAT_NAMES[(R() * CAT_NAMES.length) | 0], seed: (R() * 4294967296) >>> 0, origin: 'scene' }));
-      n2 = cats[0].name; n1 = 'Соседский кот ' + n2; }
+      n2 = cats[0].name; n1 = Tr('Соседский кот ') + n2; }
     const m = new Date().getMonth(), winter = !!Holiday.look() || m === 11 || m <= 1, [x, y] = S0.at, tmp = document.createElement('div');
     const star = City.st().n < BALANCE.income.life.perDay; // звёздочка — пока сегодня ещё бывают находки
     tmp.innerHTML = `<svg class="tspr scene" data-s="${id}" viewBox="-60 -64 120 92" width="120" height="92" xmlns="http://www.w3.org/2000/svg" style="transform:translate(${x - 60}px,${y - 64}px)">${TOWN_EAST.sceneArt(id, cats, winter)}` +
@@ -287,36 +291,36 @@ Object.assign(UI, {
     Sound.lastAt = performance.now(); if (node._cat) Sound.catPurr(node._cat, 1.6, .8); else Sound.play('soft'); FX.hearts(b.left + b.width / 2, b.top + b.height * .4, 5);
     if (node._tapped) return { again: true };
     node._tapped = true; const st = node.querySelector('.scstar'); if (st) st.remove();
-    const r = City.sceneReward(), text = (node._winter ? S0.winter : S0.text).replace('{n}', node._n1 || 'Кот').split('{n}').join(node._n2 || 'кот');
-    const tail = r.coins ? ` Находка: +${r.coins} ${plural(r.coins, 'монета', 'монеты', 'монет')}.` : r.treat ? ' Находка: угощение!' : '';
+    const r = City.sceneReward(), text = (node._winter ? S0.winter : S0.text).replace('{n}', node._n1 || Tr('Кот')).split('{n}').join(node._n2 || Tr('кот'));
+    const tail = r.coins ? Tr(` Находка: +{coins} {a}.`, { coins: r.coins, a: plural(r.coins, 'монета', 'монеты', 'монет') }) : r.treat ? Tr(' Находка: угощение!') : '';
     if (!r.smile) Sound.play('coin'); this.toast(text + tail); return r; },
   /** Иногда гуляющий кот делится находкой у дороги (тот же предел — 5 в сутки). */
   catFind(cat){ setTimeout(() => { if (this.current !== 'town') return; const r = City.sceneReward(); if (r.smile) return;
-      Sound.play('coin'); this.toast(`Находка у дороги! ${cat.name} делится: ${r.coins ? `+${r.coins} ${plural(r.coins, 'монета', 'монеты', 'монет')}` : 'угощение'}.`); }, 1400); },
+      Sound.play('coin'); this.toast(Tr(`Находка у дороги! {name} делится: {a}.`, { name: cat.name, a: r.coins ? `+${r.coins} ${plural(r.coins, 'монета', 'монеты', 'монет')}` : Tr('угощение') })); }, 1400); },
   /** Ярмарка: сменный товар на сегодня (угощение и два предмета декора со скидкой). Меняется раз в сутки. */
   openFair(){ let sh; const box = el('div', { class: 'shop' });
     const draw = () => { box.replaceChildren(); for (const it of City.fairStock()){ const name = it.kind === 'treat' ? ITEMS.treat.name : DECOR[it.id].name;
         const art = el('div'); if (it.kind === 'decor') art.innerHTML = `<svg viewBox="-4 -20 68 72" xmlns="http://www.w3.org/2000/svg">${DECOR_ART[it.id].back}${DECOR_ART[it.id].front}</svg>`; else { art.textContent = ITEMS.treat.icon; art.style.cssText = 'font-size:44px;text-align:center'; }
         box.append(el('div', { class: 'it' }, art, el('div', { class: 'nm', text: name }),
-          el('div', { class: 'd', text: it.kind === 'treat' ? ITEMS.treat.desc : `Обычная цена ${DECOR[it.id].price} — на ярмарке дешевле.` }),
-          el('button', { class: 'btn small' + (it.sold ? ' alt' : ''), text: it.sold ? 'Куплено сегодня' : `Купить · ${it.price}`, disabled: it.sold, onclick: () => { const r = City.buyFair(it.k);
-            if (r.error){ Sound.play('soft'); return this.toast(r.error); } Sound.play('coin'); this.toast(`Куплено: ${name}.${it.kind === 'decor' ? ' Лежит в кладовке.' : ''}`); draw(); } }))); } };
-    draw(); sh = this.sheet(el('div', { class: 'title', text: 'Ярмарка: сменный товар' }), el('div', { class: 'sub', text: 'Хомяк Пончик привозит новое каждый день. Каждую вещь можно купить один раз за день — без спешки, завтра будет другое.' }), box,
-      el('div', { class: 'row' }, el('button', { class: 'btn alt', text: 'Закрыть', onclick: () => sh.close() }))); return sh; },
+          el('div', { class: 'd', text: it.kind === 'treat' ? ITEMS.treat.desc : Tr(`Обычная цена {a} — на ярмарке дешевле.`, { a: DECOR[it.id].price }) }),
+          el('button', { class: 'btn small' + (it.sold ? ' alt' : ''), text: it.sold ? Tr('Куплено сегодня') : Tr(`Купить · {price}`, { price: it.price }), disabled: it.sold, onclick: () => { const r = City.buyFair(it.k);
+            if (r.error){ Sound.play('soft'); return this.toast(r.error); } Sound.play('coin'); this.toast(Tr(`Куплено: {name}.{a}`, { name, a: it.kind === 'decor' ? Tr(' Лежит в кладовке.') : '' })); draw(); } }))); } };
+    draw(); sh = this.sheet(el('div', { class: 'title', text: Tr('Ярмарка: сменный товар') }), el('div', { class: 'sub', text: Tr('Хомяк Пончик привозит новое каждый день. Каждую вещь можно купить один раз за день — без спешки, завтра будет другое.') }), box,
+      el('div', { class: 'row' }, el('button', { class: 'btn alt', text: Tr('Закрыть'), onclick: () => sh.close() }))); return sh; },
   /** Здание: интерьер с предметами, хозяином и работниками; рабочие места, заказы, головоломки; закрытое — как открыть. */
   openBuilding(b){
     if (b === 'home') return this.show('home');
     if (Town.isOpen(b)) Guide.visit(b); // путеводитель: первое посещение открывает статью о здании
     if (b === 'casino' && Town.isOpen(b) && this.openCasino) return this.openCasino();
-    const name = b === 'houses' ? 'Дома жителей' : BUILDINGS[b], info = BUILDING_INFO[b] || {}, own = OWNERS[b], I = INTERIORS[b]; let sh;
+    const name = b === 'houses' ? Tr('Дома жителей') : BUILDINGS[b], info = BUILDING_INFO[b] || {}, own = OWNERS[b], I = INTERIORS[b]; let sh;
     if (BUILDING_SLOTS[b] && !Town.isOpen(b)){ const L = Town.lockOf(b);
-      sh = this.sheet(el('div', { class: 'title', text: name + ' · закрыто' }),
-        el('div', { class: 'sub', text: own ? `${own.name} ждёт, когда здание откроется. Тут появятся ${BUILDING_SLOTS[b]} рабочих места для котов.` : '' }),
-        el('div', { class: 'box' }, el('p', { text: `Чтобы открыть: ${[L.orders ? `выполнить заказов: ${L.orders}${L.left ? ` (осталось ${L.left})` : ' ✓'}` : '', L.coins ? `${L.coins} монет` : ''].filter(Boolean).join(' и ')}.` }),
-          L.coins ? el('button', { class: 'btn' + (L.left || S.coins < L.coins ? ' off' : ''), text: `Открыть за ${L.coins}`, onclick: () => { const r = Town.unlock(b);
+      sh = this.sheet(el('div', { class: 'title', text: name + Tr(' · закрыто') }),
+        el('div', { class: 'sub', text: own ? Tr(`{name} ждёт, когда здание откроется. Тут появятся {a} рабочих места для котов.`, { name: own.name, a: BUILDING_SLOTS[b] }) : '' }),
+        el('div', { class: 'box' }, el('p', { text: Tr(`Чтобы открыть: {a}.`, { a: [L.orders ? Tr(`выполнить заказов: {orders}{a}`, { orders: L.orders, a: L.left ? Tr(` (осталось {left})`, { left: L.left }) : ' ✓' }) : '', L.coins ? `${nw(L.coins, 'монета', 'монеты', 'монет')}` : ''].filter(Boolean).join(Tr(' и ')) }) }),
+          L.coins ? el('button', { class: 'btn' + (L.left || S.coins < L.coins ? ' off' : ''), text: Tr(`Открыть за {coins}`, { coins: L.coins }), onclick: () => { const r = Town.unlock(b);
             if (r.error){ Sound.play('soft'); return this.toast(r.error); } Sound.play('fanfare'); FX.burst(innerWidth / 2, innerHeight / 3, 22); sh.close();
-            this.toast(`${name} открыт! +${BUILDING_SLOTS[b]} рабочих места в городе.`); this.renderTown(); } }) : el('p', { class: 'muted', text: 'Откроется само, когда наберётся нужное число заказов.' })),
-        el('div', { class: 'row' }, el('button', { class: 'btn alt', text: 'Закрыть', onclick: () => sh.close() })));
+            this.toast(Tr(`{name} открыт! +{a} рабочих места в городе.`, { name, a: BUILDING_SLOTS[b] })); this.renderTown(); } }) : el('p', { class: 'muted', text: Tr('Откроется само, когда наберётся нужное число заказов.') })),
+        el('div', { class: 'row' }, el('button', { class: 'btn alt', text: Tr('Закрыть'), onclick: () => sh.close() })));
       return; }
     const workers = Town.workers().filter(c => c.job === b), slots = BUILDING_SLOTS[b] || 0;
     const scene = el('div', { class: 'intrwrap' }); scene.innerHTML = I ? interiorSvg(b, workers) : '';
@@ -325,27 +329,34 @@ Object.assign(UI, {
       if (ob.dataset.k === 'owner'){ Sound.play('blip'); return this.toast(`${own.name}: «${own.hi[(Math.random() * own.hi.length) | 0]}»`); }
       const o = I.objs.find(x => x.k === ob.dataset.k); if (!o) return;
       if (o.sfx === 'purr') Sound.purr(1.2, .7); else Sound.play(o.sfx);
-      if (b === 'post' && o.k === 'bag' && Math.random() < .5) return this.toast('Из сумки выпала открытка: «' + POSTCARDS[(Math.random() * POSTCARDS.length) | 0].replace('{name}', 'Твой кот') + '»');
+      if (b === 'post' && o.k === 'bag' && Math.random() < .5) return this.toast(Tr('Из сумки выпала открытка: «') + POSTCARDS[(Math.random() * POSTCARDS.length) | 0].replace('{name}', Tr('Твой кот')) + '»');
       this.toast(o.say[(Math.random() * o.say.length) | 0]); });
     const orders = Orders.visible().map(o => Orders.card(o)).filter(o => o.building === name);
     const lv = Object.keys(S.puzzles).filter(id => LEVELS[id] && !LEVELS[id].rule && LEVELS[id].building === b);
     sh = this.sheet(el('div', { class: 'title', text: name }),
-      own ? el('div', { class: 'sub', text: `${own.story} Нажимай на предметы — тут много интересного.` }) : null, scene,
-      slots ? el('div', { class: 'muted', style: 'margin:6px 0', text: `Рабочих мест: ${workers.length} из ${slots}${workers.length ? ` · +${workers.length * CONFIG.town.coinsPerHour} монет в час` : ''}. ` +
-        (workers.length < slots ? 'Переселить кота на работу можно в его карточке или выполнив заказ-головоломку.' : 'Все места заняты.') }) : null,
+      own ? el('div', { class: 'sub', text: Tr(`{story} Нажимай на предметы — тут много интересного.`, { story: own.story }) }) : null, scene,
+      slots ? el('div', { class: 'muted', style: 'margin:6px 0', text: Tr(`Рабочих мест: {n} из {slots}{a}. `, { n: workers.length, slots, a: workers.length ? Tr(` · +{a} в час`, { a: nw(workers.length * CONFIG.town.coinsPerHour, 'монета', 'монеты', 'монет') }) : '' }) +
+        (workers.length < slots ? Tr('Переселить кота на работу можно в его карточке или выполнив заказ-головоломку.') : Tr('Все места заняты.')) }) : null,
       I && I.note ? el('div', { class: 'coach' }, el('div', { text: I.note })) : null,
-      b === 'port' || b === 'park' ? el('button', { class: 'btn', text: b === 'port' ? '🎣 Рыбалка на причале' : '🎣 Рыбалка у пруда', onclick: () => { sh.close(); this.openFishing(b); } }) : null,
-      b === 'cafe' ? el('button', { class: 'btn', text: '💎 Кошачьи сокровища (три в ряд)', onclick: () => { sh.close(); this.openMatch(); } }) : null,
-      b === 'fish' || b === 'market' ? el('button', { class: 'btn alt', text: `🐟 Продать рыбу (${Fishing.count()})`, onclick: () => { sh.close(); this.openFishShop(); } }) : null,
-      b === 'salon' ? el('button', { class: 'btn', text: 'Устроить уход коту', onclick: () => this.pickCat('Кому устроить уход?', Cats.list().filter(c => (c.home === 'house' || c.home === 'town') && Cats.isGrown(c)), id => { sh.close(); this.openGroom(Cats.get(id)); }) }) : null,
-      orders.length ? el('div', { class: 'box' }, el('h3', { text: 'Открытые заказы' }), ...orders.map(o => el('div', { class: 'muted', style: 'margin:4px 0', text: `${o.from}: ${Tutorial.fill(o.text)}` })),
-        el('button', { class: 'btn small', text: 'К заказам', onclick: () => { sh.close(); this.show('home'); } })) : null,
-      lv.length ? el('div', { class: 'box' }, el('h3', { text: 'Головоломки' }), ...lv.map(id => el('div', { class: 'lvrow' }, el('span', { text: `${LEVELS[id].name} ${'★'.repeat(S.puzzles[id].stars)}${'☆'.repeat(3 - S.puzzles[id].stars)}` }),
-        el('button', { class: 'btn small alt', text: 'Сыграть', onclick: () => { sh.close(); this.choosePuzzleCats(id, {}); } })))) : null,
-      el('div', { class: 'row' }, el('button', { class: 'btn', text: 'Закрыть', onclick: () => sh.close() })));
+      b === 'port' || b === 'park' ? el('button', { class: 'btn', text: b === 'port' ? Tr('🎣 Рыбалка на причале') : Tr('🎣 Рыбалка у пруда'), onclick: () => { sh.close(); this.openFishing(b); } }) : null,
+      b === 'cafe' ? el('button', { class: 'btn', text: Tr('💎 Кошачьи сокровища (три в ряд)'), onclick: () => { sh.close(); this.openMatch(); } }) : null,
+      b === 'fish' || b === 'market' ? el('button', { class: 'btn alt', text: Tr(`🐟 Продать рыбу ({a})`, { a: Fishing.count() }), onclick: () => { sh.close(); this.openFishShop(); } }) : null,
+      b === 'salon' ? el('button', { class: 'btn', text: Tr('Устроить уход коту'), onclick: () => this.pickCat(Tr('Кому устроить уход?'), Cats.list().filter(c => (c.home === 'house' || c.home === 'town') && Cats.isGrown(c)), id => { sh.close(); this.openGroom(Cats.get(id)); }) }) : null,
+      orders.length ? el('div', { class: 'box' }, el('h3', { text: Tr('Открытые заказы') }), ...orders.map(o => el('div', { class: 'muted', style: 'margin:4px 0', text: `${o.from}: ${Tutorial.fill(o.text)}` })),
+        el('button', { class: 'btn small', text: Tr('К заказам'), onclick: () => { sh.close(); this.show('home'); } })) : null,
+      lv.length ? el('div', { class: 'box' }, el('h3', { text: Tr('Головоломки') }), ...lv.map(id => el('div', { class: 'lvrow' }, el('span', { text: `${LEVELS[id].name} ${'★'.repeat(S.puzzles[id].stars)}${'☆'.repeat(3 - S.puzzles[id].stars)}` }),
+        el('button', { class: 'btn small alt', text: Tr('Сыграть'), onclick: () => { sh.close(); this.choosePuzzleCats(id, {}); } })))) : null,
+      el('div', { class: 'row' }, el('button', { class: 'btn', text: Tr('Закрыть'), onclick: () => sh.close() })));
   },
   /** Уход (дополнение 1): губка, расчёска, когти, украшение. По желанию, без наказаний. Нужно 2 процедуры — кот блестит 6 часов, +20% монет за заказ. */
-  openGroom(cat){
+  /** Жители 2026-12: открытые заказы жителя (по имени на карточке заказа — и ручные, и генератора). */
+  resOrders(R){ return Orders.visible().filter(o => Orders.card(o).from === R.name); },
+  /** Почтовый ящик жителя (или заказ жителя, который стоит на карте): те же карточки заказов, подписанные его именем. */
+  openPost(R, os = this.resOrders(R)){ let sh; const D = DISTRICTS[R.b];
+    sh = this.sheet(el('div', { class: 'title', text: (R.post ? '📮 ' : '') + R.name }),
+      el('div', { class: 'sub', text: (D ? D.name + ' · ' : '') + (R.post ? Tr('почтовый ящик. Сюда приходят заказы от жителя.') : Tr('житель района.')) }),
+      ...(os.length ? os.map(o => this.orderCard(o)) : [this.emptyState(R.name + Tr(' пока ничего не просит. Загляни позже.'))]),
+      el('div', { class: 'row' }, el('button', { class: 'btn alt', text: Tr('Закрыть'), onclick: () => sh.close() }))); return sh; },  openGroom(cat){
     const done = new Set(), prog = { wash:0, comb:0 }, paws = new Set(); let tool = 'wash', acc = cat.acc || null, sh;
     const v = playerView(cat), box = el('div', { class: 'groom' }), art = el('div'); box.append(art);
     const draw = () => { art.innerHTML = drawCat(v.pheno, v.seed, { char: v.char, rarity: v.rarity.tier, acc: acc && acc !== 'none' ? acc : undefined, groomed: done.size >= GROOM.need }); };
@@ -357,15 +368,15 @@ Object.assign(UI, {
       bar.firstChild.style.width = (t === 'claws' ? paws.size / GROOM.tools.claws.taps : t === 'style' ? (done.has('style') ? 1 : 0) : Math.min(1, prog[t] / GROOM.tools[t].dist)) * 100 + '%';
       if (t === 'claws') pawsAt.forEach(([px, py], i) => { const pw = el('div', { class: 'paw' + (paws.has(i) ? ' done' : ''), style: `left:${px}%;top:${py}%;transform:translate(-50%,-50%)` });
         pw.addEventListener('click', () => { if (paws.has(i)) return; paws.add(i); pw.classList.add('done'); Sound.play('tick');
-          if (paws.size >= GROOM.tools.claws.taps){ mark('claws'); } else if (Math.random() < .3){ art.classList.add('grumpy'); setTimeout(() => art.classList.remove('grumpy'), 500); this.toast(`${cat.name}: «Мр-р… ну ладно, только аккуратно».`); } setTool('claws'); }); box.append(pw); });
+          if (paws.size >= GROOM.tools.claws.taps){ mark('claws'); } else if (Math.random() < .3){ art.classList.add('grumpy'); setTimeout(() => art.classList.remove('grumpy'), 500); this.toast(Tr(`{name}: «Мр-р… ну ладно, только аккуратно».`, { name: cat.name })); } setTool('claws'); }); box.append(pw); });
       // правки 6: новые украшения покупаются один раз — сначала примерка на коте, потом кнопка «Купить»; купленное надевается на любого кота
       if (t === 'style'){ const ch = el('div', { class: 'chips' }), own = id => typeof AccShop === 'undefined' || AccShop.owned(id);
         for (const [id, a] of Object.entries(GROOM.acc))
           ch.append(el('button', { class: 'chip' + (acc === id ? ' on' : '') + (own(id) ? '' : ' shopc'), text: own(id) ? a.name : `${a.name} · ${a.price} 🪙`, onclick: () => { acc = id; if (own(id)) mark('style'); draw(); setTool('style'); } }));
         extra.append(ch);
-        if (acc && !own(acc)){ const a = GROOM.acc[acc]; extra.append(el('div', { class: 'row' }, el('span', { class: 'muted', text: `Примерка: «${a.name}». Купишь один раз — и сможешь надеть на любого кота.` }),
-          el('button', { class: 'btn small', text: `Купить за ${a.price} 🪙`, onclick: () => { const r = AccShop.buy(acc); if (r.error){ Sound.play('soft'); return this.toast(r.error); }
-            Sound.play('coin'); this.updateCoins && this.updateCoins(); this.toast(`«${a.name}» теперь твоё — надевай кому хочешь!`); mark('style'); draw(); setTool('style'); } }))); } } };
+        if (acc && !own(acc)){ const a = GROOM.acc[acc]; extra.append(el('div', { class: 'row' }, el('span', { class: 'muted', text: Tr(`Примерка: «{name}». Купишь один раз — и сможешь надеть на любого кота.`, { name: a.name }) }),
+          el('button', { class: 'btn small', text: Tr(`Купить за {price} 🪙`, { price: a.price }), onclick: () => { const r = AccShop.buy(acc); if (r.error){ Sound.play('soft'); return this.toast(r.error); }
+            Sound.play('coin'); this.updateCoins && this.updateCoins(); this.toast(Tr(`«{name}» теперь твоё — надевай кому хочешь!`, { name: a.name })); mark('style'); draw(); setTool('style'); } }))); } } };
     const mark = t => { if (done.has(t)) return; done.add(t); Sound.play('chime'); draw(); fin.classList.toggle('off', done.size < GROOM.need);
       chips.querySelectorAll('.chip').forEach(c => { if (done.has(c.dataset.t)) c.textContent = GROOM.tools[c.dataset.t].icon + ' ' + GROOM.tools[c.dataset.t].name + ' ✓'; }); };
     for (const [id, t] of Object.entries(GROOM.tools)){ const b = el('button', { class: 'chip', text: t.icon + ' ' + t.name, onclick: () => setTool(id) }); b.dataset.t = id; chips.append(b); }
@@ -377,15 +388,15 @@ Object.assign(UI, {
       const R = box.getBoundingClientRect(), fx = el('div', { class: tool === 'wash' ? 'bub' : 'tuft' });
       if (Math.random() < .25){ const sz = 6 + Math.random() * 12; fx.style.cssText = `left:${e.clientX - R.left}px;top:${e.clientY - R.top}px;width:${sz}px;height:${sz}px` +
           (tool === 'comb' ? `;background:${(COATS[v.pheno.color] ? hsl(COATS[v.pheno.color].h, COATS[v.pheno.color].s, COATS[v.pheno.color].l) : '#ccc')};--dx:${(Math.random() * 40 - 20) | 0}px` : ''); box.append(fx); setTimeout(() => fx.remove(), 1400); }
-      if (tool === 'wash' && cat.quirk === QUIRK_FX.water && Math.random() < .02){ art.classList.add('grumpy'); setTimeout(() => art.classList.remove('grumpy'), 500); this.toast(`${cat.name} боится воды и терпит изо всех сил.`); }
+      if (tool === 'wash' && cat.quirk === QUIRK_FX.water && Math.random() < .02){ art.classList.add('grumpy'); setTimeout(() => art.classList.remove('grumpy'), 500); this.toast(Tr(`{name} боится воды и терпит изо всех сил.`, { name: cat.name })); }
       Sound.catPurr(cat, 1.2, .5); // мурчит, пока моют или расчёсывают; затихает, когда рука остановилась
       bar.firstChild.style.width = Math.min(1, prog[tool] / GROOM.tools[tool].dist) * 100 + '%';
       if (prog[tool] >= GROOM.tools[tool].dist) mark(tool); });
-    const fin = el('button', { class: 'btn off', text: 'Готово', onclick: () => { const r = Groom.finish(cat, [...done], done.has('style') ? acc : null);
+    const fin = el('button', { class: 'btn off', text: Tr('Готово'), onclick: () => { const r = Groom.finish(cat, [...done], done.has('style') ? acc : null);
       if (r.error){ Sound.play('soft'); return this.toast(r.error); } sh.close(); Sound.catPurr(cat, 2, .9); FX.burst(innerWidth / 2, innerHeight / 3, 16);
-      this.toast(`${cat.name} сияет! ${GROOM.hours} часов — +${Math.round(GROOM.bonus * 100)}% монет за заказы с ним.`); this.openCat(cat.id, { quiet: true }); this.refresh(); } });
-    sh = this.sheet(el('div', { class: 'title', text: `Уход: ${cat.name}` }), el('div', { class: 'sub', text: `Сделай хотя бы ${GROOM.need} процедуры. Это по желанию: неухоженные коты ничего не теряют.` }),
-      chips, box, bar, how, extra, el('div', { class: 'row' }, el('button', { class: 'btn alt', text: 'Позже', onclick: () => sh.close() }), fin));
+      this.toast(Tr(`{name} сияет! {a} — +{b}% монет за заказы с ним.`, { name: cat.name, a: nw(GROOM.hours, 'час', 'часа', 'часов'), b: Math.round(GROOM.bonus * 100) })); this.openCat(cat.id, { quiet: true }); this.refresh(); } });
+    sh = this.sheet(el('div', { class: 'title', text: Tr(`Уход: {name}`, { name: cat.name }) }), el('div', { class: 'sub', text: Tr(`Сделай хотя бы {need} процедуры. Это по желанию: неухоженные коты ничего не теряют.`, { need: GROOM.need }) }),
+      chips, box, bar, how, extra, el('div', { class: 'row' }, el('button', { class: 'btn alt', text: Tr('Позже'), onclick: () => sh.close() }), fin));
     setTool('wash');
   },
 });

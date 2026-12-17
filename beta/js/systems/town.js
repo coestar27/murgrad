@@ -1,8 +1,8 @@
 /* Редкие гости: порядок мутаций, которые они приносят (по кругу). */
 /** Вкладки Котопедии (дополнение 2: «Рыбы»; позже — путеводитель). */
-const CODEX_TABS = [['breeds', 'Породы и мутации'], ['genes', 'Книга генов'], ['fish', 'Рыбы'], ['myth', 'Мифические'], ['guide', 'Путеводитель']];
+const CODEX_TABS = [['breeds', Tr('Породы и мутации')], ['genes', Tr('Книга генов')], ['fish', Tr('Рыбы')], ['myth', Tr('Мифические')], ['guide', Tr('Путеводитель')]];
 /** Фильтры коллекции по редкости (дополнение 2: окрашены в цвета уровней). */
-const RARITY_FILTERS = [['common', 'Любая редкость'], ['uncommon', 'Необычные+'], ['rare', 'Редкие+'], ['legendary', 'Легендарные+'], ['mythic', 'Мифические']];
+const RARITY_FILTERS = [['common', Tr('Любая редкость')], ['uncommon', Tr('Необычные+')], ['rare', Tr('Редкие+')], ['legendary', Tr('Легендарные+')], ['mythic', Tr('Мифические')]];
 const RARE_GUESTS = [['ears','tufted'], ['color','lilac'], ['tail','spring'], ['mouth','fang'], ['pattern','swirl'], ['eyes','odd'],
   ['fur','rex'], ['pattern','moon'], ['ears','fold'], ['paws','beans'], ['color','mint'], ['fluffy','toasty'], ['mouth','moustache'], ['eyes','third'], ['tail','twin'],
   ['color','golden'], ['fur','star']];
@@ -37,7 +37,7 @@ const Strays = {
   /** Приютить: кот переезжает в питомник — нужно свободное спальное место (дополнение 1). */
   adopt(id){ const c = S.strays.list.find(x => x.id === id); if (!c) return null; if (Places.free() < 1) return { error: Places.noRoomText };
     S.strays.list = S.strays.list.filter(x => x !== c); c.home = 'house'; c.born = Date.now();
-    Cats.add(c); Codex.observe(c); Album.add('home', c, `${c.name} пришёл с улицы и остался жить в кошатнике.`); Orders.checkBreed([c], 900); Save.schedule(); return c; },
+    Cats.add(c); Codex.observe(c); Album.add('home', c, Tr(`{name} {a} с улицы и остался жить в кошатнике.`, { name: c.name, a: catG(c, 'пришёл', 'пришла') })); Orders.checkBreed([c], 900); Save.schedule(); return c; },
 };
 
 /* ---------- Этап 6: отношения котов ----------
@@ -56,8 +56,8 @@ const Rel = {
   add(a, b, n){ const k = this.key(a, b); S.rel[k] = Math.max(-20, Math.min(20, (S.rel[k] || 0) + n)); Save.schedule(); },
   /** Помирить соперников: угощение за монеты, отношение становится ровным. */
   makePeace(a, b){
-    if (this.kind(a, b) !== 'rivals') return { error:'Они и так не ссорятся.' };
-    if (S.coins < CONFIG.rel.peacePrice) return { error:`Нужно ${CONFIG.rel.peacePrice} монет на угощение.` };
+    if (this.kind(a, b) !== 'rivals') return { error:Tr('Они и так не ссорятся.') };
+    if (S.coins < CONFIG.rel.peacePrice) return { error:Tr(`Нужно {a} на угощение.`, { a: nw(CONFIG.rel.peacePrice, 'монета', 'монеты', 'монет') }) };
     Economy.addCoins(-CONFIG.rel.peacePrice); S.rel[this.key(a, b)] = Math.max(-20, Math.min(20, -this.base(a, b))); Save.schedule(); return { ok:true }; },
   /** Друзья и соперники кота среди своих котов (дома и в городе). */
   of(cat){ const out = { friends:[], rivals:[] };
@@ -97,16 +97,16 @@ const Town = {
   /** Что нужно, чтобы открыть здание (для экрана): { coins, orders, left } */
   lockOf(b){ const L = BUILDING_LOCKS[b] || {}; return { coins: L.coins || 0, orders: L.orders || 0, left: Math.max(0, (L.orders || 0) - Rooms.doneOrders()) }; },
   /** Открыть здание за монеты (если выполнено нужное число заказов). */
-  unlock(b){ if (!BUILDING_SLOTS[b]) return { error:'Такого здания нет.' }; if (this.isOpen(b)) return { error:'Уже открыто.' };
-    const L = this.lockOf(b); if (L.left) return { error:`Нужно выполнить ещё заказов: ${L.left}.` };
-    if (S.coins < L.coins) return { error:`Нужно ${L.coins} монет.` };
+  unlock(b){ if (!BUILDING_SLOTS[b]) return { error:Tr('Такого здания нет.') }; if (this.isOpen(b)) return { error:Tr('Уже открыто.') };
+    const L = this.lockOf(b); if (L.left) return { error:Tr(`Нужно выполнить ещё заказов: {left}.`, { left: L.left }) };
+    if (S.coins < L.coins) return { error:Tr(`Нужно {a}.`, { a: nw(L.coins, 'монета', 'монеты', 'монет') }) };
     Economy.addCoins(-L.coins); S.town.open = [...(S.town.open || []), b]; Save.schedule(); return { ok:true }; },
   /** Переселить в Мурград: кот получает рабочее место в здании (если есть свободное) и иногда присылает открытки; его можно позвать домой. */
-  moveToTown(cat, prefer){ if (!cat || cat.home !== 'house') return { error:'Этот кот и так не дома.' }; const bz = Cats.busyError(cat); if (bz) return bz;
-    const b = Places.pickBuilding(prefer); if (!b) return { error:'В городе нет свободных рабочих мест. Открой новое здание или выполни заказ.' };
-    Town.collect(); cat.home = 'town'; cat.job = b; Album.add('work', cat, `${cat.name} переехал в Мурград и работает: ${BUILDINGS[b]}.`); Save.schedule(); return { ok:true, job:b }; },
-  callHome(cat){ if (!cat || cat.home !== 'town') return { error:'Кот и так дома.' }; const bz = Cats.busyError(cat); if (bz) return bz;
-    if (Places.free() < 1) return { error:'Дома нет свободного спального места. Купи лежанку или открой новую комнату.' };
+  moveToTown(cat, prefer){ if (!cat || cat.home !== 'house') return { error:Tr('Этот кот и так не дома.') }; const bz = Cats.busyError(cat); if (bz) return bz;
+    const b = Places.pickBuilding(prefer); if (!b) return { error:Tr('В городе нет свободных рабочих мест. Открой новое здание или выполни заказ.') };
+    Town.collect(); cat.home = 'town'; cat.job = b; Album.add('work', cat, Tr(`{name} {a} в Мурград и работает: {b}.`, { name: cat.name, a: catG(cat, 'переехал', 'переехала'), b: BUILDINGS[b] })); Save.schedule(); return { ok:true, job:b }; },
+  callHome(cat){ if (!cat || cat.home !== 'town') return { error:Tr('Кот и так дома.') }; const bz = Cats.busyError(cat); if (bz) return bz;
+    if (Places.free() < 1) return { error:Tr('Дома нет свободного спального места. Купи лежанку или открой новую комнату.') };
     Town.collect(); cat.home = 'house'; cat.job = null; cat.room = Places.pickRoom(); Save.schedule(); return { ok:true }; },
 };
 /* ---- Волна 2: жизнь новых районов ----
@@ -120,10 +120,10 @@ const City = {
     const pool = Object.keys(DECOR).filter(id => !DECOR[id].ny && DECOR[id].price > 0 && DECOR[id].price <= F.decorMax), out = [{ k: 0, kind: 'treat', price: F.treat }];
     for (let k = 1; out.length < 3 && pool.length; k++){ const id = pool.splice((R() * pool.length) | 0, 1)[0]; out.push({ k, kind: 'decor', id, price: Math.max(1, Math.round(DECOR[id].price * (1 - F.discount) * (typeof Season !== 'undefined' && Season.festival() ? .85 : 1))) }); } // этап 5: летний фестиваль — ещё −15%
     return out.map(x => ({ ...x, sold: st.fair.includes(x.k) })); },
-  buyFair(k, now = Date.now()){ const it = this.fairStock(now).find(x => x.k === k); if (!it) return { error:'Такого товара нет.' };
-    if (it.sold) return { error:'Сегодня это уже купили. Завтра привезут новое!' };
-    if (it.kind === 'decor' && (S.decor.owned[it.id] || 0) >= CONFIG.room.maxEach) return { error:'Хватит и этих!' };
-    if (S.coins < it.price) return { error:`Нужно ${it.price} монет.` };
+  buyFair(k, now = Date.now()){ const it = this.fairStock(now).find(x => x.k === k); if (!it) return { error:Tr('Такого товара нет.') };
+    if (it.sold) return { error:Tr('Сегодня это уже купили. Завтра привезут новое!') };
+    if (it.kind === 'decor' && (S.decor.owned[it.id] || 0) >= CONFIG.room.maxEach) return { error:Tr('Хватит и этих!') };
+    if (S.coins < it.price) return { error:Tr(`Нужно {a}.`, { a: nw(it.price, 'монета', 'монеты', 'монет') }) };
     Economy.addCoins(-it.price); if (it.kind === 'treat') Items.add('treat', 1); else S.decor.owned[it.id] = (S.decor.owned[it.id] || 0) + 1;
     this.st(now).fair.push(k); Save.schedule(); return { ok: true, it }; },
   /** Награда за сценку: 1–3 монеты (иногда угощение), не больше perDay раз в сутки. Потом — просто улыбка. */

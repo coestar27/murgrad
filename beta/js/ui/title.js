@@ -46,25 +46,29 @@ const Title = {
     return el('div', { class: 'tcats' }, ...list.map(([ph, seed, ch], i) => { const d = el('div', { class: 'tcat', style: `animation-delay:${i * .4}s` }); d.innerHTML = drawCat(ph, seed, { char: ch, uid: 'tt' + i }); Anim.register(d, true); return d; })); },
   open(fresh){ if (this.el) return; const beta = !!document.getElementById('betatag');
     this.panel = el('div', { class: 'tpanel' });
-    this.el = el('div', { class: 'title-scr', role: 'dialog', 'aria-label': 'Мурград' }, el('div', { class: 'tbg' }), el('div', { class: 'tlogo' }, 'Мур', el('b', { text: 'град' }), beta ? el('span', { class: 'betatag', text: 'БЕТА' }) : null), this.cats(), this.panel);
+    this.el = el('div', { class: 'title-scr', role: 'dialog', 'aria-label': Tr('Мурград') }, el('div', { class: 'tbg' }), el('div', { class: 'tlogo' }, Tr('Мур'), el('b', { text: Tr('град') }), beta ? el('span', { class: 'betatag', text: Tr('БЕТА') }) : null), this.cats(), this.panel);
     this.el.firstChild.innerHTML = this.sky(); document.body.append(this.el); document.body.classList.add('titled');
     fresh ? this.stepNew() : this.stepMain(); },
   set(...kids){ this.panel.replaceChildren(...kids.filter(Boolean)); },
   stepMain(){ const n = Cats.list().filter(c => c.home !== 'guest').length;
-    this.set(S.dynName ? el('div', { class: 'tsub', text: `Династия «${S.dynName}»` }) : null, el('div', { class: 'tsub', text: `Уровень ${Dynasty.level()} · котов: ${n}` }),
-      el('button', { class: 'btn big tgo', text: 'Продолжить', onclick: () => { Sound.unlock(); Sound.play('chime'); this.close(); } }),
-      el('button', { class: 'btn small alt', text: 'Начать сначала', onclick: () => this.stepReset() })); },
-  stepReset(){ this.set(el('div', { class: 'tq', text: 'Начать новую игру?' }), el('div', { class: 'tsub', text: 'Текущая игра сохранится в резервной копии — её можно вернуть в настройках.' }),
-      el('button', { class: 'btn warn', text: 'Да, начать сначала', onclick: () => { Save.reset(); location.reload(); } }), el('button', { class: 'btn alt', text: 'Отмена', onclick: () => this.stepMain() })); },
-  stepNew(){ this.set(el('div', { class: 'tsub', text: 'Уютная игра про котов, их семьи и тайны.' }), el('button', { class: 'btn big tgo', text: 'Новая игра', onclick: () => { Sound.unlock(); Sound.play('tap'); this.stepMode(); } })); },
+    this.set(S.dynName ? el('div', { class: 'tsub', text: Tr(`Династия «{dynName}»`, { dynName: S.dynName }) }) : null, el('div', { class: 'tsub', text: Tr(`Уровень {a} · котов: {n}`, { a: Dynasty.level(), n }) }),
+      el('button', { class: 'btn big tgo', text: Tr('Продолжить'), onclick: () => { Sound.unlock(); Sound.play('chime'); this.close(); } }),
+      el('button', { class: 'btn small alt', text: Tr('Начать сначала'), onclick: () => this.stepReset() })); },
+  stepReset(){ this.set(el('div', { class: 'tq', text: Tr('Начать новую игру?') }), el('div', { class: 'tsub', text: Tr('Текущая игра сохранится в резервной копии — её можно вернуть в настройках.') }),
+      el('button', { class: 'btn warn', text: Tr('Да, начать сначала'), onclick: () => { Save.reset(); location.reload(); } }), el('button', { class: 'btn alt', text: Tr('Отмена'), onclick: () => this.stepMain() })); },
+  /** Перевод: при первом запуске — выбор языка (до выбора режима). Кнопка языка браузера — первой. Названия языков не переводятся. */
+  stepLang(){ const pick = l => { Sound.unlock(); Sound.play('tap'); if (l === I18N.lang){ I18N.set(l, false); this.stepNew(); } else I18N.set(l); };
+    const order = I18N.guess() === 'uk' ? ['uk', 'ru'] : ['ru', 'uk'];
+    /*i18n-off*/ this.set(el('div', { class: 'tq', text: 'Мова · Язык' }), ...order.map((l, i) => el('button', { class: 'btn big ' + (i ? 'alt' : 'tgo'), lang: l, text: LANGS[l], onclick: () => pick(l) }))); /*i18n-on*/ },
+  stepNew(){ if (!I18N.chosen()) return this.stepLang(); this.set(el('div', { class: 'tsub', text: Tr('Уютная игра про котов, их семьи и тайны.') }), el('button', { class: 'btn big tgo', text: Tr('Новая игра'), onclick: () => { Sound.unlock(); Sound.play('tap'); this.stepMode(); } })); },
   stepMode(){ const card = (adv, title, text) => el('button', { class: 'tmode', onclick: () => { Sound.play('blip'); this.stepName(adv); } }, el('b', { text: title }), el('span', { text }));
-    this.set(el('div', { class: 'tq', text: 'Какая генетика?' }),
-      card(false, 'Обычная', 'Просто и честно: признаки передаются от родителей. Для начала — то, что нужно.'),
-      card(true, 'Продвинутая', 'У котов есть пол: пара — кот и кошка, рыжий окрас наследуется по-настоящему. Для любителей разбираться.'),
-      el('div', { class: 'tsub', text: 'Позже режим можно сменить в листе династии.' })); },
-  stepName(adv){ const inp = el('input', { class: 'name', maxlength: '24', placeholder: 'Например, Мурлыки', 'aria-label': 'Название династии' });
-    this.set(el('div', { class: 'tq', text: 'Как назвать династию?' }), el('div', { class: 'tsub', text: 'По желанию — можно оставить пустым.' }), inp,
-      el('button', { class: 'btn big tgo', text: 'Начать', onclick: () => { this.newGame(adv, inp.value); Sound.play('chime'); } }), el('button', { class: 'btn small alt', text: 'Назад', onclick: () => this.stepMode() })); },
+    this.set(el('div', { class: 'tq', text: Tr('Какая генетика?') }),
+      card(false, Tr('Обычная'), Tr('Просто и честно: признаки передаются от родителей. Для начала — то, что нужно.')),
+      card(true, Tr('Продвинутая'), Tr('У котов есть пол: пара — кот и кошка, рыжий окрас наследуется по-настоящему. Для любителей разбираться.')),
+      el('div', { class: 'tsub', text: Tr('Позже режим можно сменить в листе династии.') })); },
+  stepName(adv){ const inp = el('input', { class: 'name', maxlength: '24', placeholder: Tr('Например, Мурлыки'), 'aria-label': Tr('Название династии') });
+    this.set(el('div', { class: 'tq', text: Tr('Как назвать династию?') }), el('div', { class: 'tsub', text: Tr('По желанию — можно оставить пустым.') }), inp,
+      el('button', { class: 'btn big tgo', text: Tr('Начать'), onclick: () => { this.newGame(adv, inp.value); Sound.play('chime'); } }), el('button', { class: 'btn small alt', text: Tr('Назад'), onclick: () => this.stepMode() })); },
   newGame(adv, name){ if (adv) Adv.set(true); else if (Adv.on()) Adv.set(false);
     const n = sanitizeText(name || '', 24); if (n) S.dynName = n; else delete S.dynName;
     if (!Cats.list().some(c => c.tags.includes('tut'))) Tutorial.start(); Save.write(); UI.dynPill(); UI.updateCoins(); UI.show('home'); this.close(); },

@@ -165,7 +165,7 @@ const FX = {
     const special = level === 'rare' || level === 'legendary', big = level === true || level === 'big' || special;
     return new Promise(res => {
       const box = el('div', { class: 'c' }, special ? el('div', { class: 'rays' }) : null, el('div', { class: 't', text: title }), art || null, el('p', { text }),
-        why ? el('div', { class: 'why', text: why }) : null, el('div', { class: 'muted', text: 'нажми, чтобы продолжить' }));
+        why ? el('div', { class: 'why', text: why }) : null, el('div', { class: 'muted', text: Tr('нажми, чтобы продолжить') }));
       const ov = el('div', { class: 'celebrate' + (special ? ' ' + level : '') }, box), t0 = performance.now();
       ov.addEventListener('click', () => { if (performance.now() - t0 < 400) return; ov.remove(); res(); });
       document.body.append(ov);

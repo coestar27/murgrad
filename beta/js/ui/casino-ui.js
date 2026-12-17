@@ -48,14 +48,14 @@ const WheelArt = {
       flash += `<path class="wflash" data-id="${x.id}" d="${d}" fill="#FFFFFF"/>`;
       const [ix, iy] = pt(mid, 92), [tx, ty] = pt(mid, 58);
       top += `<g transform="translate(${f(ix)} ${f(iy)}) rotate(${f(mid)})">${this.icon(x.kind, x.n)}</g>`;
-      top += `<text x="${f(tx)}" y="${f(ty)}" font-size="${leg ? 11 : 9.5}" font-weight="900" fill="${O}" text-anchor="middle" dominant-baseline="middle" transform="rotate(${f(mid - 90)} ${f(tx)} ${f(ty)})">${x.name}</text>`;
+      top += `<text x="${f(tx)}" y="${f(ty)}" ${I18N.fitText(x.name, leg ? 11 : 9.5, 58)} font-weight="900" fill="${O}" text-anchor="middle" dominant-baseline="middle" transform="rotate(${f(mid - 90)} ${f(tx)} ${f(ty)})">${x.name}</text>`;
       if (leg) for (const [dd, r] of [[-.3, 104], [.28, 70], [-.1, 46], [.22, 112]]){ const [sx, sy] = pt(mid + (a1 - a0) * dd, r);
         top += `<path class="twinkle" d="M${f(sx)} ${f(sy - 5)} Q${f(sx)} ${f(sy)} ${f(sx + 5)} ${f(sy)} Q${f(sx)} ${f(sy)} ${f(sx)} ${f(sy + 5)} Q${f(sx)} ${f(sy)} ${f(sx - 5)} ${f(sy)} Q${f(sx)} ${f(sy)} ${f(sx)} ${f(sy - 5)} Z" fill="#fff" style="animation-delay:${f(Math.abs(dd) * 3)}s"/>`; } }
     let pegs = ''; for (let i = 0; i < WheelMath.PEGS; i++){ const [px, py] = pt(i * 360 / WheelMath.PEGS, R + 3); pegs += `<circle cx="${f(px)}" cy="${f(py)}" r="2.6" fill="#FFF1C9" stroke="${O}" stroke-width="1.4"/>`; }
     // полировка F: огоньки обода — 4 группы с одной анимацией на группу (бегущий огонёк как раньше; было 28 анимаций)
     const NB = 28, BG = ['', '', '', '']; for (let i = 0; i < NB; i++){ const [bx, by] = pt(i * 360 / NB, 145); BG[i % 4] += `<circle cx="${f(bx)}" cy="${f(by)}" r="4" fill="#FFE27A" stroke="${O}" stroke-width="1.4"/>`; }
     const bulbs = BG.map((s, k) => `<g class="wbulb" style="animation-delay:${f(-k * 1.4 / 4)}s">${s}</g>`).join('');
-    return `<svg viewBox="0 0 320 400" xmlns="http://www.w3.org/2000/svg" aria-label="Колесо фортуны"><defs>` +
+    return `<svg viewBox="0 0 320 400" xmlns="http://www.w3.org/2000/svg" aria-label="${Tr(`Колесо фортуны`)}"><defs>` +
       `<radialGradient id="wLeg" cx="50%" cy="50%" r="60%"><stop offset="0" stop-color="#FFF4C7"/><stop offset=".6" stop-color="#F5C04A"/><stop offset="1" stop-color="#F08A4B"/></radialGradient>` +
       `<linearGradient id="wRim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE7A0"/><stop offset=".45" stop-color="#D9A441"/><stop offset="1" stop-color="#8E5F1C"/></linearGradient>` +
       `<radialGradient id="wShade" cx="45%" cy="40%" r="62%"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#2B1F35" stop-opacity=".28"/></radialGradient>` +
@@ -84,7 +84,7 @@ UI.casinoWheel = function(body, res, upd, showPrize){ const C = CONFIG.casino, W
   const box = el('div', { class: 'wheelbox v2' }); box.innerHTML = WheelArt.svg(this.wheelRot);
   const g = box.querySelector('.wheel'), flap = box.querySelector('.wflap'), S = WheelMath.sectors();
   const go = free => { const r = Casino.spinWheel(free); if (r.error){ Sound.play('soft'); return this.toast(r.error); }
-    Sound.play('coin'); btns.querySelectorAll('button').forEach(b => b.disabled = true); res.replaceChildren(el('p', { class: 'muted', text: 'Крутится…' }));
+    Sound.play('coin'); btns.querySelectorAll('button').forEach(b => b.disabled = true); res.replaceChildren(el('p', { class: 'muted', text: Tr('Крутится…') }));
     box.querySelectorAll('.wflash.on').forEach(n => n.classList.remove('on'));
     const sec = S.find(s => s.x.id === r.sec.id) || S[0], from = this.wheelRot, to = WheelMath.target(from, sec), still = DayClock.reduced();
     const dur = still ? 1400 : 5200, t0 = performance.now(), step = 360 / WheelMath.PEGS; let peg = Math.floor(from / step), lastTick = 0;
@@ -101,17 +101,18 @@ UI.casinoWheel = function(body, res, upd, showPrize){ const C = CONFIG.casino, W
     const leg = r.prize && r.prize.cat && playerView(r.prize.cat).rarity.tier === 'legendary';
     FX.burst(x, y, leg ? 30 : 20); if (r.prize && r.prize.coins) FX.coinsTo(x, y, Math.min(10, 3 + Math.round(r.prize.coins / 30)));
     const done = () => { showPrize(r.prize, `${r.sec.name}!`); upd(); this.refresh(); btns.querySelectorAll('button').forEach(b => b.disabled = false); fill(); };
-    if (leg){ Sound.play('legendary'); FX.celebrate('Легенда!', `${r.prize.cat.name} — легендарный кот. Он уже ${r.prize.where === 'wait' ? 'ждёт у порога казино' : 'дома'}.`, 'legendary', this.catArt(r.prize.cat, 'cel')).then(done); }
+    if (leg){ Sound.play('legendary'); FX.celebrate(Tr('Легенда!'), Tr(`{name} — легендарный кот. Он уже {a}.`, { name: r.prize.cat.name, a: r.prize.where === 'wait' ? Tr('ждёт у порога казино') : Tr('дома') }), 'legendary', this.catArt(r.prize.cat, 'cel')).then(done); }
     else setTimeout(done, 350); };
   const btns = el('div', { class: 'row' }); const fill = () => { const list = [];
-    if (Casino.againLeft()) list.push(el('button', { class: 'btn', text: `Ещё раз! (${Casino.againLeft()})`, onclick: () => go('again') }));
-    if (Casino.freeLeft()) list.push(el('button', { class: 'btn', text: 'Бесплатный прокрут', onclick: () => go(true) }));
-    list.push(el('button', { class: 'btn' + (list.length ? ' alt' : ''), text: `Крутить · ${C.wheelPrice}`, onclick: () => go(false) }));
+    if (Casino.againLeft()) list.push(el('button', { class: 'btn', text: Tr(`Ещё раз! ({a})`, { a: Casino.againLeft() }), onclick: () => go('again') }));
+    if (Casino.freeLeft()) list.push(el('button', { class: 'btn', text: Tr('Бесплатный прокрут'), onclick: () => go(true) }));
+    list.push(el('button', { class: 'btn' + (list.length ? ' alt' : ''), text: Tr(`Крутить · {wheelPrice}`, { wheelPrice: C.wheelPrice }), onclick: () => go(false) }));
     btns.replaceChildren(...list); };
   fill();
-  const odds = el('details', { class: 'odds' }, el('summary', { text: 'Шансы колеса (честные)' }),
-    ...W.map(x => el('div', { text: `${x.name}: ${(x.w / tot * 100).toFixed(x.w / tot < .1 ? 1 : 0)}%${x.kind === 'cat' ? ` — сектор нарисован шире, но шанс ровно такой. Легендарный кот из казино — не чаще раза в ${C.legDays} дней (слот и колесо вместе), иначе ${C.legWheelCoins} монет` : ''}` })),
-    el('div', { class: 'muted', text: 'Декор: если всё уже куплено — монеты взамен. «Ещё раз!» — бесплатный прокрут. Редкий гость приходит в город погостить, а не насовсем.' }));
+  const odds = el('details', { class: 'odds' }, el('summary', { text: Tr('Шансы колеса (честные)') }),
+    ...W.map(x => el('div', { text: `${x.name}: ${(x.w / tot * 100).toFixed(x.w / tot < .1 ? 1 : 0)}%${x.kind === 'cat' ? Tr(` — сектор нарисован шире, но шанс ровно такой. Легендарный кот из казино — не чаще раза в {a} (слот и колесо вместе), иначе {b}`, { a: nw(C.legDays, 'день', 'дня', 'дней'), b: nw(C.legWheelCoins, 'монета', 'монеты', 'монет') }) : ''}` })),
+    el('div', { class: 'muted', text: Tr('Декор: если всё уже куплено — монеты взамен. «Ещё раз!» — бесплатный прокрут. Редкий гость приходит в город погостить, а не насовсем.') }),
+    el('div', { text: Tr(`В среднем колесо возвращает около {a}% цены прокрута (монетами, декором и угощениями) — в плюс оно не играет.`, { a: Math.round(Casino.wheelReturn() * 100) }) }));
   body.replaceChildren(box, btns, odds); };
 
 /** Слот 3×3: лента собирается так, что после остановки видны ровно выпавшие символы; по окончании лента «укорачивается» без сдвига. */
@@ -144,15 +145,15 @@ UI.casinoSlot = function(body, res, upd, showPrize){ const C = CONFIG.casino, ic
         after(st, dur, () => { if (!over) return land();
           st.style.transition = 'transform 220ms cubic-bezier(.3,.6,.4,1)'; st.style.transform = `translateY(-${to}px)`; after(st, 220, land); }); })); }); };
   const finish = r => { spin.disabled = false; upd(); this.refresh(); const wins = Casino.slotLines(r.grid); drawLines(wins); spinTxt();
-    if (r.prize && r.prize.free){ Sound.play('chime'); this.toast(`Три лапки! +${r.prize.free} бесплатных прокрута`); }
-    if (r.prize){ const jack = wins.some(w => w.k === 'crown'); showPrize(r.prize, jack ? 'Три короны! Джекпот!' : wins.length > 1 ? `Выигрышных линий: ${wins.length}!` : 'Линия!'); if (jack) FX.burst(innerWidth / 2, innerHeight / 3, 40); }
-    else res.replaceChildren(el('p', { text: 'Ничего. Барабаны мурлыкнули и затихли.' })); };
+    if (r.prize && r.prize.free){ Sound.play('chime'); this.toast(Tr(`Три лапки! +{free} бесплатных прокрута`, { free: r.prize.free })); }
+    if (r.prize){ const jack = wins.some(w => w.k === 'crown'); showPrize(r.prize, jack ? Tr('Три короны! Джекпот!') : wins.length > 1 ? Tr(`Выигрышных линий: {n}!`, { n: wins.length }) : Tr('Линия!')); if (jack) FX.burst(innerWidth / 2, innerHeight / 3, 40); }
+    else res.replaceChildren(el('p', { text: Tr('Ничего. Барабаны мурлыкнули и затихли.') })); };
   const spin = el('button', { class: 'btn', text: '', onclick: go }), O = Casino.slotOdds();
-  const spinTxt = () => { const f = Casino.slotFreeLeft(); spin.textContent = f ? `Крутить бесплатно (${f})` : `Крутить · ${C.slotPrice}`; }; spinTxt();
-  const odds = el('details', { class: 'odds' }, el('summary', { text: 'Выигрыши и шансы' }),
-    el('div', { text: 'Линии: 3 горизонтали и 2 диагонали. Платит каждая выигрышная линия — ровно по тем символам, что видны.' }),
-    el('div', { text: `Выигрыш хотя бы на одной линии: ${(O.any * 100).toFixed(0)}% прокрутов` }),
-    el('div', { text: `👑👑👑 на любой линии — легендарный кот: ${(O.crown * 100).toFixed(1)}% (не чаще раза в ${C.legDays} дней вместе с колесом, иначе — декор)` }),
-    el('div', { text: `🐾🐾🐾 — ${C.line.paw.free} бесплатных прокрута · 🧶🧶🧶 — ${C.line.yarn.coins} монет · 🐟🐟🐟 — ${C.line.fish.coins} монет · 🥣🥣🥣 — декор` }),
-    el('div', { text: `В среднем слот возвращает монетами ${(O.coinReturn * 100).toFixed(0)}% ставок (с бесплатными прокрутами) — в плюс он не играет.` }));
+  const spinTxt = () => { const f = Casino.slotFreeLeft(); spin.textContent = f ? Tr(`Крутить бесплатно ({f})`, { f }) : Tr(`Крутить · {slotPrice}`, { slotPrice: C.slotPrice }); }; spinTxt();
+  const odds = el('details', { class: 'odds' }, el('summary', { text: Tr('Выигрыши и шансы') }),
+    el('div', { text: Tr('Линии: 3 горизонтали и 2 диагонали. Платит каждая выигрышная линия — ровно по тем символам, что видны.') }),
+    el('div', { text: Tr(`Выигрыш хотя бы на одной линии: {a}% прокрутов`, { a: (O.any * 100).toFixed(0) }) }),
+    el('div', { text: Tr(`👑👑👑 на любой линии — легендарный кот: {a}% (не чаще раза в {b} вместе с колесом, иначе — декор)`, { a: (O.crown * 100).toFixed(1), b: nw(C.legDays, 'день', 'дня', 'дней') }) }),
+    el('div', { text: Tr(`🐾🐾🐾 — {free} бесплатных прокрута · 🧶🧶🧶 — {a} · 🐟🐟🐟 — {b} · 🥣🥣🥣 — декор`, { free: C.line.paw.free, a: nw(C.line.yarn.coins, 'монета', 'монеты', 'монет'), b: nw(C.line.fish.coins, 'монета', 'монеты', 'монет') }) }),
+    el('div', { text: Tr(`В среднем слот возвращает монетами {a}% ставок (с бесплатными прокрутами) — в плюс он не играет.`, { a: (O.coinReturn * 100).toFixed(0) }) }));
   body.replaceChildren(box, el('div', { class: 'row' }, spin), odds); };

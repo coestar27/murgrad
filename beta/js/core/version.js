@@ -9,7 +9,10 @@ const CODE_VERSION = 1;      // версия кода обмена котом (�
 /* Сборка: BETA = true только в beta/index.html. От неё зависят префикс сохранений (murgradbeta_ ↔ murgrad_),
    путь к звукам (../sounds/ ↔ sounds/) и пометка «БЕТА» в шапке. Перенос в основную игру — поставить false. */
 const BETA = true;
+/* Метка выпуска против старого кэша (GitHub Pages держит файлы до 10 минут): та же, что «?v=…» у всех <script> и <link> в index.html.
+   Менять при каждом выпуске и каждом обновлении беты — везде сразу (поиск «?v=» в index.html и эта строка). */
+const ASSET_V = '10.1';
 const KEY_PREFIX = BETA ? 'murgradbeta_' : 'murgrad_';
 const SOUND_DIR = BETA ? '../sounds/' : 'sounds/';
-{ const bt = document.getElementById('betatag'); if (!BETA && bt) bt.remove(); if (BETA) document.title = 'Мурград · БЕТА'; }
+{ const bt = document.getElementById('betatag'); if (!BETA && bt) bt.remove(); if (BETA) document.title = /*ru*/'Мурград · БЕТА'; /* одинаково на обоих языках; i18n.js грузится после */ }
 const KEYS = { save: KEY_PREFIX+'save', backup1: KEY_PREFIX+'backup_1', backup2: KEY_PREFIX+'backup_2' };

@@ -5,5 +5,5 @@ const BigText = {
   set(v){ if (!S) return; if (v) S.settings.bigText = true; else delete S.settings.bigText; Save.schedule(); Gfx.apply(); },
   row(){ const cb = el('input', { type: 'checkbox' }); cb.checked = this.on();
     cb.addEventListener('change', () => { this.set(cb.checked); Sound.play('tap'); });
-    return el('label', { class: 'setrow' }, el('span', { text: 'Крупный текст' }), cb, el('em', { class: 'muted', text: 'подписи и кнопки крупнее' })); },
+    return el('label', { class: 'setrow' }, el('span', { text: Tr('Крупный текст') }), cb, el('em', { class: 'muted', text: Tr('подписи и кнопки крупнее') })); },
 };

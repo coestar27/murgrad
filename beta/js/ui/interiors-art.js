@@ -19,23 +19,23 @@ const INTERIOR_STYLE = {
 };
 /** Новые нажимаемые предметы — чтобы в каждом здании было что потрогать (добавляются к INTERIORS[b].objs). */
 const INTERIOR_EXTRA = {
-  salon:   [{ k:'shampoo', a:'shake', x:44, y:44, sfx:'pop', say:['Шампунь «Облачко». После него кот мягкий, как подушка.', 'Ряд флаконов: «Для рыжих», «Для серых», «Для тех, кто не любит мыться».'] }],
-  vet:     [{ k:'cabinet', a:'shake', x:290, y:44, sfx:'tick', say:['Шкафчик с витаминками. Самые вкусные — в форме рыбок.', 'На полке градусник и пластырь с котиками.'] },
-           { k:'poster', a:'swing', x:130, y:44, sfx:'soft', say:['Плакат: «Мойте лапки перед едой». Коты моют. После.'] }],
-  post:    [{ k:'cubby', a:'shake', x:230, y:46, sfx:'soft', say:['Ячейки с письмами. В одной кто-то оставил рыбную открытку.', 'Письмо без адреса: «Тому, кто мурчит громче всех».'] },
-           { k:'parcel', a:'drop', x:252, y:140, sfx:'pop', say:['Посылка шуршит. Внутри, судя по звуку, клубок.'] }],
-  cafe:    [{ k:'menu', a:'swing', x:188, y:34, sfx:'tick', say:['Меню дня: капучино с пенкой-сердечком, молочный коктейль для котов.', 'Мелом написано: «Сметанный пирог — почти закончился!»'] },
-           { k:'table', a:'shake', x:250, y:150, sfx:'tap', say:['Столик у окна. Тут любят сидеть и смотреть на прохожих.'] }],
-  fish:    [{ k:'aquarium', a:'glow', x:250, y:126, sfx:'whoosh', say:['В аквариуме плавают рыбки. Только смотреть! Коты смотрят. Очень пристально.'] },
-           { k:'ice', a:'puff', x:70, y:96, sfx:'soft', say:['Колотый лёд. Холодно лапкам, но рыба свежая.'] }],
-  townhall:[{ k:'clock', a:'swing', x:300, y:110, sfx:'tick', say:['Большие часы тикают важно. Мэр сверяет по ним обед.'] },
-           { k:'flags', a:'swing', x:156, y:72, sfx:'whoosh', say:['Флаг Мурграда: кошачья лапка на синем поле.'] }],
-  park:    [{ k:'fountain', a:'puff', x:260, y:150, sfx:'whoosh', say:['Фонтанчик журчит. Птички купаются, коты наблюдают.'] },
-           { k:'birdhouse', a:'shake', x:60, y:60, sfx:'chime', say:['Скворечник. Из окошка кто-то чирикнул и спрятался.'] }],
-  casino:  [{ k:'slotm', a:'shake', x:50, y:108, sfx:'coin', say:['Старый игровой автомат мигает огоньками. Говорят, он помнит всех котов.'] },
-           { k:'roulette', a:'spin', x:270, y:140, sfx:'whoosh', say:['Рулетка крутится просто так, для красоты. Ставки — у колеса фортуны.'] }],
-  houses:  [{ k:'fireplace', a:'glow', x:56, y:112, sfx:'purr', say:['Камин потрескивает. Перед ним лучшее место для дремоты.'] },
-           { k:'yarn', a:'drop', x:150, y:150, sfx:'pop', say:['Корзинка с клубками. Один уже укатился под кресло.'] }],
+  salon:   [{ k:'shampoo', a:'shake', x:44, y:44, sfx:'pop', say:[Tr('Шампунь «Облачко». После него кот мягкий, как подушка.'), Tr('Ряд флаконов: «Для рыжих», «Для серых», «Для тех, кто не любит мыться».')] }],
+  vet:     [{ k:'cabinet', a:'shake', x:290, y:44, sfx:'tick', say:[Tr('Шкафчик с витаминками. Самые вкусные — в форме рыбок.'), Tr('На полке градусник и пластырь с котиками.')] },
+           { k:'poster', a:'swing', x:130, y:44, sfx:'soft', say:[Tr('Плакат: «Мойте лапки перед едой». Коты моют. После.')] }],
+  post:    [{ k:'cubby', a:'shake', x:230, y:46, sfx:'soft', say:[Tr('Ячейки с письмами. В одной кто-то оставил рыбную открытку.'), Tr('Письмо без адреса: «Тому, кто мурчит громче всех».')] },
+           { k:'parcel', a:'drop', x:252, y:140, sfx:'pop', say:[Tr('Посылка шуршит. Внутри, судя по звуку, клубок.')] }],
+  cafe:    [{ k:'menu', a:'swing', x:188, y:34, sfx:'tick', say:[Tr('Меню дня: капучино с пенкой-сердечком, молочный коктейль для котов.'), Tr('Мелом написано: «Сметанный пирог — почти закончился!»')] },
+           { k:'table', a:'shake', x:250, y:150, sfx:'tap', say:[Tr('Столик у окна. Тут любят сидеть и смотреть на прохожих.')] }],
+  fish:    [{ k:'aquarium', a:'glow', x:250, y:126, sfx:'whoosh', say:[Tr('В аквариуме плавают рыбки. Только смотреть! Коты смотрят. Очень пристально.')] },
+           { k:'ice', a:'puff', x:70, y:96, sfx:'soft', say:[Tr('Колотый лёд. Холодно лапкам, но рыба свежая.')] }],
+  townhall:[{ k:'clock', a:'swing', x:300, y:110, sfx:'tick', say:[Tr('Большие часы тикают важно. Мэр сверяет по ним обед.')] },
+           { k:'flags', a:'swing', x:156, y:72, sfx:'whoosh', say:[Tr('Флаг Мурграда: кошачья лапка на синем поле.')] }],
+  park:    [{ k:'fountain', a:'puff', x:260, y:150, sfx:'whoosh', say:[Tr('Фонтанчик журчит. Птички купаются, коты наблюдают.')] },
+           { k:'birdhouse', a:'shake', x:60, y:60, sfx:'chime', say:[Tr('Скворечник. Из окошка кто-то чирикнул и спрятался.')] }],
+  casino:  [{ k:'slotm', a:'shake', x:50, y:108, sfx:'coin', say:[Tr('Старый игровой автомат мигает огоньками. Говорят, он помнит всех котов.')] },
+           { k:'roulette', a:'spin', x:270, y:140, sfx:'whoosh', say:[Tr('Рулетка крутится просто так, для красоты. Ставки — у колеса фортуны.')] }],
+  houses:  [{ k:'fireplace', a:'glow', x:56, y:112, sfx:'purr', say:[Tr('Камин потрескивает. Перед ним лучшее место для дремоты.')] },
+           { k:'yarn', a:'drop', x:150, y:150, sfx:'pop', say:[Tr('Корзинка с клубками. Один уже укатился под кресло.')] }],
 };
 /** «Кот заведения» — у каждого здания свой, нажимается (мурчит). Только картинка по таблице — без генов. */
 const HOUSECAT = { library:[30, 146, 'gray'], bakery:[110, 146, 'orange'], port:[70, 146, 'black'], market:[270, 146, 'cream'], salon:[200, 146, 'white'], vet:[250, 146, 'blue'],
@@ -86,7 +86,7 @@ const InteriorArt = {
       s += `<rect x="14" y="22" width="94" height="128" rx="6" fill="#D9806A" ${st()}/><rect x="14" y="22" width="94" height="128" rx="6" fill="url(#aBrick)"/>` + A.side(14, 22, 94, 128, 6, .7) + `<path d="M40 22 v-22 h20 v22" fill="#B86650" ${st(2.4)}/>`;
       s += `<rect x="262" y="20" width="88" height="70" rx="6" fill="#FFF8E6" ${st(2.5)}/>` + [44, 72].map((y, i) => `<rect x="266" y="${y}" width="80" height="5" fill="#C98A4B" ${st(1.6)}/>` + [0, 1, 2, 3].map(j => `<ellipse cx="${278 + j * 19}" cy="${y - 6}" rx="8" ry="6" fill="${(i + j) % 2 ? '#E0A85E' : '#C98A4B'}" ${st(1.6)}/><path d="M${273 + j * 19} ${y - 8} l4 -2 M${279 + j * 19} ${y - 8} l4 -2" stroke="#FFE7C2" stroke-width="1.4"/>`).join('')).join('');
       s += this.counter(100, 250, 118, '#E0AF7E', true) + [120, 150, 180, 210].map((x, i) => `<ellipse cx="${x + 10}" cy="108" rx="9" ry="5" fill="${['#F0C27A', '#E86A86', '#E0A85E', '#F7D3DC'][i]}" ${st(1.4)}/>`).join('');
-      s += Art.contact(250, 180, 30, 4) + `<path d="M226 178 q-4 -22 4 -28 h22 q8 6 4 28 z" fill="#FFF8E6" ${st(2.4)}/><text x="241" y="170" font-size="7" font-weight="900" text-anchor="middle" fill="${O}">МУКА</text><path d="M252 180 q-4 -18 3 -22 h16 q7 5 3 22 z" fill="#F3E6CC" ${st(2.2)}/>`; }
+      s += Art.contact(250, 180, 30, 4) + `<path d="M226 178 q-4 -22 4 -28 h22 q8 6 4 28 z" fill="#FFF8E6" ${st(2.4)}/><text x="${I18N.lang === 'ru' ? 241 : 238}" y="170" ${I18N.fitText(Tr(`МУКА`), 7, 18)} font-weight="900" text-anchor="middle" fill="${O}">${Tr(`МУКА`)}</text><path d="M252 180 q-4 -18 3 -22 h16 q7 5 3 22 z" fill="#F3E6CC" ${st(2.2)}/>`; }
     if (b === 'port'){ // иллюминатор с морем, штурвал, якорь, бочки, канат
       s += `<circle cx="300" cy="62" r="38" fill="#B8862E" ${st(3.4)}/><circle cx="300" cy="62" r="29" fill="#2E2340"/>` + `<g clip-path="none">${this.sea(272, 34, 56, 56, phase)}</g><circle cx="300" cy="62" r="29" fill="none" ${st(3)}/>` + [0, 60, 120, 180, 240, 300].map(a => { const r = a * Math.PI / 180; return `<circle cx="${(300 + 34 * Math.cos(r)).toFixed(1)}" cy="${(62 + 34 * Math.sin(r)).toFixed(1)}" r="2.4" fill="#FFE7A0" ${st(1.2)}/>`; }).join('');
       s += `<g transform="translate(184 52)"><circle r="22" fill="none" stroke="#8A5A2E" stroke-width="5"/><circle r="22" fill="none" ${st(1.6)}/>` + [0, 45, 90, 135].map(a => `<path d="M0 0 L${(30 * Math.cos(a * Math.PI / 180)).toFixed(1)} ${(30 * Math.sin(a * Math.PI / 180)).toFixed(1)} M0 0 L${(-30 * Math.cos(a * Math.PI / 180)).toFixed(1)} ${(-30 * Math.sin(a * Math.PI / 180)).toFixed(1)}" stroke="#8A5A2E" stroke-width="4" stroke-linecap="round"/>`).join('') + `<circle r="6" fill="#F5C04A" ${st(2)}/></g>`;
@@ -172,7 +172,7 @@ const InteriorArt = {
 /* Новые предметы — к остальным; картинки — через iobjArt (обёртка, старые ключи без изменений). */
 (function(){ for (const [b, list] of Object.entries(INTERIOR_EXTRA)) if (INTERIORS[b]) for (const o of list) if (!INTERIORS[b].objs.some(x => x.k === o.k)) INTERIORS[b].objs.push(o);
   for (const b of Object.keys(HOUSECAT)) if (INTERIORS[b] && !INTERIORS[b].objs.some(x => x.k === 'housecat')){ const [x, y] = HOUSECAT[b];
-    INTERIORS[b].objs.push({ k:'housecat', a:'puff', x, y, sfx:'purr', say:['Кот заведения приоткрыл один глаз и снова задремал.', 'Мур-р. Кот заведения разрешает себя погладить. Один раз.', 'Кот заведения следит за порядком. Лёжа.'] }); }
+    INTERIORS[b].objs.push({ k:'housecat', a:'puff', x, y, sfx:'purr', say:[Tr('Кот заведения приоткрыл один глаз и снова задремал.'), Tr('Мур-р. Кот заведения разрешает себя погладить. Один раз.'), Tr('Кот заведения следит за порядком. Лёжа.')] }); }
   const old = iobjArt;
   iobjArt = function(k, x, y){ if (k === 'housecat') return InteriorArt.housecat(); const a = InteriorArt.art(k); return a != null && a !== '' ? a : old(k, x, y); };
 })();

@@ -66,8 +66,8 @@ const Orders = {
     const msg = this.breedToast(out); if (msg) setTimeout(() => UI.toast(msg), delay);
     return out; },
   breedToast(out){ if (!out.length) return ''; const gifts = out.filter(x => x.gift).map(x => this.giftText(x.gift)).join('. ');
-    if (out.length === 1){ const { k, reward } = out[0]; return `Заказ выполнен: ${k.name} — то, что нужно! +${reward}${gifts ? '. ' + gifts : ''}`; }
-    const sum = out.reduce((a, x) => a + x.reward, 0); return `Выполнено заказов: ${out.length}, +${sum} ${plural(sum, 'монета', 'монеты', 'монет')}${gifts ? '. ' + gifts : ''}`; },
+    if (out.length === 1){ const { k, reward } = out[0]; return Tr(`Заказ выполнен: {name} — то, что нужно! +{reward}{a}`, { name: k.name, reward, a: gifts ? '. ' + gifts : '' }); }
+    const sum = out.reduce((a, x) => a + x.reward, 0); return Tr(`Выполнено заказов: {n}, +{sum} {a}{b}`, { n: out.length, sum, a: plural(sum, 'монета', 'монеты', 'монет'), b: gifts ? '. ' + gifts : '' }); },
   /** Итог головоломки. ctx: { levelId, catIds, orderId?, weekly? }.
       Ручной заказ — монеты за звёзды и переезд котов на работу; генератор — фиксированная награда; заказ недели — раз в неделю. */
   finishPuzzle(ctx, stars){
@@ -81,7 +81,7 @@ const Orders = {
       else { coins = CONFIG.rewards.stars[stars]; kind = 'order'; this.complete(order, 0); Town.collect(); // касса города — до прихода новых работников
         // кот остаётся работать в здании, если там есть свободное рабочее место (дополнение 1)
         for (const id of catIds){ const cat = Cats.get(id); if (cat && !Cats.busy(cat) && (cat.home === 'house' || (cat.home === 'town' && !cat.job)) && Places.freeAt(L.building) > 0){ cat.home = 'town'; cat.job = L.building; moved.push(cat);
-          Album.add('work', cat, `${cat.name} выполнил заказ и остался работать: ${BUILDINGS[L.building]}.`); } } }
+          Album.add('work', cat, Tr(`{name} {a} заказ и остался работать: {b}.`, { name: cat.name, a: catG(cat, 'выполнил', 'выполнила'), b: BUILDINGS[L.building] })); } } }
       if (order.gift) gift = this.giveGift(order.gift); }
     else if (ctx.weekly && Weekly.current() === levelId && !Weekly.done()){ coins = CONFIG.rewardsMore.weird; kind = 'weekly'; S.weekly = { w: Weekly.week(), done: 1 }; }
     else if (stars > prev) coins = (stars - prev) * CONFIG.rewards.improve;
@@ -102,8 +102,8 @@ const Orders = {
     if (kind === 'stray'){ const c = Cats.wild('stray'); c.home = 'town'; S.strays.list.push(c); if (S.strays.list.length > 6) S.strays.list.shift(); Save.schedule(); return { kind, cat: c }; }
     return null; },
   giftText(g){ if (!g) return '';
-    return g.kind === 'stray' ? `В город пришёл приглашённый бродяга ${g.cat.name} — загляни в «Город».`
-      : g.where === 'home' ? `Подарок: ${g.cat.name} теперь живёт в кошатнике!` : `Подарок: ${g.cat.name} ждёт у порога, пока дома не появится свободное место.`; },
+    return g.kind === 'stray' ? Tr(`В город пришёл приглашённый бродяга {name} — загляни в «Город».`, { name: g.cat.name })
+      : g.where === 'home' ? Tr(`Подарок: {name} теперь живёт в кошатнике!`, { name: g.cat.name }) : Tr(`Подарок: {name} ждёт у порога, пока дома не появится свободное место.`, { name: g.cat.name }); },
 };
 /* Странный заказ недели: пул WEIRD по кругу, неделя считается от понедельника. Награда — один раз за неделю. */
 const Weekly = {

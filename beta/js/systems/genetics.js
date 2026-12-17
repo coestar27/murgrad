@@ -137,9 +137,9 @@ function rarityOf(pheno){
   let score = 0; const why = [];
   for (const gid of GENE_IDS){ const i = Genetics.phenoInfo(gid, pheno[gid]); if (!i) continue;
     const pts = (RARITY.points[i.rarity] || 0) + (i.mutant ? RARITY.visibleMutation : 0);
-    if (pts){ score += pts; why.push((i.mutant ? 'мутация «' + i.name + '»' : i.name) + ' +' + pts); } }
-  for (const c of RARITY.combos) if (Object.entries(c.need).every(([g, v]) => pheno[g] === v)){ score += c.pts; why.push('сочетание «' + c.name + '» +' + c.pts); }
-  const breed = Genetics.breedOf(pheno); if (breed){ const bp = breed.pts || RARITY.breed; score += bp; why.push((breed.legendary ? 'легендарная порода «' : 'порода «') + breed.name + '» +' + bp); }
+    if (pts){ score += pts; why.push((i.mutant ? Tr('мутация «') + i.name + '»' : i.name) + ' +' + pts); } }
+  for (const c of RARITY.combos) if (Object.entries(c.need).every(([g, v]) => pheno[g] === v)){ score += c.pts; why.push(Tr('сочетание «') + c.name + '» +' + c.pts); }
+  const breed = Genetics.breedOf(pheno); if (breed){ const bp = breed.pts || RARITY.breed; score += bp; why.push((breed.legendary ? Tr('легендарная порода «') : Tr('порода «')) + breed.name + '» +' + bp); }
   let tier = RARITY.tiers[0]; for (const t of RARITY.tiers) if (score >= t.min) tier = t;
   return { tier: tier.id, name: tier.name, score, breed: breed ? breed.id : null, why };
 }

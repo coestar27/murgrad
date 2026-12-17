@@ -11,7 +11,7 @@ function el(tag, props = {}, ...kids){
   return e;
 }
 /** Название варианта для интерфейса: «нет» вместо «—» у не проявленной черты. */
-function phenoLabel(gid, pid){ return pid === 'none' ? 'нет' : Genetics.phenoInfo(gid, pid).name; }
+function phenoLabel(gid, pid){ return pid === 'none' ? Tr('нет') : Genetics.phenoInfo(gid, pid).name; }
 /** Пункт 17: кеш картинок котов (строки SVG), не больше 400 штук — старые вытесняются. */
 const CatArtCache = { m: new Map(), max: 400, hit: 0, miss: 0,
   get(k, mk){ let v = this.m.get(k); if (v === undefined){ this.miss++; v = mk(); this.m.set(k, v); if (this.m.size > this.max) this.m.delete(this.m.keys().next().value); } else this.hit++; return v; } };
@@ -29,7 +29,7 @@ const UI = {
   current: 'home',
   init(){
     const nav = $('#nav');
-    [['home', 'Дом'], ['cats', 'Коты'], ['breed', 'Разведение'], ['town', 'Город'], ['codex', 'Котопедия']].forEach(([id, label]) => {
+    [['home', Tr('Дом')], ['cats', Tr('Коты')], ['breed', Tr('Разведение')], ['town', Tr('Город')], ['codex', Tr('Котопедия')]].forEach(([id, label]) => {
       const b = el('button', { 'data-scr': id, onclick: () => this.show(id) });
       b.innerHTML = `<svg viewBox="0 0 32 32"><path d="${NAV_ICONS[id]}" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
       b.append(el('span', { text: label })); nav.append(b);
@@ -47,11 +47,11 @@ const UI = {
     // дополнение 3: кнопка суток в шапке (дом и город): нажатие — следующая фаза, долгое нажатие — снова «Авто»
     const db = $('#daybtn'); let dHold = 0, dLong = false;
     db.addEventListener('pointerdown', () => { dLong = false; clearTimeout(dHold); dHold = setTimeout(() => { dLong = true; DayClock.set('auto'); Sound.play('chime');
-      this.toast(`Время суток снова меняется само: сейчас ${TIME_NAMES[Town.phase()].toLowerCase()}. Игровой день — ${CONFIG.dayCycle.minutes} минуты.`); }, 600); });
+      this.toast(Tr(`Время суток снова меняется само: сейчас {a}. Игровой день — {b}.`, { a: TIME_NAMES[Town.phase()].toLowerCase(), b: nw(CONFIG.dayCycle.minutes, 'минута', 'минуты', 'минут') })); }, 600); });
     ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => db.addEventListener(ev, () => clearTimeout(dHold)));
     db.addEventListener('contextmenu', e => e.preventDefault());
     db.addEventListener('click', () => { if (dLong){ dLong = false; return; } DayClock.next(); Sound.play('blip');
-      this.toast(`${TIME_NAMES[Town.phase()]} — выбрано вручную. Подержи кнопку, чтобы сутки снова менялись сами.`); });
+      this.toast(Tr(`{a} — выбрано вручную. Подержи кнопку, чтобы сутки снова менялись сами.`, { a: TIME_NAMES[Town.phase()] })); });
     let taps = 0, tt = 0;
     $('#logo').addEventListener('click', () => { clearTimeout(tt); if (++taps >= 5){ taps = 0; this.show('debug'); } tt = setTimeout(() => taps = 0, 1500); });
   },
@@ -77,44 +77,44 @@ const UI = {
   },
   /** Иконка кнопки звука в шапке: динамик с волнами или перечёркнутый. */
   sndIcon(){ const b = $('#snd'); if (!b) return; const off = !!(S && S.settings && S.settings.muted);
-    b.classList.toggle('off', off); b.setAttribute('aria-label', off ? 'Включить звук' : 'Выключить звук');
+    b.classList.toggle('off', off); b.setAttribute('aria-label', off ? Tr('Включить звук') : Tr('Выключить звук'));
     b.innerHTML = `<svg viewBox="0 0 24 24"><path d="M4 9 H8 L13 5 V19 L8 15 H4 Z" fill="#F5C04A" stroke="#2B1F35" stroke-width="2.4" stroke-linejoin="round"/>` +
       (off ? `<path d="M16 9 L22 15 M22 9 L16 15" stroke="#E86A86" stroke-width="2.6" stroke-linecap="round"/>` : `<path d="M16.5 9 Q19 12 16.5 15 M18.5 6.5 Q23 12 18.5 17.5" fill="none" stroke="#2B1F35" stroke-width="2.4" stroke-linecap="round"/>`) + `</svg>`; },
   /** Уровень династии в шапке (под логотипом): номер и полоска опыта до следующего уровня. */
   dynPill(){ const b = $('#dyn'); if (!b || !S || !S.dyn) return; const P = Dynasty.progress();
-    b.setAttribute('aria-label', `Уровень династии ${P.lvl}`); b.title = 'Уровень династии';
+    b.setAttribute('aria-label', Tr(`Уровень династии {lvl}`, { lvl: P.lvl })); b.title = Tr('Уровень династии');
     b.replaceChildren(el('span', { text: `👑 ${P.lvl}` }), el('i', {}, el('b', { style: `width:${Math.round(P.p * 100)}%` }))); },
   /** Лист «Уровень династии»: опыт, источники, мифические награды. */
-  openDynasty(){ const P = Dynasty.progress(), X = CONFIG.dynasty.xp, sh = this.sheet(el('div', { class: 'title', text: `Уровень династии: ${P.lvl}` }),
-      el('div', { class: 'sub', text: P.need ? `Опыт: ${P.cur} из ${P.need} до уровня ${P.lvl + 1}` : 'Максимальный уровень. Династия — легенда Мурграда!' }),
+  openDynasty(){ const P = Dynasty.progress(), X = CONFIG.dynasty.xp, sh = this.sheet(el('div', { class: 'title', text: Tr(`Уровень династии: {lvl}`, { lvl: P.lvl }) }),
+      el('div', { class: 'sub', text: P.need ? Tr(`Опыт: {cur} из {need} до уровня {a}`, { cur: P.cur, need: P.need, a: P.lvl + 1 }) : Tr('Максимальный уровень. Династия — легенда Мурграда!') }),
       el('div', { class: 'bar' }, el('i', { style: `width:${Math.round(P.p * 100)}%` })),
-      el('h3', { text: 'За что дают опыт' }),
-      ...Object.entries(X).map(([k, v]) => el('div', { class: 'lvlrow' }, el('span', { text: DYN_LABELS[k] + (k === 'star' ? ' (за каждую новую)' : '') }), el('b', { text: '+' + v }))),
-      el('h3', { text: 'Мифические коты' }),
-      el('p', { class: 'muted', text: 'Особые коты-награды: по одному на игрока, за уровни династии (а один — зимний гость). Не выпадают в казино, не наследуются, не продаются. Живут на троне и мест в комнатах не занимают.' }),
+      el('h3', { text: Tr('За что дают опыт') }),
+      ...Object.entries(X).map(([k, v]) => el('div', { class: 'lvlrow' }, el('span', { text: DYN_LABELS[k] + (k === 'star' ? Tr(' (за каждую новую)') : '') }), el('b', { text: '+' + v }))),
+      el('h3', { text: Tr('Мифические коты') }),
+      el('p', { class: 'muted', text: Tr('Особые коты-награды: по одному на игрока, за уровни династии (а один — зимний гость). Не выпадают в казино, не наследуются, не продаются. Живут на троне и мест в комнатах не занимают.') }),
       ...MYTH_IDS.map(id => { const M = MYTHS[id], got = S.dyn.got[id] && Cats.get(S.dyn.got[id]);
-        return el('div', { class: 'lvlrow' }, el('span', { text: got ? M.name : 'Тайна (силуэт)' }), el('b', { text: got ? 'получен ✨' : mythWhen(id) })); }),
+        return el('div', { class: 'lvlrow' }, el('span', { text: got ? M.name : Tr('Тайна (силуэт)') }), el('b', { text: got ? Tr('получен ✨') : mythWhen(id) })); }),
       ...(this.w6Dyn ? this.w6Dyn() : []),
-      el('div', { class: 'row' }, el('button', { class: 'btn', text: 'Понятно', onclick: () => this.closeSheets() })));
+      el('div', { class: 'row' }, el('button', { class: 'btn', text: Tr('Понятно'), onclick: () => this.closeSheets() })));
     return sh; },
   /** Праздник нового уровня (очередь, чтобы окна не накладывались). */
   _cq: null,
   queueCel(fn){ this._cq = (this._cq || Promise.resolve()).then(fn).catch(() => {}); return this._cq; },
   levelUp(L){ this.dynPill(); if (Dynasty.quiet) return; const next = DYN_MYTH_IDS.find(id => MYTHS[id].level > L);
-    this.queueCel(() => { Sound.play('fanfare'); return FX.celebrate(`Династия: уровень ${L}!`, (Dynasty.lastReward[L] ? `Награда: ${Dynasty.lastReward[L].text}. ` + (Dynasty.lastReward[L].card ? Dynasty.lastReward[L].card + ' ' : '') : '') + (next ? `Следующая мифическая награда — на уровне ${MYTHS[next].level}.` : BALANCE.levelRewards[L + 1] ? 'На следующем уровне тоже ждёт подарок.' : 'Все мифические коты уже в династии!'), 'big'); }); },
+    this.queueCel(() => { Sound.play('fanfare'); return FX.celebrate(Tr(`Династия: уровень {L}!`, { L }), (Dynasty.lastReward[L] ? Tr(`Награда: {a}. `, { a: Dynasty.lastReward[L].text }) + (Dynasty.lastReward[L].card ? Dynasty.lastReward[L].card + ' ' : '') : '') + (next ? Tr(`Следующая мифическая награда — на уровне {a}.`, { a: MYTHS[next].level }) : BALANCE.levelRewards[L + 1] ? Tr('На следующем уровне тоже ждёт подарок.') : Tr('Все мифические коты уже в династии!')), 'big'); }); },
   /** Приход мифического кота: свой звук, сияющий праздник и место на троне. */
   mythArrive(c){ const M = MYTHS[c.myth]; if (!M) return;
     this.queueCel(() => { Sound.play('m_' + c.myth); setTimeout(() => Sound.catMeow(c), 900); FX.burst(innerWidth / 2, innerHeight / 3, 40);
-      return FX.celebrate('Мифический кот!', M.story ? `${M.story} ${M.ability}` : `${c.name} пришёл в династию. ${M.ability}`, 'legendary', this.catArt(c, 'cel'), `${M.level > 0 ? `Награда за уровень династии ${M.level}` : M.how ? M.how[0].toUpperCase() + M.how.slice(1) : 'Зимний гость: подарки под ёлкой'}. Только у тебя — по наследству не передаётся.`); })
+      return FX.celebrate(Tr('Мифический кот!'), M.story ? `${M.story} ${M.ability}` : Tr(`{name} {a} в династию. {ability}`, { name: c.name, a: catG(c, 'пришёл', 'пришла'), ability: M.ability }), 'legendary', this.catArt(c, 'cel'), Tr(`{a}. Только у тебя — по наследству не передаётся.`, { a: M.level > 0 ? Tr(`Награда за уровень династии {level}`, { level: M.level }) : M.how ? M.how[0].toUpperCase() + M.how.slice(1) : Tr('Зимний гость: подарки под ёлкой') })); })
       .then(() => { if (this.current === 'home') this.renderHome(); }); },
   // ---------- Друзья и сохранение (этап 7) ----------
   /** Скопировать текст: буфер обмена, а если не вышло — выделить в поле, чтобы скопировать вручную. */
   copyText(text, ta){
-    const fallback = () => { if (ta){ ta.focus(); ta.select(); try { if (document.execCommand('copy')) return this.toast('Скопировано!'); } catch {} }
-      this.toast('Выдели текст в поле и скопируй вручную'); };
-    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(() => { Sound.play('chime'); this.toast('Скопировано!'); }, fallback);
+    const fallback = () => { if (ta){ ta.focus(); ta.select(); try { if (document.execCommand('copy')) return this.toast(Tr('Скопировано!')); } catch {} }
+      this.toast(Tr('Выдели текст в поле и скопируй вручную')); };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(() => { Sound.play('chime'); this.toast(Tr('Скопировано!')); }, fallback);
     else fallback(); },
-  shareText(text, title){ if (navigator.share) navigator.share({ title, text }).catch(() => {}); else this.toast('Скопируй код и отправь другу в мессенджер'); },
+  shareText(text, title){ if (navigator.share) navigator.share({ title, text }).catch(() => {}); else this.toast(Tr('Скопируй код и отправь другу в мессенджер')); },
   /** Реакция кота на касание: прыгает и мяукает, мурлычет с сердечками или упрямо отворачивается. */
   petCat(cat, box){
     const svg = box.querySelector('svg'); if (!svg || box._busy) return; box._busy = true;
@@ -124,7 +124,7 @@ const UI = {
     else if (r < .85){ Sound.catPurr(cat, 1.8, .9); FX.hearts(x, y - box.offsetHeight * .2, 5); Juice.squash(svg, .12, 900).then(done); }
     else { svg.style.transformOrigin = '50% 100%'; Sound.play('soft');
       Juice.tween(900, (_, k) => { svg.style.transform = `scale(${k < .15 ? 1 - k / .15 * 2 : k > .85 ? -1 + (k - .85) / .15 * 2 : -1},1)`; }, Ease.linear)
-        .then(() => { svg.style.transform = ''; done(); }); this.toast(`${cat.name} делает вид, что не заметил.`); }
+        .then(() => { svg.style.transform = ''; done(); }); this.toast(Tr(`{name} делает вид, что не {a}.`, { name: cat.name, a: catG(cat, 'заметил', 'заметила') })); }
   },
   placeholder(id, title, text, stage){
     const s = $('#scr-' + id); s.replaceChildren(el('h2', { text: title }), el('div', { class: 'placeholder' }, el('div', { text }), el('div', { text: TEXTS.stageSoon(stage), style: 'margin-top:8px' })));
@@ -172,9 +172,9 @@ const UI = {
     list = list.filter(c => !Cats.busy(c)); // правки 1.1: занятые коты (экспедиция, гости у жителя) не выбираются
     const grid = el('div', { class: 'grid' }); let sh;
     for (const c of list) grid.append(el('button', { class: 'card', onclick: () => { sh.close(); cb(c.id); } }, this.catArt(c), el('div', { class: 'nm', text: c.name }),
-      el('div', { class: 'badge', text: (playerView(c).actions.map(a => ACTIONS[a].name).join(', ') || 'без особых черт') + (c.home === 'town' ? ' · из города' : '') })));
-    sh = this.sheet(el('div', { class: 'title', text: title }), list.length ? grid : this.emptyState(any ? 'Котов пока нет.' : 'Нет взрослых котов. Котята подрастут через 15–30 минут.'),
-      el('div', { class: 'row' }, el('button', { class: 'btn alt', text: 'Отмена', onclick: () => sh.close() })));
+      el('div', { class: 'badge', text: (playerView(c).actions.map(a => ACTIONS[a].name).join(', ') || Tr('без особых черт')) + (c.home === 'town' ? Tr(' · из города') : '') })));
+    sh = this.sheet(el('div', { class: 'title', text: title }), list.length ? grid : this.emptyState(any ? Tr('Котов пока нет.') : Tr('Нет взрослых котов. Котята подрастут через 15–30 минут.')),
+      el('div', { class: 'row' }, el('button', { class: 'btn alt', text: Tr('Отмена'), onclick: () => sh.close() })));
   },
 
   /** Экран «Пока тебя не было»: кто подрос, что заработал город, новые бродяги, открытка. prev — когда игрок был в последний раз. */
@@ -186,16 +186,16 @@ const UI = {
     const townCats = Cats.list().filter(c => c.home === 'town'), pc = townCats.length && mins >= CONFIG.town.postcardHours * 60 ? townCats[(Math.random() * townCats.length) | 0] : null;
     if (!grown.length && !growing.length && !earned && !newStrays && !pc) return false;
     const d = Math.floor(mins / 1440), h = Math.floor(mins % 1440 / 60), m = mins % 60;
-    const away = d ? `${d} дн. ${h} ч` : h ? `${h} ч ${m} мин` : `${m} мин`, it = (art, text) => el('div', { class: 'it' }, art || '', el('div', { text }));
-    const kids = [el('div', { class: 'title', text: 'Пока тебя не было' }), el('div', { class: 'sub', text: `Тебя не было ${away}. Всё на месте, все соскучились.` })];
-    if (grown.length) kids.push(it(this.catArt(grown[0]), grown.length === 1 ? `${grown[0].name} подрос: теперь можно скрещивать и отправлять на заказы.` : `Подросли: ${grown.map(c => c.name).join(', ')}. Теперь их можно скрещивать и отправлять на заказы.`));
-    if (growing.length) kids.push(it(null, `Ещё растут: ${growing.slice(0, 4).map(c => `${c.name} (${Cats.minutesToGrow(c)} мин)`).join(', ')}${growing.length > 4 ? '…' : ''}.`));
-    if (earned) kids.push(it(null, `Коты-работники заработали в городе: +${earned} монет.`));
-    if (newStrays) kids.push(it(null, `В город пришли новые бродячие коты${rareGuest ? ' — среди них редкий гость!' : '.'}`));
-    if (pc) kids.push(el('div', { class: 'post' }, el('b', { text: 'Открытка из Мурграда. ' }), el('span', { text: POSTCARDS[(Math.random() * POSTCARDS.length) | 0].replace('{name}', pc.name) })));
+    const away = d ? Tr(`{d} дн. {h} ч`, { d, h }) : h ? Tr(`{h} ч {m} мин`, { h, m }) : Tr(`{m} мин`, { m }), it = (art, text) => el('div', { class: 'it' }, art || '', el('div', { text }));
+    const kids = [el('div', { class: 'title', text: Tr('Пока тебя не было') }), el('div', { class: 'sub', text: Tr(`Тебя не было {away}. Всё на месте, все соскучились.`, { away }) })];
+    if (grown.length) kids.push(it(this.catArt(grown[0]), grown.length === 1 ? Tr(`{a} подрос: теперь можно скрещивать и отправлять на заказы.`, { a: grown[0].name }) : Tr(`Подросли: {a}. Теперь их можно скрещивать и отправлять на заказы.`, { a: grown.map(c => c.name).join(', ') })));
+    if (growing.length) kids.push(it(null, Tr(`Ещё растут: {a}{b}.`, { a: growing.slice(0, 4).map(c => Tr(`{name} ({a} мин)`, { name: c.name, a: Cats.minutesToGrow(c) })).join(', '), b: growing.length > 4 ? '…' : '' })));
+    if (earned) kids.push(it(null, Tr(`Коты-работники заработали в городе: +{a}.`, { a: nw(earned, 'монета', 'монеты', 'монет') })));
+    if (newStrays) kids.push(it(null, Tr(`В город пришли новые бродячие коты{a}`, { a: rareGuest ? Tr(' — среди них редкий гость!') : '.' })));
+    if (pc) kids.push(el('div', { class: 'post' }, el('b', { text: Tr('Открытка из Мурграда. ') }), el('span', { text: POSTCARDS[(Math.random() * POSTCARDS.length) | 0].replace('{name}', pc.name) })));
     const sh = this.sheet(...kids, el('div', { class: 'row' },
-      newStrays ? el('button', { class: 'btn alt', text: 'В город', onclick: () => { sh.close(); this.show('town'); } }) : null,
-      el('button', { class: 'btn', text: 'Ура, я дома!', onclick: () => sh.close() })));
+      newStrays ? el('button', { class: 'btn alt', text: Tr('В город'), onclick: () => { sh.close(); this.show('town'); } }) : null,
+      el('button', { class: 'btn', text: Tr('Ура, я дома!'), onclick: () => sh.close() })));
     sh.sh.classList.add('away');
     return true;
   },
@@ -212,27 +212,27 @@ const UI = {
     Save.broken = true;
     const s = $('#scr-home'); document.querySelectorAll('.screen').forEach(x => x.classList.remove('on')); s.classList.add('on');
     const box = el('div', { class: 'placeholder', style: 'color:var(--ink);text-align:left' });
-    box.append(el('h2', { text: 'Ой, сохранение потерялось в коробке' }), el('p', { text: reason }));
+    box.append(el('h2', { text: Tr('Ой, сохранение потерялось в коробке') }), el('p', { text: reason }));
     if (!newer){
-      Save.readBackups().forEach((b, i) => box.append(el('button', { class: 'btn', text: `Восстановить копию ${i + 1} (${new Date(b.at).toLocaleString('ru-RU')})`, onclick: () => {
-        const r = Save.parseRaw(b.raw); if (r.error) return UI.toast('Эта копия тоже не читается: ' + r.error);
+      Save.readBackups().forEach((b, i) => box.append(el('button', { class: 'btn', text: Tr(`Восстановить копию {a} ({b})`, { a: i + 1, b: new Date(b.at).toLocaleString(I18N.locale()) }), onclick: () => {
+        const r = Save.parseRaw(b.raw); if (r.error) return UI.toast(Tr('Эта копия тоже не читается: ') + r.error);
         Save.writeState(r.state); if (r.repaired){ UI.toast(Save.repairText(r.repaired)); return setTimeout(() => location.reload(), 2500); } location.reload(); } })));
-      const ta = el('textarea', { placeholder: 'Вставь сюда код сохранения (MURSAVE…)' });
+      const ta = el('textarea', { placeholder: Tr('Вставь сюда код сохранения (MURSAVE…)') });
       // правки 4.2: оба формата кода (MURSAVE1 и сжатый MURSAVE2) и файл .txt до 2 МБ
       const go = async txt => { try { await Save.importAny(txt); if (Save.repaired){ UI.toast(Save.repairText(Save.repaired)); return setTimeout(() => location.reload(), 2500); } location.reload(); }
-        catch (e) { UI.toast(e instanceof CodeError ? e.message : 'Код не подошёл'); } };
+        catch (e) { UI.toast(e instanceof CodeError ? e.message : Tr('Код не подошёл')); } };
       const file = el('input', { type: 'file', accept: '.txt,text/plain', style: 'display:none' });
       file.addEventListener('change', async () => { const f = file.files && file.files[0]; file.value = ''; if (!f) return;
-        if (!/\.txt$/i.test(f.name) || f.size > 2 * 1024 * 1024) return UI.toast('Нужен файл .txt с кодом сохранения (до 2 МБ).');
-        let t = ''; try { t = await f.text(); } catch (e) { return UI.toast('Файл не читается.'); } go(t); });
-      box.append(el('p', { text: 'Или вставь ранее сохранённый код:' }), ta, el('button', { class: 'btn', text: 'Загрузить код', onclick: () => go(ta.value) }),
-        el('button', { class: 'btn alt', text: 'Загрузить файл', onclick: () => file.click() }), file);
-      box.append(el('p', { text: 'Начать заново можно, но старое сохранение будет убрано в резервную копию:' }),
-        el('button', { class: 'btn alt', text: 'Начать заново', onclick: () => {
-          if (!confirm('Точно начать заново? Старое сохранение останется в резервной копии.')) return;
+        if (!/\.txt$/i.test(f.name) || f.size > 2 * 1024 * 1024) return UI.toast(Tr('Нужен файл .txt с кодом сохранения (до 2 МБ).'));
+        let t = ''; try { t = await f.text(); } catch (e) { return UI.toast(Tr('Файл не читается.')); } go(t); });
+      box.append(el('p', { text: Tr('Или вставь ранее сохранённый код:') }), ta, el('button', { class: 'btn', text: Tr('Загрузить код'), onclick: () => go(ta.value) }),
+        el('button', { class: 'btn alt', text: Tr('Загрузить файл'), onclick: () => file.click() }), file);
+      box.append(el('p', { text: Tr('Начать заново можно, но старое сохранение будет убрано в резервную копию:') }),
+        el('button', { class: 'btn alt', text: Tr('Начать заново'), onclick: () => {
+          if (!confirm(Tr('Точно начать заново? Старое сохранение останется в резервной копии.'))) return;
           let raw = null; try { raw = localStorage.getItem(KEYS.save); } catch {}
-          Save.pushBackup(raw, 'перед новой игрой'); Save.writeState(newState()); location.reload(); } }));
-    } else box.append(el('button', { class: 'btn', text: 'Обновить страницу', onclick: () => location.reload() }));
+          Save.pushBackup(raw, Tr('перед новой игрой')); Save.writeState(newState()); location.reload(); } }));
+    } else box.append(el('button', { class: 'btn', text: Tr('Обновить страницу'), onclick: () => location.reload() }));
     s.replaceChildren(box);
   },
 };

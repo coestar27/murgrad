@@ -2,18 +2,18 @@
 Object.assign(UI, {
   nightCard(j, ctx){ const list = Night.cats(j), need = Orders.needText(j.need);
     return el('div', { class: 'order nightcard n-' + j.when }, el('div', { class: 'who', text: `${j.from} · ${{ morning:'🌅', day:'☀', sunset:'🌇', night:'🌙', rain:'🌧' }[j.when]} ${j.name}` }),
-      el('div', { class: 'txt', text: j.text }), el('div', { class: 'muted', text: `Нужен кот: ${need}.` }),
+      el('div', { class: 'txt', text: j.text }), el('div', { class: 'muted', text: Tr(`Нужен кот: {need}.`, { need }) }),
       el('div', { class: 'row', style: 'justify-content:flex-start' },
-        el('button', { class: 'btn small' + (list.length ? '' : ' alt'), text: list.length ? 'Отправить кота' : 'Нет подходящего кота', onclick: () => {
-          if (!list.length){ Sound.play('soft'); return this.toast(`Нужен кот: ${need}. Такой может родиться у пары с этим признаком.`); }
-          ctx && ctx.close(); this.pickCat(`${j.name}: кто пойдёт?`, list, id => { const r = Night.do(j.id, id); if (r.error){ Sound.play('soft'); return this.toast(r.error); }
+        el('button', { class: 'btn small' + (list.length ? '' : ' alt'), text: list.length ? Tr('Отправить кота') : Tr('Нет подходящего кота'), onclick: () => {
+          if (!list.length){ Sound.play('soft'); return this.toast(Tr(`Нужен кот: {need}. Такой может родиться у пары с этим признаком.`, { need })); }
+          ctx && ctx.close(); this.pickCat(Tr(`{name}: кто пойдёт?`, { name: j.name }), list, id => { const r = Night.do(j.id, id); if (r.error){ Sound.play('soft'); return this.toast(r.error); }
             Sound.play('coin'); this.updateCoins && this.updateCoins(); this.nightScene(j, Cats.get(id), r); }); } }),
         el('span', { class: 'muted', text: `  +${Night.reward(j)} 🪙` }))); },
   /** Остальные дела — серым: когда бывают и когда можно повторить. */
   nightLater(){ const now = Date.now(), rest = NIGHT_JOBS.filter(j => !Night.ready(j, now)); if (!rest.length) return null;
-    return el('details', { class: 'box nightlater' }, el('summary', { text: `Другие дела · ${rest.length}` }),
+    return el('details', { class: 'box nightlater' }, el('summary', { text: Tr(`Другие дела · {n}`, { n: rest.length }) }),
       ...rest.map(j => { const w = Night.wait(j, now);
-        return el('div', { class: 'muted', text: `${j.name} — ${w ? 'сделано, снова через ' + Math.ceil(w / 36e5) + ' ч' : 'бывает ' + Night.whenText(j)} · нужен кот: ${Orders.needText(j.need)}` }); })); },
+        return el('div', { class: 'muted', text: Tr(`{name} — {a} · нужен кот: {b}`, { name: j.name, a: w ? Tr('сделано, снова через ') + Math.ceil(w / 36e5) + Tr(' ч') : Tr('бывает ') + Night.whenText(j), b: Orders.needText(j.need) }) }); })); },
   /** Сценка: небо по времени дела, крыши, кот и его рассказ. */
   nightScene(j, cat, r, note){ const O = THEME.outline, sky = { morning:['#FFD9B8', '#FFF1DA'], day:['#9ED8F5', '#E2F4FF'], sunset:['#F08A4B', '#F5C04A'], night:['#2B2350', '#4B3F7A'], rain:['#7C8DA6', '#B8C4D4'] }[j.when];
     const dark = j.when === 'night', u = 'ns' + (++_catUid);
@@ -27,7 +27,7 @@ Object.assign(UI, {
       `<rect x="0" y="110" width="320" height="40" fill="${dark ? '#2F3B5C' : '#8DBF6A'}"/><path d="M0 110 H320" stroke="${O}" stroke-width="2.5"/><ellipse cx="160" cy="132" rx="34" ry="6" fill="${O}" opacity=".18"/></svg>`].join('');
     const box = svgBox('nscene', art), c = this.catArt(cat, 'nscat'); let sh;
     sh = this.sheet(el('div', { class: 'title', text: `${j.name} · +${r.coins} 🪙` }), el('div', { class: 'nwrap' }, box, c), el('p', { text: r.text }),
-      el('div', { class: 'muted', text: note || `Снова это дело можно будет сделать через ${Night.B().cooldownH} ч. Провалов не бывает.` }),
-      el('div', { class: 'row' }, el('button', { class: 'btn', text: 'Мур!', onclick: () => sh.close() })));
+      el('div', { class: 'muted', text: note || Tr(`Снова это дело можно будет сделать через {cooldownH} ч. Провалов не бывает.`, { cooldownH: Night.B().cooldownH }) }),
+      el('div', { class: 'row' }, el('button', { class: 'btn', text: Tr('Мур!'), onclick: () => sh.close() })));
     return sh; },
 });

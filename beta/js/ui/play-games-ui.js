@@ -33,21 +33,21 @@ function w7Loop(node, fn){ let last = 0, raf = 0; const fr = t => { if (!documen
 
 Object.assign(UI, {
   w7Sheet(id, body, extra = []){ let sh; const G = PLAY_GAMES[id];
-    sh = this.sheet(el('div', { class: 'title', text: `${G.icon} ${G.name}` }), ...body, el('details', { class: 'odds' }, el('summary', { text: 'Правила' }), el('div', { text: G.text }),
-      el('div', { text: `Монеты: 1 за каждые ${BALANCE.play.per[id]} очков, не больше ${BALANCE.play.cap[id]} за партию. Новый рекорд — опыт династии.` })), ...extra); return sh; },
+    sh = this.sheet(el('div', { class: 'title', text: `${G.icon} ${G.name}` }), ...body, el('details', { class: 'odds' }, el('summary', { text: Tr('Правила') }), el('div', { text: G.text }),
+      el('div', { text: Tr(`Монеты: 1 за каждые {a} очков, не больше {b} за партию. Новый рекорд — опыт династии.`, { a: BALANCE.play.per[id], b: BALANCE.play.cap[id] }) })), ...extra); return sh; },
   w7End(id, score, sh, again){ const r = Play.finish(id, score); setTimeout(() => { sh.close(); this.playEnd(id, r, again); }, 600); },
-  w7Head(id, score){ return el('div', { class: 'prow' }, el('span', {}, 'Очки: ', score), el('span', { class: 'muted', text: `Рекорд: ${Play.st().best[id] || 0}` })); },
+  w7Head(id, score){ return el('div', { class: 'prow' }, el('span', {}, Tr('Очки: '), score), el('span', { class: 'muted', text: Tr(`Рекорд: {a}`, { a: Play.st().best[id] || 0 }) })); },
 
   /* ---------- Игрушки ---------- */
   playMerge(){ let sh, G = Play.mergeNew(), sel = -1, done = false; const grid = el('div', { class: 'mgrid' }), sc = el('b', { text: '0' });
-    const draw = () => { grid.replaceChildren(...G.b.map((v, i) => { const c = el('button', { class: 'mcell' + (i === sel ? ' sel' : ''), 'aria-label': v >= 0 ? MERGE_TOYS[v].n : 'пусто', onclick: () => tap(i) }); if (v >= 0) c.innerHTML = W7Art.toy(v); return c; })); sc.textContent = String(G.score); };
+    const draw = () => { grid.replaceChildren(...G.b.map((v, i) => { const c = el('button', { class: 'mcell' + (i === sel ? ' sel' : ''), 'aria-label': v >= 0 ? MERGE_TOYS[v].n : Tr('пусто'), onclick: () => tap(i) }); if (v >= 0) c.innerHTML = W7Art.toy(v); return c; })); sc.textContent = String(G.score); };
     const end = () => { if (done) return; done = true; this.w7End('merge', G.score, sh, () => this.playMerge()); };
     const tap = i => { if (done) return; if (sel < 0){ if (G.b[i] >= 0){ sel = i; Sound.play('blip'); } } else if (sel === i) sel = -1; else if (G.b[i] >= 0 && Play.mergeTap(G, sel, i)){ Sound.play(G.b[i] >= 5 ? 'chime' : 'pop'); sel = -1; } else { sel = G.b[i] >= 0 ? i : -1; Sound.play('soft'); }
       draw(); if (G.over) end(); };
-    const spawn = el('button', { class: 'btn', text: '🎁 Достать игрушку', onclick: () => { if (done) return; if (Play.mergeSpawn(G) < 0) return this.toast('Свободных мест нет — соединяй!'); Sound.play('tap'); draw(); if (G.over) end(); } });
+    const spawn = el('button', { class: 'btn', text: Tr('🎁 Достать игрушку'), onclick: () => { if (done) return; if (Play.mergeSpawn(G) < 0) return this.toast(Tr('Свободных мест нет — соединяй!')); Sound.play('tap'); draw(); if (G.over) end(); } });
     for (let i = 0; i < 4; i++) Play.mergeSpawn(G); draw();
-    sh = this.w7Sheet('merge', [this.w7Head('merge', sc), grid, el('div', { class: 'row' }, spawn)], [el('div', { class: 'muted', text: 'Ступени: ' + MERGE_TOYS.map(t => t.n).join(' → ') }),
-      el('div', { class: 'row' }, el('button', { class: 'btn alt', text: 'Закончить', onclick: end }), el('button', { class: 'btn alt', text: 'Заново', onclick: () => { done = true; sh.close(); this.playMerge(); } }))]); },
+    sh = this.w7Sheet('merge', [this.w7Head('merge', sc), grid, el('div', { class: 'row' }, spawn)], [el('div', { class: 'muted', text: Tr('Ступени: ') + MERGE_TOYS.map(t => t.n).join(' → ') }),
+      el('div', { class: 'row' }, el('button', { class: 'btn alt', text: Tr('Закончить'), onclick: end }), el('button', { class: 'btn alt', text: Tr('Заново'), onclick: () => { done = true; sh.close(); this.playMerge(); } }))]); },
 
   /* ---------- Бег по крышам ---------- */
   playRoof(){ let sh, G = Play.roofNew(), done = false, started = false; const box = el('div', { class: 'roofbox' }), sc = el('b', { text: '0' }), pool = [];
@@ -62,17 +62,17 @@ Object.assign(UI, {
     draw(); w7Loop(box, dt => { if (!started) return; let n = Math.round(dt * 120); while (n-- > 0) Play.roofStep(G, 1 / 120); draw();
       if (G.over && !done){ done = true; Sound.play('soft'); this.w7End('roof', G.score, sh, () => this.playRoof()); return false; } });
     box.style.height = H + 'px';
-    sh = this.w7Sheet('roof', [this.w7Head('roof', sc), box, el('div', { class: 'muted', style: 'text-align:center', text: 'Нажми на поле, чтобы начать и прыгать.' })],
-      [el('div', { class: 'row' }, el('button', { class: 'btn alt', text: 'Заново', onclick: () => { done = true; sh.close(); this.playRoof(); } }))]); },
+    sh = this.w7Sheet('roof', [this.w7Head('roof', sc), box, el('div', { class: 'muted', style: 'text-align:center', text: Tr('Нажми на поле, чтобы начать и прыгать.') })],
+      [el('div', { class: 'row' }, el('button', { class: 'btn alt', text: Tr('Заново'), onclick: () => { done = true; sh.close(); this.playRoof(); } }))]); },
 
   /* ---------- Мурлыкающий оркестр ---------- */
   playRhythm(){ let sh, G = Play.rhyNew((Math.random() * 1e6) | 0), done = false, t0 = 0; const box = el('div', { class: 'rhybox' }), sc = el('b', { text: '0' }), fb = el('div', { class: 'rhyfb' }), pool = [];
-    const lanes = [['мурр', '#C9B8F0'], ['мяу', '#F5C04A'], ['МЯУ!', '#E86A86']]; const SPAN = 2; // нота видна 2 с до черты
+    const lanes = [[Tr('мурр'), '#C9B8F0'], [Tr('мяу'), '#F5C04A'], [Tr('МЯУ!'), '#E86A86']]; const SPAN = 2; // нота видна 2 с до черты
     box.append(el('div', { class: 'rhyline' }), fb); for (let i = 0; i < 14; i++){ const n = el('div', { class: 'rhynote' }); n.innerHTML = PlayArt.kitty('#F5D7A8'); box.append(n); pool.push(n); }
     const now = () => (performance.now() - t0) / 1000;
     const hit = lane => { if (done) return; if (!t0){ t0 = performance.now(); return; } Sound.unlock && Sound.unlock();
       if (lane === 0) Sound.purr(.6, .8); else Sound.meow({ pitch: lane === 1 ? .95 : 1.3, vol: .8 });
-      const r = Play.rhyHit(G, lane, now()); fb.textContent = r ? (r.judge === 'perfect' ? 'Отлично!' : 'Хорошо') : 'Мимо'; fb.className = 'rhyfb on ' + (r ? r.judge : 'miss'); setTimeout(() => fb.classList.remove('on'), 250); sc.textContent = String(G.score); };
+      const r = Play.rhyHit(G, lane, now()); fb.textContent = r ? (r.judge === 'perfect' ? Tr('Отлично!') : Tr('Хорошо')) : Tr('Мимо'); fb.className = 'rhyfb on ' + (r ? r.judge : 'miss'); setTimeout(() => fb.classList.remove('on'), 250); sc.textContent = String(G.score); };
     const pads = el('div', { class: 'rhypads' }, ...lanes.map(([t, c], i) => el('button', { class: 'rhypad', style: `background:${c}`, text: t, onpointerdown: e => { e.preventDefault(); hit(i); } })));
     const key = e => { if (!document.body.contains(box)) return removeEventListener('keydown', key); const i = { ArrowLeft: 0, ArrowDown: 1, ArrowRight: 2, a: 0, s: 1, d: 2 }[e.key]; if (i != null){ e.preventDefault(); hit(i); } }; addEventListener('keydown', key, { signal: this.winSignal() });
     w7Loop(box, () => { if (!t0) return; const t = now(), h = box.clientHeight, w = box.clientWidth; Play.rhyTick(G, t); let j = 0;
@@ -80,25 +80,25 @@ Object.assign(UI, {
         d.style.transform = `translate(${(w / 6 * (1 + n.lane * 2) - 20).toFixed(0)}px, ${y.toFixed(0)}px)`; d.style.opacity = '1'; }
       for (; j < pool.length; j++) pool[j].style.opacity = '0';
       if (G.over && !done){ done = true; this.w7End('rhythm', G.score, sh, () => this.playRhythm()); return false; } });
-    sh = this.w7Sheet('rhythm', [this.w7Head('rhythm', sc), box, pads, el('div', { class: 'muted', style: 'text-align:center', text: 'Нажми любую дорожку, чтобы начать. На компьютере: ← ↓ →.' })],
-      [el('div', { class: 'row' }, el('button', { class: 'btn alt', text: 'Закончить', onclick: () => { if (done) return; done = true; this.w7End('rhythm', G.score, sh, () => this.playRhythm()); } }), el('button', { class: 'btn alt', text: 'Заново', onclick: () => { done = true; sh.close(); this.playRhythm(); } }))]); },
+    sh = this.w7Sheet('rhythm', [this.w7Head('rhythm', sc), box, pads, el('div', { class: 'muted', style: 'text-align:center', text: Tr('Нажми любую дорожку, чтобы начать. На компьютере: ← ↓ →.') })],
+      [el('div', { class: 'row' }, el('button', { class: 'btn alt', text: Tr('Закончить'), onclick: () => { if (done) return; done = true; this.w7End('rhythm', G.score, sh, () => this.playRhythm()); } }), el('button', { class: 'btn alt', text: Tr('Заново'), onclick: () => { done = true; sh.close(); this.playRhythm(); } }))]); },
 
   /* ---------- Кошачьи бега ---------- */
   playRace(){ const pool = Cats.list().filter(c => Cats.isGrown(c) && !c.myth && !Cats.busy(c));
-    if (!pool.length) return this.raceRun(null); this.pickCat('Кто побежит?', pool, id => this.raceRun(Cats.get(id) || null)); }, // правки 1.2: pickCat отдаёт id кота
+    if (!pool.length) return this.raceRun(null); this.pickCat(Tr('Кто побежит?'), pool, id => this.raceRun(Cats.get(id) || null)); }, // правки 1.2: pickCat отдаёт id кота
   raceRun(cat){ let sh, G = Play.raceNew((Math.random() * 1e6) | 0), done = false, go = false; const track = el('div', { class: 'racebox' }), sc = el('b', { text: '0' }), bar = el('i'), stam = el('div', { class: 'racest' }, bar);
     const COLS = ['#9C8A6E', '#3A3048', '#E6E0EC', '#8C8496']; const mk = (art, name, me) => { const r = el('div', { class: 'racer' + (me ? ' me' : '') }); r.append(art, el('span', { text: name })); const lane = el('div', { class: 'racelane' }, r); track.append(lane); return r; };
-    const myArt = cat ? this.catArt(cat, 'raceart') : svgBox('raceart', PlayArt.kitty('#F08A4B')), me = mk(myArt, cat ? cat.name : 'Твой кот', true), rs = G.riv.map((r, i) => mk(svgBox('raceart', PlayArt.kitty(COLS[i])), r.name.split(' ')[0], false));
+    const myArt = cat ? this.catArt(cat, 'raceart') : svgBox('raceart', PlayArt.kitty('#F08A4B')), me = mk(myArt, cat ? cat.name : Tr('Твой кот'), true), rs = G.riv.map((r, i) => mk(svgBox('raceart', PlayArt.kitty(COLS[i])), r.name.split(' ')[0], false));
     track.append(el('div', { class: 'racefin' }));
     const draw = () => { const w = track.clientWidth - 64, f = d => Math.min(1, d / G.len) * w; me.style.transform = `translateX(${f(G.me.d).toFixed(1)}px)`; G.riv.forEach((r, i) => rs[i].style.transform = `translateX(${f(r.d).toFixed(1)}px)`);
-      bar.style.transform = `scaleX(${G.me.st.toFixed(3)})`; stam.className = 'racest' + (G.me.st > .35 ? ' ok' : ''); sc.textContent = go ? `${Math.round(G.me.d)} м` : '—'; };
-    const boost = el('button', { class: 'btn', text: '📣 Давай, давай!', onpointerdown: e => { e.preventDefault(); if (done) return; if (!go){ go = true; Sound.play('whoosh'); return; } const r = Play.raceTap(G); Sound.play(r === 'good' ? 'blip' : 'soft'); } });
-    draw(); w7Loop(track, dt => { if (!go) return; Play.raceStep(G, dt); draw(); if (G.over && !done){ done = true; Sound.play(G.place === 1 ? 'fanfare' : 'chime'); this.toast(`Место: ${G.place}!`); this.w7End('race', G.score, sh, () => this.playRace()); return false; } });
-    sh = this.w7Sheet('race', [this.w7Head('race', sc), track, stam, el('div', { class: 'row' }, boost), el('div', { class: 'muted', style: 'text-align:center', text: 'Первое нажатие — старт. Подбадривай, когда полоска зелёная. Коты не устают по-настоящему: это игра.' })],
-      [el('div', { class: 'row' }, el('button', { class: 'btn alt', text: 'Заново', onclick: () => { done = true; sh.close(); this.playRace(); } }))]); },
+      bar.style.transform = `scaleX(${G.me.st.toFixed(3)})`; stam.className = 'racest' + (G.me.st > .35 ? ' ok' : ''); sc.textContent = go ? Tr(`{a} м`, { a: Math.round(G.me.d) }) : '—'; };
+    const boost = el('button', { class: 'btn', text: Tr('📣 Давай, давай!'), onpointerdown: e => { e.preventDefault(); if (done) return; if (!go){ go = true; Sound.play('whoosh'); return; } const r = Play.raceTap(G); Sound.play(r === 'good' ? 'blip' : 'soft'); } });
+    draw(); w7Loop(track, dt => { if (!go) return; Play.raceStep(G, dt); draw(); if (G.over && !done){ done = true; Sound.play(G.place === 1 ? 'fanfare' : 'chime'); this.toast(Tr(`Место: {place}!`, { place: G.place })); this.w7End('race', G.score, sh, () => this.playRace()); return false; } });
+    sh = this.w7Sheet('race', [this.w7Head('race', sc), track, stam, el('div', { class: 'row' }, boost), el('div', { class: 'muted', style: 'text-align:center', text: Tr('Первое нажатие — старт. Подбадривай, когда полоска зелёная. Коты не устают по-настоящему: это игра.') })],
+      [el('div', { class: 'row' }, el('button', { class: 'btn alt', text: Tr('Заново'), onclick: () => { done = true; sh.close(); this.playRace(); } }))]); },
 
   /* ---------- Лазерная указка ---------- */
-  playLaser(){ let sh, G = Play.laserNew((Math.random() * 1e6) | 0), done = false, go = false, dot = { x: 150, y: 330 }; const box = el('div', { class: 'laserbox' }), sc = el('b', { text: '0' }), tm = el('span', { class: 'muted', text: '40 с' });
+  playLaser(){ let sh, G = Play.laserNew((Math.random() * 1e6) | 0), done = false, go = false, dot = { x: 150, y: 330 }; const box = el('div', { class: 'laserbox' }), sc = el('b', { text: '0' }), tm = el('span', { class: 'muted', text: Tr('40 с') });
     const cat = el('div', { class: 'lcat' }), star = el('div', { class: 'lstar' }), red = el('div', { class: 'ldot' }); cat.innerHTML = PlayArt.kitty('#F2EEE6'); star.innerHTML = W7Art.star();
     const vs = G.vases.map(v => { const d = el('div', { class: 'lvase' }); d.innerHTML = W7Art.vase(false); d.style.transform = `translate(${v.x - 16}px, ${v.y - 34}px)`; box.append(d); return d; }); box.append(star, cat, red);
     const k = () => box.clientWidth / G.W || 1; const toW = e => { const r = box.getBoundingClientRect(); return { x: (e.clientX - r.left) / k(), y: (e.clientY - r.top) / k() }; };
@@ -107,35 +107,35 @@ Object.assign(UI, {
     const vaseState = G.vases.map(() => 0); const pos = (n, x, y, s = 1) => n.style.transform = `translate(${(x * k()).toFixed(1)}px, ${(y * k()).toFixed(1)}px) scale(${s})`;
     const draw = () => { pos(cat, G.cat.x - 18, G.cat.y - 18); pos(red, dot.x - 5, dot.y - 5); if (G.star) pos(star, G.star.x - 13, G.star.y - 13);
       G.vases.forEach((v, i) => { const d = v.down ? 1 : 0; if (d !== vaseState[i]){ vaseState[i] = d; vs[i].innerHTML = W7Art.vase(!!d); } vs[i].style.transform = `translate(${((v.x - 16) * k()).toFixed(1)}px, ${((v.y - 34) * k()).toFixed(1)}px)`; });
-      sc.textContent = String(G.score); tm.textContent = `${Math.max(0, Math.ceil(G.secs - G.t))} с`; };
+      sc.textContent = String(G.score); tm.textContent = Tr(`{a} с`, { a: Math.max(0, Math.ceil(G.secs - G.t)) }); };
     draw(); w7Loop(box, dt => { if (!go) return; const ev = Play.laserStep(G, dt, dot.x, dot.y); if (ev === 'star') Sound.play('coin'); if (ev === 'vase') Sound.play('soft'); draw();
       if (G.over && !done){ done = true; this.w7End('laser', G.score, sh, () => this.playLaser()); return false; } });
-    sh = this.w7Sheet('laser', [el('div', { class: 'prow' }, el('span', {}, 'Очки: ', sc), tm, el('span', { class: 'muted', text: `Рекорд: ${Play.st().best.laser || 0}` })), box,
-      el('div', { class: 'muted', style: 'text-align:center', text: 'Коснись поля и веди точку. Упавшую вазу через пару секунд ставят обратно — никто не пострадал.' })],
-      [el('div', { class: 'row' }, el('button', { class: 'btn alt', text: 'Заново', onclick: () => { done = true; sh.close(); this.playLaser(); } }))]); },
+    sh = this.w7Sheet('laser', [el('div', { class: 'prow' }, el('span', {}, Tr('Очки: '), sc), tm, el('span', { class: 'muted', text: Tr(`Рекорд: {a}`, { a: Play.st().best.laser || 0 }) })), box,
+      el('div', { class: 'muted', style: 'text-align:center', text: Tr('Коснись поля и веди точку. Упавшую вазу через пару секунд ставят обратно — никто не пострадал.') })],
+      [el('div', { class: 'row' }, el('button', { class: 'btn alt', text: Tr('Заново'), onclick: () => { done = true; sh.close(); this.playLaser(); } }))]); },
 
   /* ---------- Где кот? ---------- */
   playHide(){ let sh, G = Play.hideNew((Math.random() * 1e6) | 0), done = false, timer = 0; const grid = el('div', { class: 'hidegrid' }), sc = el('b', { text: '0' }), lives = el('span', { class: 'muted' });
-    const draw = () => { grid.replaceChildren(...Array.from({ length: G.spots }, (_, i) => { const b = el('button', { class: 'hspot' + (G.opened.includes(i) ? ' empty' : ''), 'aria-label': 'укрытие ' + (i + 1), onclick: () => tap(i) });
+    const draw = () => { grid.replaceChildren(...Array.from({ length: G.spots }, (_, i) => { const b = el('button', { class: 'hspot' + (G.opened.includes(i) ? ' empty' : ''), 'aria-label': Tr('укрытие ') + (i + 1), onclick: () => tap(i) });
         b.innerHTML = `<svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">${Art.contact(30, 55, 22, 4, .5)}${W7Art.spot(i * 7 + G.lv)}${i === G.at ? `<path class="htail" d="M48 50 q10 -6 6 -18 q-2 -6 2 -8" fill="none" stroke="${THEME.outline}" stroke-width="6" stroke-linecap="round"/><path class="htail" d="M48 50 q10 -6 6 -18 q-2 -6 2 -8" fill="none" stroke="#F08A4B" stroke-width="3" stroke-linecap="round"/>` : ''}</svg>`; return b; }));
-      sc.textContent = String(G.score); lives.textContent = `Промахи: ${G.miss} из 3`; };
+      sc.textContent = String(G.score); lives.textContent = Tr(`Промахи: {miss} из 3`, { miss: G.miss }); };
     const tap = i => { if (done) return; const r = Play.hideTap(G, i); if (!r) return; if (r === 'found'){ Sound.meow({ pitch: 1.2, vol: .7 }); FX.burst(innerWidth / 2, innerHeight / 2, 8); } else Sound.play('soft'); draw();
       if (G.over){ done = true; clearInterval(timer); this.w7End('hide', G.score, sh, () => this.playHide()); } };
     draw(); timer = setInterval(() => { if (!document.body.contains(grid)) return clearInterval(timer); if (document.hidden) return; grid.classList.add('flick'); setTimeout(() => grid.classList.remove('flick'), 600); }, Math.max(1400, 2600 - G.lv * 60));
-    sh = this.w7Sheet('hide', [el('div', { class: 'prow' }, el('span', {}, 'Очки: ', sc), lives, el('span', { class: 'muted', text: `Рекорд: ${Play.st().best.hide || 0}` })), grid,
-      el('div', { class: 'muted', style: 'text-align:center', text: 'Смотри внимательно: иногда мелькает рыжий кончик хвоста.' })],
-      [el('div', { class: 'row' }, el('button', { class: 'btn alt', text: 'Заново', onclick: () => { done = true; clearInterval(timer); sh.close(); this.playHide(); } }))]); },
+    sh = this.w7Sheet('hide', [el('div', { class: 'prow' }, el('span', {}, Tr('Очки: '), sc), lives, el('span', { class: 'muted', text: Tr(`Рекорд: {a}`, { a: Play.st().best.hide || 0 }) })), grid,
+      el('div', { class: 'muted', style: 'text-align:center', text: Tr('Смотри внимательно: иногда мелькает рыжий кончик хвоста.') })],
+      [el('div', { class: 'row' }, el('button', { class: 'btn alt', text: Tr('Заново'), onclick: () => { done = true; clearInterval(timer); sh.close(); this.playHide(); } }))]); },
 
   /* ---------- Пары ---------- */
   playMem(level = 0){ let sh, G = Play.memNew(level, (Math.random() * 1e6) | 0), lock = false, done = false; const grid = el('div', { class: 'memgrid', style: `grid-template-columns:repeat(${G.w},minmax(0,1fr))` }), sc = el('span', { class: 'muted' });
     const COL = ['#F08A4B', '#3A3048', '#F2EEE6', '#9C8A6E', '#8FC9E8', '#E86A86', '#5BB8B0', '#F5C04A', '#C9B8F0', '#8C8496'];
-    const cells = G.cards.map((v, i) => { const b = el('button', { class: 'mcard', 'aria-label': 'карточка', onclick: () => flip(i) }); const front = el('div', { class: 'mf' }), back = el('div', { class: 'mb' }); front.innerHTML = PlayArt.kitty(COL[v], v % 3 === 2 ? 1 : 0); b.append(back, front); grid.append(b); return b; });
-    const draw = () => { cells.forEach((b, i) => b.classList.toggle('up', G.done[i] || G.open.includes(i))); cells.forEach((b, i) => b.classList.toggle('done', G.done[i])); sc.textContent = `Ходов: ${G.moves} · пар: ${G.pairs} из ${G.n}`; };
+    const cells = G.cards.map((v, i) => { const b = el('button', { class: 'mcard', 'aria-label': Tr('карточка'), onclick: () => flip(i) }); const front = el('div', { class: 'mf' }), back = el('div', { class: 'mb' }); front.innerHTML = PlayArt.kitty(COL[v], v % 3 === 2 ? 1 : 0); b.append(back, front); grid.append(b); return b; });
+    const draw = () => { cells.forEach((b, i) => b.classList.toggle('up', G.done[i] || G.open.includes(i))); cells.forEach((b, i) => b.classList.toggle('done', G.done[i])); sc.textContent = Tr(`Ходов: {moves} · пар: {pairs} из {n}`, { moves: G.moves, pairs: G.pairs, n: G.n }); };
     const flip = i => { if (lock || done) return; const r = Play.memFlip(G, i); if (!r) return; Sound.play('tap'); draw();
-      if (r === 'pair'){ Sound.play('chime'); if (G.over){ done = true; const res = Play.finish('mem', G.score); setTimeout(() => { sh.close(); /* полировка G: общий экран итогов */ this.resultSheet({ icon: res.rec ? '🏆' : '🃏', title: res.rec ? 'Новый рекорд! 🏆' : 'Все пары найдены!', main: `Очки: ${G.score} (ходов: ${G.moves}).`,
-          gains: [res.coins ? `+${res.coins} монет` : '', res.task ? 'Задание дня выполнено!' : ''], notes: [res.coins || res.task ? '' : 'Было весело!'], cap: DayCap.text('mem') + ' (эта игра)',
-          buttons: [level < MEM_SIZES.length - 1 ? ['Побольше поле', () => this.playMem(level + 1)] : null, ['Ещё раз', () => this.playMem(level), true], ['Во дворик', () => this.openPlayground(), true]] }); }, 700); } }
+      if (r === 'pair'){ Sound.play('chime'); if (G.over){ done = true; const res = Play.finish('mem', G.score); setTimeout(() => { sh.close(); /* полировка G: общий экран итогов */ this.resultSheet({ icon: res.rec ? '🏆' : '🃏', title: res.rec ? Tr('Новый рекорд! 🏆') : Tr('Все пары найдены!'), main: Tr(`Очки: {score} (ходов: {moves}).`, { score: G.score, moves: G.moves }),
+          gains: [res.coins ? `+${nw(res.coins, 'монета', 'монеты', 'монет')}` : '', res.task ? Tr('Задание дня выполнено!') : ''], notes: [res.coins || res.task ? '' : Tr('Было весело!')], cap: DayCap.text('mem') + Tr(' (эта игра)'),
+          buttons: [level < MEM_SIZES.length - 1 ? [Tr('Побольше поле'), () => this.playMem(level + 1)] : null, [Tr('Ещё раз'), () => this.playMem(level), true], [Tr('Во дворик'), () => this.openPlayground(), true]] }); }, 700); } }
       if (r === 'miss'){ lock = true; setTimeout(() => { Play.memHide(G); lock = false; draw(); }, 750); } };
-    draw(); sh = this.w7Sheet('mem', [el('div', { class: 'prow' }, sc, el('span', { class: 'muted', text: `Рекорд: ${Play.st().best.mem || 0}` })), grid],
-      [el('div', { class: 'row' }, el('button', { class: 'btn alt', text: 'Заново', onclick: () => { done = true; sh.close(); this.playMem(level); } }), el('button', { class: 'btn alt', text: 'Во дворик', onclick: () => { done = true; sh.close(); this.openPlayground(); } }))]); },
+    draw(); sh = this.w7Sheet('mem', [el('div', { class: 'prow' }, sc, el('span', { class: 'muted', text: Tr(`Рекорд: {a}`, { a: Play.st().best.mem || 0 }) })), grid],
+      [el('div', { class: 'row' }, el('button', { class: 'btn alt', text: Tr('Заново'), onclick: () => { done = true; sh.close(); this.playMem(level); } }), el('button', { class: 'btn alt', text: Tr('Во дворик'), onclick: () => { done = true; sh.close(); this.openPlayground(); } }))]); },
 });

@@ -13,8 +13,8 @@ const Adv = {
     const c = cat.g && cat.g.color, tort = c && c[0] !== c[1] && (this.OG.includes(c[0]) !== this.OG.includes(c[1]));
     if (tort) return 'f'; return W3.hash(String(cat.id)) % 2 ? 'm' : 'f'; },
   sign(cat){ return this.on() && cat && !cat.myth ? (this.sex(cat) === 'm' ? ' ♂' : ' ♀') : ''; },
-  word(cat){ return this.sex(cat) === 'm' ? 'кот' : 'кошка'; },
-  pairError(A, B){ if (!this.on() || !A || !B) return null; if (A.myth || B.myth) return null; return this.sex(A) === this.sex(B) ? 'В продвинутой генетике нужны кот и кошка.' : null; },
+  word(cat){ return this.sex(cat) === 'm' ? Tr('кот') : Tr('кошка'); },
+  pairError(A, B){ if (!this.on() || !A || !B) return null; if (A.myth || B.myth) return null; return this.sex(A) === this.sex(B) ? Tr('В продвинутой генетике нужны кот и кошка.') : null; },
   /** Котик-сын получает ген окраса только от мамы (одна X): если в паре аллелей есть «рыжий» и не рыжий — остаётся мамин.
       Редкое исключение (1 из 300) — рыжий кот-черепаховый, как в жизни. */
   fixSon(g, mi, R){ const c = g.color; if (c[0] === c[1]) return; if (this.OG.includes(c[0]) === this.OG.includes(c[1])) return; if (R() < 1 / 300) return; g.color = [c[mi], c[mi]]; },

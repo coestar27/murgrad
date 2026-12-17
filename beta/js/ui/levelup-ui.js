@@ -11,14 +11,14 @@
   UI.levelUp = function(L){ this.dynPill(); if (Dynasty.quiet || !isNum(L, 1, 999)) return; pend.add(L); schedule(); };
   /** Собрать всё, что открылось на уровнях levels, в одно окно (данные — для теста и для окна). */
   UI.levelSummary = function(levels){ const L = levels.slice().sort((a, b) => a - b), top = L[L.length - 1], R = Dynasty.lastReward || {}, rows = [];
-    for (const l of L){ const rw = R[l]; if (rw) rows.push(`${L.length > 1 ? l + '-й уровень: ' : ''}${rw.text}${rw.card ? ' — ' + rw.card : ''}`); }
+    for (const l of L){ const rw = R[l]; if (rw) rows.push(`${L.length > 1 ? l + Tr('-й уровень: ') : ''}${rw.text}${rw.card ? ' — ' + rw.card : ''}`); }
     const places = typeof CityGate !== 'undefined' ? CityGate.announce() : [];
-    if (places.length) rows.push((places.length > 1 ? 'Новые места в городе: ' : 'Новое место в городе: ') + places.map(id => CityGate.NAMES[id]).join(', '));
+    if (places.length) rows.push((places.length > 1 ? Tr('Новые места в городе: ') : Tr('Новое место в городе: ')) + places.map(id => CityGate.NAMES[id]).join(', '));
     const choice = typeof LevelChoice !== 'undefined' ? LevelChoice.pending().filter(l => l <= top) : [];
-    if (choice.length) rows.push(choice.length > 1 ? `Награды на выбор: ${choice.length} — выберешь дальше` : `Награда на выбор за ${choice[0]}-й уровень — выберешь дальше`);
+    if (choice.length) rows.push(choice.length > 1 ? Tr(`Награды на выбор: {n} — выберешь дальше`, { n: choice.length }) : Tr(`Награда на выбор за {a}-й уровень — выберешь дальше`, { a: choice[0] }));
     const next = DYN_MYTH_IDS.find(id => MYTHS[id].level > top);
-    const foot = next ? `Следующая мифическая награда — на уровне ${MYTHS[next].level}.` : BALANCE.levelRewards[top + 1] ? 'На следующем уровне тоже ждёт подарок.' : 'Все мифические коты уже в династии!';
-    return { title: L.length > 1 ? `Династия: уровни ${L[0]}–${top}!` : `Династия: уровень ${top}!`, rows, foot, choice, places, levels: L }; };
+    const foot = next ? Tr(`Следующая мифическая награда — на уровне {a}.`, { a: MYTHS[next].level }) : BALANCE.levelRewards[top + 1] ? Tr('На следующем уровне тоже ждёт подарок.') : Tr('Все мифические коты уже в династии!');
+    return { title: L.length > 1 ? Tr(`Династия: уровни {a}–{top}!`, { a: L[0], top }) : Tr(`Династия: уровень {top}!`, { top }), rows, foot, choice, places, levels: L }; };
   UI.levelFlush = function(){ if (!pend.size) return; const levels = [...pend]; pend.clear(); const s = this.levelSummary(levels);
     this.queueCel(() => { Sound.play('fanfare'); const list = s.rows.length ? el('ul', { class: 'lvlrows' }, ...s.rows.map(t => el('li', { text: t }))) : null;
       return FX.celebrate(s.title, s.foot, 'big', list); });

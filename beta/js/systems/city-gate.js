@@ -3,7 +3,7 @@
    S.cg = { s: [объявленные], n: [новые, ещё не посещённые] } есть только у новых игроков (создаётся в newState).
    Нет поля (старое сохранение) или «Новая династия» → всё открыто: у играющих ничего не закрывается. */
 const CityGate = {
-  NAMES: { garden: '🌻 Сад и кухня', photo: '📸 Фото-ателье', shows: '🏆 Выставка котов', decor: '🏮 Украсить город', playground: '🎲 Игровой дворик', trips: '🧭 Экспедиции', casino: '🎰 Казино «Мурлюкс»' },
+  NAMES: { garden: Tr('🌻 Сад и кухня'), photo: Tr('📸 Фото-ателье'), shows: Tr('🏆 Выставка котов'), decor: Tr('🏮 Украсить город'), playground: Tr('🎲 Игровой дворик'), trips: Tr('🧭 Экспедиции'), casino: Tr('🎰 Казино «Мурлюкс»') },
   ICONS: { '🌻': 'garden', '📸': 'photo', '🏆': 'shows', '🏮': 'decor', '🎲': 'playground', '🧭': 'trips' },
   on(){ return !!(S && isObj(S.cg)); },
   level(id){ return BALANCE.core.city[id] || 1; },
@@ -21,5 +21,5 @@ const CityGate = {
   Prestige.start = function(){ const r = ps.apply(this, arguments); if (r && !r.error && S) delete S.cg; return r; };
 })();
 Unlocks.add(L => CityGate.on() ? Object.keys(BALANCE.core.city).filter(id => CityGate.level(id) === L && Dynasty.level() < L).map(id => ({ icon: CityGate.NAMES[id].split(' ')[0], text: CityGate.NAMES[id].replace(/^\S+\s/, '').toLowerCase() })) : []);
-Feed.add(() => { if (!CityGate.on() || !(S.cg.n || []).length) return null; const n = S.cg.n; return { key: 'city', icon: '🗺', title: n.length > 1 ? `Новые места в городе: ${n.length}` : 'Новое место в городе!',
+Feed.add(() => { if (!CityGate.on() || !(S.cg.n || []).length) return null; const n = S.cg.n; return { key: 'city', icon: '🗺', title: n.length > 1 ? Tr(`Новые места в городе: {n}`, { n: n.length }) : Tr('Новое место в городе!'),
   text: n.map(id => CityGate.NAMES[id].replace(/^\S+\s/, '')).join(', '), tab: 'town', go: () => { UI.show('town'); setTimeout(() => { const a = document.querySelector('#scr-town .w3list'); if (a) a.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 200); } }; });

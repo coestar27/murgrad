@@ -7,21 +7,21 @@ Object.assign(UI, {
     Orders.checkBreed(Orders.own(), 300); // у игрока уже есть подходящий кот — заказ закрывается сам
     const done = S.flags.tutorial >= TUTORIAL.done;
     const came = Social.arriveCustom();
-    if (came.length) setTimeout(() => { Sound.catMeow(came[0]); this.toast(came.map(c => c.name + (c.owner ? ' (хозяин: ' + c.owner + ')' : '')).join(', ') + (came.length > 1 ? ' приехали' : ' приехал') + ' в кошатник!'); }, 400);
+    if (came.length) setTimeout(() => { Sound.catMeow(came[0]); this.toast(came.map(c => c.name + (c.owner ? Tr(' (хозяин: ') + c.owner + ')' : '')).join(', ') + (came.length > 1 ? Tr(' приехали') : Tr(' приехал')) + Tr(' в кошатник!')); }, 400);
     if (Social.needBackupReminder()){ const later = () => { S.lastBackupReminder = Date.now(); Save.schedule(); this.renderHome(); };
-      kids.push(el('div', { class: 'order' }, el('div', { class: 'who', text: 'Сова Ухоух · совет' }),
-        el('div', { class: 'txt', text: S.lastExport ? 'Давненько ты не делал резервный код. Обнови его — так котики точно не потеряются, даже если сменишь телефон.' : 'Сделай резервный код сохранения и положи его в заметки. Если браузер вдруг всё забудет, коты вернутся по этому коду.' }),
-        el('button', { class: 'btn small', text: 'Сделать код', onclick: () => { later(); this.openSave(); } }), el('button', { class: 'btn small alt', text: 'Позже', onclick: later }))); }
+      kids.push(el('div', { class: 'order' }, el('div', { class: 'who', text: Tr('Сова Ухоух · совет') }),
+        el('div', { class: 'txt', text: S.lastExport ? Tr('Давненько ты не делал резервный код. Обнови его — так котики точно не потеряются, даже если сменишь телефон.') : Tr('Сделай резервный код сохранения и положи его в заметки. Если браузер вдруг всё забудет, коты вернутся по этому коду.') }),
+        el('button', { class: 'btn small', text: Tr('Сделать код'), onclick: () => { later(); this.openSave(); } }), el('button', { class: 'btn small alt', text: Tr('Позже'), onclick: later }))); }
     if (done) kids.push(...this.roomBlock()); // пункт 15: «Тронный зал» и коллекция переехали во вкладку «Коты»
     if (S.wait.length) kids.push(this.waitBlock());
     const act = Orders.visible();
     if (done && typeof Board !== 'undefined' && this.boardBlock){ const bb = this.boardBlock(); if (bb) kids.push(bb); } // пункт 20: заказы переехали на «Доску заданий»
-    else if (act.length){ kids.push(el('h2', { text: 'Заказы' })); const N = this._allOrders ? act.length : 3; act.slice(0, N).forEach(o => kids.push(this.orderCard(o))); // пункт 15: короткий блок заказов
-      if (act.length > 3) kids.push(el('div', { class: 'row', style: 'margin-top:0' }, el('button', { class: 'btn small alt', text: this._allOrders ? 'Свернуть заказы' : `Все заказы · ${act.length}`, onclick: () => { this._allOrders = !this._allOrders; this.renderHome(); } }))); }
+    else if (act.length){ kids.push(el('h2', { text: Tr('Заказы') })); const N = this._allOrders ? act.length : 3; act.slice(0, N).forEach(o => kids.push(this.orderCard(o))); // пункт 15: короткий блок заказов
+      if (act.length > 3) kids.push(el('div', { class: 'row', style: 'margin-top:0' }, el('button', { class: 'btn small alt', text: this._allOrders ? Tr('Свернуть заказы') : Tr(`Все заказы · {n}`, { n: act.length }), onclick: () => { this._allOrders = !this._allOrders; this.renderHome(); } }))); }
     if (done && !(typeof Board !== 'undefined' && this.boardBlock)) kids.push(this.weeklyCard()); // пункт 20: «Странный заказ недели» — на доске
-    kids.push(el('div', { class: 'row', style: 'margin-top:6px' }, el('button', { class: 'btn alt', text: `🐱 Все коты · ${Cats.list().length}`, onclick: () => this.show('cats') })));
-    if (done && S.strays.list.length) kids.push(el('p', { class: 'muted' }, el('span', { text: `В городе бродячие коты: ${S.strays.list.length}. ` }),
-      el('button', { class: 'btn small alt', text: 'Посмотреть', onclick: () => this.show('town') })));
+    kids.push(el('div', { class: 'row', style: 'margin-top:6px' }, el('button', { class: 'btn alt', text: Tr(`🐱 Все коты · {n}`, { n: Cats.list().length }), onclick: () => this.show('cats') })));
+    if (done && S.strays.list.length) kids.push(el('p', { class: 'muted' }, el('span', { text: Tr(`В городе бродячие коты: {n}. `, { n: S.strays.list.length }) }),
+      el('button', { class: 'btn small alt', text: Tr('Посмотреть'), onclick: () => this.show('town') })));
     s.replaceChildren(...kids);
   },
   /** Уютные комнаты (дополнение 1): листаются стрелками или свайпом. Декор по клеткам пола, коты спят, играют и прячутся.
@@ -136,8 +136,8 @@ Object.assign(UI, {
     if (D.edit && isOpen) this.decoDrag(room, r);
     // игра 3.2: выключатель «💡 Свет» — вечером и ночью; состояние запоминается для каждой комнаты (S.lights)
     if (isOpen && !D.edit && typeof RoomLight !== 'undefined' && (phase === 'night' || phase === 'sunset')){ const on = RoomLight.on(r);
-      room.append(el('button', { class: 'chip lightbtn' + (on ? '' : ' off'), text: '💡 Свет', title: on ? 'Выключить свет' : 'Включить свет', 'aria-pressed': on ? 'true' : 'false',
-        onclick: e => { e.stopPropagation(); const now = RoomLight.toggle(r); Sound.play('tick'); this.toast(now ? 'Свет включён. Тепло и уютно.' : 'Свет выключен. Луна светит в окно, коты зевают.'); this.renderHome(); } })); }
+      room.append(el('button', { class: 'chip lightbtn' + (on ? '' : ' off'), text: Tr('💡 Свет'), title: on ? Tr('Выключить свет') : Tr('Включить свет'), 'aria-pressed': on ? 'true' : 'false',
+        onclick: e => { e.stopPropagation(); const now = RoomLight.toggle(r); Sound.play('tick'); this.toast(now ? Tr('Свет включён. Тепло и уютно.') : Tr('Свет выключен. Луна светит в окно, коты зевают.')); this.renderHome(); } })); }
     // нажатие на кота (вне режима расстановки): реакция, мяуканье, мурчание. Обработчик вешается всегда, режим проверяется в момент нажатия
     let swiped = false;
     room.addEventListener('click', e => { if (D.edit || swiped){ swiped = false; return; }
@@ -153,59 +153,59 @@ Object.assign(UI, {
     room.addEventListener('pointercancel', e => { if (sw && e.pointerId === sw.id) swipeEnd(sw.lx, sw.ly); });
     const idx = ROOM_IDS.indexOf(r), nav = el('div', { class: 'roomnav' },
       el('button', { class: 'btn small alt', text: '‹', onclick: () => this.flipRoom(-1) }),
-      el('div', { class: 'rn' }, el('b', { text: ROOMS[r].name }), el('span', { class: 'muted', text: isOpen ? ` · жильцов ${Places.roomUsed(r)}, мест ${Places.roomBeds(r)}` : ' · закрыта' })),
+      el('div', { class: 'rn' }, el('b', { text: ROOMS[r].name }), el('span', { class: 'muted', text: isOpen ? Tr(` · жильцов {a}, мест {b}`, { a: Places.roomUsed(r), b: Places.roomBeds(r) }) : Tr(' · закрыта') })),
       el('button', { class: 'btn small alt', text: '›', onclick: () => this.flipRoom(1) }));
     const dots = el('div', { class: 'rdots' }); ROOM_IDS.forEach((id, i) => dots.append(el('i', { class: (i === idx ? 'on' : '') + (open.includes(id) ? '' : ' lock') })));
-    const out = [el('h2', { text: 'Кошатник' }), nav, room, dots];
+    const out = [el('h2', { text: Tr('Кошатник') }), nav, room, dots];
     if (sets.length){ const bar = el('div', { class: 'setbar' }); // волна 1: прогресс наборов в этой комнате
-      for (const x of sets) bar.append(el('span', { class: 'chip' + (x.full ? ' full' : ''), title: x.set.desc, text: x.full ? `✓ «${x.set.name}» собран · +${Math.round(BALANCE.spend.decorSets.bonus * 100)}% монет за заказы` : `«${x.set.name}» ${x.have}/${x.total}` }));
+      for (const x of sets) bar.append(el('span', { class: 'chip' + (x.full ? ' full' : ''), title: x.set.desc, text: x.full ? Tr(`✓ «{name}» собран · +{a}% монет за заказы`, { name: x.set.name, a: Math.round(BALANCE.spend.decorSets.bonus * 100) }) : `«${x.set.name}» ${x.have}/${x.total}` }));
       out.push(bar); }
     if (!isOpen){ const R = ROOMS[r], need = Math.max(0, R.orders - Rooms.doneOrders());
-      out.push(el('div', { class: 'box' }, el('h3', { text: `${R.name}: ещё закрыта` }), el('p', { text: R.desc }),
-        el('p', { class: 'muted', text: `Спальных мест: ${R.beds}. Цена: ${R.price} монет${R.orders ? `, нужно выполнить заказов: ${R.orders}${need ? ` (осталось ${need})` : ' ✓'}` : ''}.` }),
-        el('button', { class: 'btn' + (need || S.coins < R.price ? ' off' : ''), text: `Открыть за ${R.price}`, onclick: () => { const x = Rooms.open(r);
-          if (x.error){ Sound.play('soft'); return this.toast(x.error); } Sound.play('fanfare'); FX.burst(innerWidth / 2, innerHeight / 3, 20); this.toast(`Комната «${R.name}» открыта! +${R.beds} спальных мест.`); this.renderHome(); } })));
+      out.push(el('div', { class: 'box' }, el('h3', { text: Tr(`{name}: ещё закрыта`, { name: R.name }) }), el('p', { text: R.desc }),
+        el('p', { class: 'muted', text: Tr(`Спальных мест: {beds}. Цена: {a}{b}.`, { beds: R.beds, a: nw(R.price, 'монета', 'монеты', 'монет'), b: R.orders ? Tr(`, нужно выполнить заказов: {orders}{a}`, { orders: R.orders, a: need ? Tr(` (осталось {need})`, { need }) : ' ✓' }) : '' }) }),
+        el('button', { class: 'btn' + (need || S.coins < R.price ? ' off' : ''), text: Tr(`Открыть за {price}`, { price: R.price }), onclick: () => { const x = Rooms.open(r);
+          if (x.error){ Sound.play('soft'); return this.toast(x.error); } Sound.play('fanfare'); FX.burst(innerWidth / 2, innerHeight / 3, 20); this.toast(Tr(`Комната «{name}» открыта! +{beds} спальных мест.`, { name: R.name, beds: R.beds })); this.renderHome(); } })));
       return out; }
     const owned = Object.keys(DECOR).filter(id => S.decor.owned[id]);
     if (D.edit){
       if (D.sel && !S.decor.placed.includes(D.sel)) D.sel = null;
       const tray = el('div', { class: 'tray' });
       for (const id of owned){ const n = Decor.stock(id); if (n > 0) tray.append(el('button', { class: 'chip', text: `${DECOR[id].name} ×${n}`,
-        onclick: () => { const e = Decor.put(id, r); if (!e){ Sound.play('soft'); return this.toast('Свободного места не нашлось — убери что-нибудь в кладовку.'); }
+        onclick: () => { const e = Decor.put(id, r); if (!e){ Sound.play('soft'); return this.toast(Tr('Свободного места не нашлось — убери что-нибудь в кладовку.')); }
           D.sel = e; Sound.play('pop'); this.renderHome(); } })); }
       if (D.sel){ const p = D.sel, kind = Decor.kind(p.i);
-        out.push(el('div', { class: 'dsel' }, el('b', { text: DECOR[p.i].name }), el('span', { class: 'muted', text: kind === 'wall' ? ' · на стене' : kind === 'rug' ? ' · коврик' : ' · на полу' }),
-          el('button', { class: 'btn small alt', text: '↔ Отразить', onclick: () => { Decor.flip(p); Sound.play('tap'); this.renderHome(); } }),
-          el('button', { class: 'btn small alt', text: 'Убрать в кладовку', onclick: () => { Decor.stash(p); D.sel = null; Sound.play('blip'); this.renderHome(); } }))); }
-      out.push(el('p', { class: 'muted', text: D.sel ? 'Подержи предмет и перетащи на новое место. Настенные вещи — только на стене, остальное — на полу.' : 'Нажми на предмет, чтобы выбрать его; подержи и перетащи, чтобы переставить. Вещи из кладовки появляются в свободном месте.' }));
-      if (tray.childElementCount) out.push(el('div', { class: 'muted', text: 'Кладовка:' }), tray);
+        out.push(el('div', { class: 'dsel' }, el('b', { text: DECOR[p.i].name }), el('span', { class: 'muted', text: kind === 'wall' ? Tr(' · на стене') : kind === 'rug' ? Tr(' · коврик') : Tr(' · на полу') }),
+          el('button', { class: 'btn small alt', text: Tr('↔ Отразить'), onclick: () => { Decor.flip(p); Sound.play('tap'); this.renderHome(); } }),
+          el('button', { class: 'btn small alt', text: Tr('Убрать в кладовку'), onclick: () => { Decor.stash(p); D.sel = null; Sound.play('blip'); this.renderHome(); } }))); }
+      out.push(el('p', { class: 'muted', text: D.sel ? Tr('Подержи предмет и перетащи на новое место. Настенные вещи — только на стене, остальное — на полу.') : Tr('Нажми на предмет, чтобы выбрать его; подержи и перетащи, чтобы переставить. Вещи из кладовки появляются в свободном месте.') }));
+      if (tray.childElementCount) out.push(el('div', { class: 'muted', text: Tr('Кладовка:') }), tray);
     } else {
       const hidden = Math.max(0, cats.length - lay.length);
-      out.push(el('p', { class: 'muted', text: !cats.length ? 'В этой комнате пока никто не живёт.'
-        : `Нажми на кота, чтобы погладить. Всего спальных мест: ${Places.used()} из ${Places.total()} занято.${hidden ? ` Ещё ${hidden} котов прячутся под мебелью.` : ''}${owned.length ? '' : ' Купи лежанку — это ещё одно спальное место.'}` }));
+      out.push(el('p', { class: 'muted', text: !cats.length ? Tr('В этой комнате пока никто не живёт.')
+        : Tr(`Нажми на кота, чтобы погладить. Всего спальных мест: {a} из {b} занято.{c}{d}`, { a: Places.used(), b: Places.total(), c: hidden ? Tr(` Ещё {a} прячутся под мебелью.`, { a: nw(hidden, 'кот', 'кота', 'котов') }) : '', d: owned.length ? '' : Tr(' Купи лежанку — это ещё одно спальное место.') }) }));
       const tips = Cats.list().filter(c => c.home === 'retired');
       if (tips.length){ const h = Math.floor(Date.now() / 36e5), who = tips[h % tips.length];
-        const b = el('div', { class: 'coach' }); b.append(this.catArt(who, 'pa'), el('div', { text: `${who.name} (на пенсии) советует: «${RETIRED_TIPS[(h + who.seed) % RETIRED_TIPS.length]}»` })); out.push(b); }
+        const b = el('div', { class: 'coach' }); b.append(this.catArt(who, 'pa'), el('div', { text: Tr(`{name} (на пенсии) советует: «{a}»`, { name: who.name, a: RETIRED_TIPS[(h + who.seed) % RETIRED_TIPS.length] }) })); out.push(b); }
       else if (S.flags.tutorial >= TUTORIAL.done){ const h = Math.floor(Date.now() / 36e5); if (h % 3 === 0){ const b = el('div', { class: 'coach' }); b.innerHTML = OWL_SVG; b.append(el('div', { text: OWL_TIPS[h % OWL_TIPS.length] })); out.push(b); } }
     }
     out.push(el('div', { class: 'row', style: 'margin-top:0' },
-      el('button', { class: 'btn small' + (D.edit ? '' : ' alt'), text: D.edit ? 'Готово' : 'Обустроить', onclick: () => { D.edit = !D.edit; D.hand = null; D.sel = null; this.renderHome(); } }),
-      el('button', { class: 'btn small alt', text: 'Магазин декора', onclick: () => this.openShop() }),
+      el('button', { class: 'btn small' + (D.edit ? '' : ' alt'), text: D.edit ? Tr('Готово') : Tr('Обустроить'), onclick: () => { D.edit = !D.edit; D.hand = null; D.sel = null; this.renderHome(); } }),
+      el('button', { class: 'btn small alt', text: Tr('Магазин декора'), onclick: () => this.openShop() }),
       // правки 6: отделка комнаты (3 уровня, только красота)
-      isOpen && typeof Finish !== 'undefined' && this.openFinish ? el('button', { class: 'btn small alt', text: `Отделка ${'★'.repeat(Finish.lv(r))}${'☆'.repeat(3 - Finish.lv(r))}`, onclick: () => this.openFinish(r) }) : null));
+      isOpen && typeof Finish !== 'undefined' && this.openFinish ? el('button', { class: 'btn small alt', text: Tr(`Отделка {a}{b}`, { a: '★'.repeat(Finish.lv(r)), b: '☆'.repeat(3 - Finish.lv(r)) }), onclick: () => this.openFinish(r) }) : null));
     return out;
   },
   flipRoom(d){ const i = ROOM_IDS.indexOf(this.room); this.room = ROOM_IDS[(i + d + ROOM_IDS.length) % ROOM_IDS.length]; this.deco.hand = null; Sound.play('whoosh'); this.renderHome(); },
   /** «У порога»: подарки за заказы и призы казино, которым пока не хватило места. */
   waitBlock(){
-    const grid = el('div', { class: 'grid' }), WHY = { gift:'подарок за заказ', casino:'ждёт в гардеробе казино', stray:'бродяга' };
+    const grid = el('div', { class: 'grid' }), WHY = { gift:Tr('подарок за заказ'), casino:Tr('ждёт в гардеробе казино'), stray:Tr('бродяга') };
     for (const c of S.wait){ const v = playerView(c);
       grid.append(el('div', { class: 'card' }, this.catArt(c), el('div', { class: 'nm', text: c.name }), el('div', { class: 'rar ' + v.rarity.tier, text: v.rarity.name }),
-        el('div', { class: 'badge', text: WHY[c.wait] || 'ждёт' }),
-        el('button', { class: 'btn small', text: 'Впустить', onclick: () => { const r = Wait.letIn(c.id); if (r && r.error){ Sound.play('soft'); return this.toast(r.error); }
-          if (r){ Sound.catMeow(r); this.toast(`${r.name} теперь живёт в кошатнике!`); this.renderHome(); } } }))); }
-    return el('div', { class: 'box waitbox' }, el('h3', { text: `Ждут у порога: ${S.wait.length}` }),
-      el('p', { class: 'muted', text: `Им пока негде спать. Свободных мест: ${Places.free()} из ${Places.total()}. Они подождут сколько угодно.` }), grid); },
+        el('div', { class: 'badge', text: WHY[c.wait] || Tr('ждёт') }),
+        el('button', { class: 'btn small', text: Tr('Впустить'), onclick: () => { const r = Wait.letIn(c.id); if (r && r.error){ Sound.play('soft'); return this.toast(r.error); }
+          if (r){ Sound.catMeow(r); this.toast(Tr(`{name} теперь живёт в кошатнике!`, { name: r.name })); this.renderHome(); } } }))); }
+    return el('div', { class: 'box waitbox' }, el('h3', { text: Tr(`Ждут у порога: {n}`, { n: S.wait.length }) }),
+      el('p', { class: 'muted', text: Tr(`Им пока негде спать. Свободных мест: {a} из {b}. Они подождут сколько угодно.`, { a: Places.free(), b: Places.total() }) }), grid); },
   /** Волна 1: «Обустроить» — выбор касанием, перенос после короткого удержания (мышью — сразу при движении), привязка к сетке.
       Во время переноса двигается только CSS transform группы; комната перерисовывается один раз — когда предмет отпустили. */
   decoDrag(room, r){ const D = this.deco, svg = room.querySelector('svg.rmfg') || room.querySelector('svg'); let st = null;
@@ -226,7 +226,7 @@ Object.assign(UI, {
       if (s.none){ if (!cancel && D.sel && Math.hypot(e.clientX - s.x0, e.clientY - s.y0) < 6){ D.sel = null; this.renderHome(); } return; }
       if (s.drag){ if (!cancel && s.nx != null && (s.nx !== s.p.x || s.ny !== s.p.y)){
           if (s.ok && Decor.move(s.p, s.nx, s.ny)) Sound.play('pop');
-          else { Sound.play('soft'); this.toast(Decor.kind(s.p.i) === 'wall' ? 'Эту вещь можно повесить только на стену, на свободное место.' : 'Сюда не встанет: место занято или это стена.'); } }
+          else { Sound.play('soft'); this.toast(Decor.kind(s.p.i) === 'wall' ? Tr('Эту вещь можно повесить только на стену, на свободное место.') : Tr('Сюда не встанет: место занято или это стена.')); } }
         D.sel = s.p; this.renderHome(); return; }
       if (!cancel && !s.moved){ D.sel = s.p; Sound.play('blip'); this.renderHome(); } };
     svg.addEventListener('pointerup', e => end(e, false)); svg.addEventListener('pointercancel', e => end(e, true));
@@ -234,7 +234,7 @@ Object.assign(UI, {
     svg.addEventListener('contextmenu', e => e.preventDefault()); },
   roomCell(c){
     const D = this.deco, r = this.room, p = Decor.at(c, r);
-    if (D.hand){ if (p){ Sound.play('soft'); return this.toast(`Тут уже стоит ${DECOR[p.i].name.toLowerCase()}.`); }
+    if (D.hand){ if (p){ Sound.play('soft'); return this.toast(Tr(`Тут уже стоит {a}.`, { a: DECOR[p.i].name.toLowerCase() })); }
       if (Decor.place(D.hand, c, r)){ Sound.play('pop'); if (!Decor.stock(D.hand)) D.hand = null; } }
     else if (p){ Decor.take(c, r); D.hand = p.i; Sound.play('blip'); }
     this.renderHome();
@@ -256,9 +256,9 @@ Object.assign(UI, {
       setTimeout(() => sp.classList.remove('walk'), s * 1000); } })); },
   shopTab: 'all',
   openShop(){
-    const grid = el('div', { class: 'shop' }), USE = { sleep:'спальное место +1', play:'тут играют', hide:'тут прячутся', beauty:'для уюта' }; let sh;
+    const grid = el('div', { class: 'shop' }), USE = { sleep:Tr('спальное место +1'), play:Tr('тут играют'), hide:Tr('тут прячутся'), beauty:Tr('для уюта') }; let sh;
     const tabs = el('div', { class: 'chips' }), T = this.shopTab;
-    [['all', 'Всё'], ['sets', 'Наборы'], ['sleep', 'Спальные'], ['play', 'Игровые'], ['hide', 'Прятки'], ['beauty', 'Красота'], ['wall', 'На стену']].forEach(([id, t]) =>
+    [['all', Tr('Всё')], ['sets', Tr('Наборы')], ['sleep', Tr('Спальные')], ['play', Tr('Игровые')], ['hide', Tr('Прятки')], ['beauty', Tr('Красота')], ['wall', Tr('На стену')]].forEach(([id, t]) =>
       tabs.append(el('button', { class: 'chip' + (T === id ? ' on' : ''), text: t, onclick: () => { this.shopTab = id; sh.close(); this.openShop(); } })));
     // дополнение 3: новогодний декор продаётся только в праздники и стоит первым
     let order = Object.entries(DECOR).filter(([, d]) => !d.ny || Holiday.shop()).sort((a, b) => (b[1].ny ? 1 : 0) - (a[1].ny ? 1 : 0));
@@ -267,62 +267,62 @@ Object.assign(UI, {
     if (T === 'sets') order = Object.keys(DECOR_SETS).flatMap(k => DECOR_SETS[k].items.map(i => [i, DECOR[i]]));
     for (const [id, d] of order){ if (T === 'wall' ? Decor.kind(id) !== 'wall' : T !== 'all' && T !== 'sets' && d.use !== T) continue;
       const sk = setOf(id); if (T === 'sets' && DECOR_SETS[sk].items[0] === id){ const s = DECOR_SETS[sk];
-        grid.append(el('div', { class: 'it', style: 'grid-column:1/-1;border-color:' + s.color }, el('div', { class: 'nm', text: `Набор «${s.name}»` }),
-          el('div', { class: 'd', text: `Куплено ${Decor.setOwned(sk)} из ${s.items.length}. ` + (full[sk] ? `Собран в комнате «${ROOMS[full[sk]].name}» ✓` : 'Поставь все предметы в одну комнату: ' + s.desc.toLowerCase().replace(/\.$/, '') + ', а монет за заказы станет на 1% больше.') }))); }
+        grid.append(el('div', { class: 'it', style: 'grid-column:1/-1;border-color:' + s.color }, el('div', { class: 'nm', text: Tr(`Набор «{name}»`, { name: s.name }) }),
+          el('div', { class: 'd', text: Tr(`Куплено {a} из {n}. `, { a: Decor.setOwned(sk), n: s.items.length }) + (full[sk] ? Tr(`Собран в комнате «{a}» ✓`, { a: ROOMS[full[sk]].name }) : Tr('Поставь все предметы в одну комнату: ') + s.desc.toLowerCase().replace(/\.$/, '') + Tr(', а монет за заказы станет на 1% больше.')) }))); }
       const art = el('div'); art.innerHTML = `<svg viewBox="-4 -20 68 72" xmlns="http://www.w3.org/2000/svg">${DECOR_ART[id].back}${DECOR_ART[id].front}</svg>`;
       grid.append(el('div', { class: 'it' }, art, el('div', { class: 'nm', text: d.name }), el('div', { class: 'd', text: d.desc }),
-        sk ? el('div', { class: 'set', style: 'color:' + DECOR_SETS[sk].color, text: `Набор «${DECOR_SETS[sk].name}» · ${Decor.setOwned(sk)}/${DECOR_SETS[sk].items.length}` }) : '',
-        el('div', { class: 'muted', style: 'font-size:12px', text: `${d.ny ? '🎄 новогоднее · ' : ''}${USE[d.use]}${Decor.kind(id) === 'wall' ? ' · на стену' : ''}${d.room ? ' · для комнаты «' + ROOMS[d.room].name + '»' : ''} · есть: ${S.decor.owned[id] || 0}` }),
-        el('button', { class: 'btn small', style: 'margin-top:4px', text: `Купить · ${d.price}`, onclick: () => {
+        sk ? el('div', { class: 'set', style: 'color:' + DECOR_SETS[sk].color, text: Tr(`Набор «{a}» · {b}/{c}`, { a: DECOR_SETS[sk].name, b: Decor.setOwned(sk), c: DECOR_SETS[sk].items.length }) }) : '',
+        el('div', { class: 'muted', style: 'font-size:12px', text: Tr(`{a}{b}{c}{d} · есть: {e}`, { a: d.ny ? Tr('🎄 новогоднее · ') : '', b: USE[d.use], c: Decor.kind(id) === 'wall' ? Tr(' · на стену') : '', d: d.room ? Tr(' · для комнаты «') + ROOMS[d.room].name + '»' : '', e: S.decor.owned[id] || 0 }) }),
+        el('button', { class: 'btn small', style: 'margin-top:4px', text: Tr(`Купить · {price}`, { price: d.price }), onclick: () => {
           const r = Decor.buy(id); if (r.error){ Sound.play('soft'); return this.toast(r.error); }
           Sound.play('chime'); sh.close(); if (!Rooms.isOpen(this.room)) this.room = 'living';
           const e = Decor.put(id, this.room); this.deco.edit = true; this.deco.hand = null; this.deco.sel = e; this.show('home');
-          this.toast(e ? `«${d.name}» уже в комнате. Подержи и перетащи, куда нравится.` : `«${d.name}» в кладовке: в комнате пока нет места.`); } }))); }
-    sh = this.sheet(el('div', { class: 'title', text: 'Магазин декора' }), el('div', { class: 'sub', text: 'Спальные вещи дают котятам место. Коты спят, играют и прячутся в том, что ты поставишь.' }), tabs, grid,
-      el('div', { class: 'row' }, el('button', { class: 'btn', text: 'Закрыть', onclick: () => sh.close() })));
+          this.toast(e ? Tr(`«{name}» уже в комнате. Подержи и перетащи, куда нравится.`, { name: d.name }) : Tr(`«{name}» в кладовке: в комнате пока нет места.`, { name: d.name })); } }))); }
+    sh = this.sheet(el('div', { class: 'title', text: Tr('Магазин декора') }), el('div', { class: 'sub', text: Tr('Спальные вещи дают котятам место. Коты спят, играют и прячутся в том, что ты поставишь.') }), tabs, grid,
+      el('div', { class: 'row' }, el('button', { class: 'btn', text: Tr('Закрыть'), onclick: () => sh.close() })));
   },
   /** Реакция кота-спрайта (комната, город) на касание. */
   petSprite(node, cat){
     if (node._busy) return; node._busy = true;
     const hop = node.querySelector('.hop'), r = node.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height * .3, done = () => { node._busy = false; };
     Sound.lastAt = performance.now();
-    if (node.classList.contains('sleep')){ Sound.catPurr(cat, 2.4, .6); FX.hearts(x, y, 3); this.toast(`${cat.name} спит и мурчит во сне.`); return setTimeout(done, 1200); }
+    if (node.classList.contains('sleep')){ Sound.catPurr(cat, 2.4, .6); FX.hearts(x, y, 3); this.toast(Tr(`{name} спит и мурчит во сне.`, { name: cat.name })); return setTimeout(done, 1200); }
     // видимые причуды (дополнение 1): реакция зависит от причуды кота
     const Q = cat.quirk, F = QUIRK_FX;
     if (Math.random() < .55 && [F.dog, F.chin, F.socks, F.fish, F.thinks, F.water, F.laces].includes(Q)){
-      if (Q === F.dog){ Sound.play('bark'); node.classList.add('q-wag'); this.toast(`${cat.name} виляет хвостом и тявкает: «Тяв!» Кажется, считает себя собакой.`); }
-      else if (Q === F.chin){ Sound.catPurr(cat, 2.6, 1); FX.hearts(x, y, 8); this.toast(`${cat.name} подставляет подбородок и мурчит громче мотора.`); }
-      else if (Q === F.socks){ Sound.play('pop'); this.toast(`${cat.name} гордо показывает носок. Чей он — тайна.`); }
-      else if (Q === F.fish){ Sound.catMeow(cat); this.toast(`${cat.name} обнюхивает твои пальцы: вдруг там рыбка?`); }
-      else if (Q === F.thinks){ Sound.play('soft'); this.toast(`${cat.name} громко думает: «Хм-м… а что, если еда сама придёт?»`); }
-      else if (Q === F.water){ Sound.play('splash'); this.toast(`${cat.name} проверяет, не мокрые ли у тебя руки. Нет? Тогда можно гладить.`); }
-      else { Sound.play('tap'); Juice.hop(hop, 18); this.toast(`${cat.name} охотится на твой шнурок!`); }
+      if (Q === F.dog){ Sound.play('bark'); node.classList.add('q-wag'); this.toast(Tr(`{name} виляет хвостом и тявкает: «Тяв!» Кажется, считает себя собакой.`, { name: cat.name })); }
+      else if (Q === F.chin){ Sound.catPurr(cat, 2.6, 1); FX.hearts(x, y, 8); this.toast(Tr(`{name} подставляет подбородок и мурчит громче мотора.`, { name: cat.name })); }
+      else if (Q === F.socks){ Sound.play('pop'); this.toast(Tr(`{name} гордо показывает носок. Чей он — тайна.`, { name: cat.name })); }
+      else if (Q === F.fish){ Sound.catMeow(cat); this.toast(Tr(`{name} обнюхивает твои пальцы: вдруг там рыбка?`, { name: cat.name })); }
+      else if (Q === F.thinks){ Sound.play('soft'); this.toast(Tr(`{name} громко думает: «Хм-м… а что, если еда сама придёт?»`, { name: cat.name })); }
+      else if (Q === F.water){ Sound.play('splash'); this.toast(Tr(`{name} проверяет, не мокрые ли у тебя руки. Нет? Тогда можно гладить.`, { name: cat.name })); }
+      else { Sound.play('tap'); Juice.hop(hop, 18); this.toast(Tr(`{name} охотится на твой шнурок!`, { name: cat.name })); }
       return setTimeout(() => { node.classList.remove('q-wag'); done(); }, 1200); }
     const q = Math.random();
     if (q < .5){ Sound.catMeow(cat); Juice.hop(hop, 12).then(done); }
     else if (q < .86){ Sound.catPurr(cat, 1.6, .8); FX.hearts(x, y, 5); setTimeout(done, 1000); }
-    else { Sound.play('soft'); this.toast(`${cat.name} делает вид, что не заметил.`); setTimeout(done, 800); }
+    else { Sound.play('soft'); this.toast(Tr(`{name} делает вид, что не {a}.`, { name: cat.name, a: catG(cat, 'заметил', 'заметила') })); setTimeout(done, 800); }
   },
   orderCard(raw){
     const o = Orders.card(raw), gen = o.id.startsWith('gen_');
     const box = el('div', { class: 'order' + (S.flags.tutorial === 2 && o.type === 'puzzle' ? ' glow' : '') },
-      el('div', { class: 'who', text: `${o.from} · ${o.building}${gen ? ' · новый заказ' : ''}${o.gift === 'cat' ? ' · 🎁 подарок: котик' : o.gift === 'stray' ? ' · 🎁 приведёт бродягу' : ''}` }), el('div', { class: 'txt', text: Tutorial.fill(o.text) }));
+      el('div', { class: 'who', text: `${o.from} · ${o.building}${gen ? Tr(' · новый заказ') : ''}${o.gift === 'cat' ? Tr(' · 🎁 подарок: котик') : o.gift === 'stray' ? Tr(' · 🎁 приведёт бродягу') : ''}` }), el('div', { class: 'txt', text: Tutorial.fill(o.text) }));
     if (o.type === 'puzzle'){
       const L = LEVELS[o.level], best = S.puzzles[o.level] ? S.puzzles[o.level].stars : 0;
       if (gen){ const fit = Cats.adults().filter(c => Orders.matches(c, o.need));
-        box.append(fit.length ? el('button', { class: 'btn small', text: 'Выбрать кота', onclick: () => this.pickCat('Кто пойдёт?', fit, id => this.startPuzzle(o.level, [id], { orderId: o.id })) })
-          : el('span', { class: 'badge', text: 'Подходящего взрослого кота пока нет — выведи его!' }), el('span', { class: 'muted', text: `  +${o.reward}` })); }
-      else box.append(el('button', { class: 'btn small', text: L.pair ? 'Выбрать двух котов' : 'Выбрать кота', onclick: () => this.choosePuzzleCats(o.level, { orderId: o.id }) }),
-        el('span', { class: 'muted', text: (L.pair ? '  вдвоём' : '') + (best ? '  лучший результат: ' + '★'.repeat(best) : '') }));
-    } else box.append(el('span', { class: 'badge', text: (o.id.startsWith('cus_') ? 'Особый заказ · ' : 'Цель разведения · ') + 'без срока · +' + (o.reward != null ? o.reward : CONFIG.rewards.breedOrder) }));
+        box.append(fit.length ? el('button', { class: 'btn small', text: Tr('Выбрать кота'), onclick: () => this.pickCat(Tr('Кто пойдёт?'), fit, id => this.startPuzzle(o.level, [id], { orderId: o.id })) })
+          : el('span', { class: 'badge', text: Tr('Подходящего взрослого кота пока нет — выведи его!') }), el('span', { class: 'muted', text: `  +${o.reward}` })); }
+      else box.append(el('button', { class: 'btn small', text: L.pair ? Tr('Выбрать двух котов') : Tr('Выбрать кота'), onclick: () => this.choosePuzzleCats(o.level, { orderId: o.id }) }),
+        el('span', { class: 'muted', text: (L.pair ? Tr('  вдвоём') : '') + (best ? Tr('  лучший результат: ') + '★'.repeat(best) : '') }));
+    } else box.append(el('span', { class: 'badge', text: (o.id.startsWith('cus_') ? Tr('Особый заказ · ') : Tr('Цель разведения · ')) + Tr('без срока · +') + (o.reward != null ? o.reward : CONFIG.rewards.breedOrder) }));
     return box;
   },
   /** Странный заказ недели: одно правило переворачивает знакомую механику. Пул идёт по кругу. */
   weeklyCard(){
     const id = Weekly.current(), L = LEVELS[id], done = Weekly.done(), best = S.puzzles[id] ? S.puzzles[id].stars : 0;
-    return el('div', { class: 'order weird' }, el('div', { class: 'who', text: `Странный заказ недели · ${BUILDINGS[L.building]}` }),
+    return el('div', { class: 'order weird' }, el('div', { class: 'who', text: Tr(`Странный заказ недели · {a}`, { a: BUILDINGS[L.building] }) }),
       el('div', { class: 'txt', text: `«${L.name}». ${L.intro}` }),
-      el('button', { class: 'btn small', text: 'Выбрать кота', onclick: () => this.choosePuzzleCats(id, { weekly: true }) }),
-      el('span', { class: 'muted', text: done ? `  награда этой недели получена${best ? ' · ' + '★'.repeat(best) : ''}` : `  +${CONFIG.rewardsMore.weird} · сменится через ${Weekly.daysLeft()} дн.` }));
+      el('button', { class: 'btn small', text: Tr('Выбрать кота'), onclick: () => this.choosePuzzleCats(id, { weekly: true }) }),
+      el('span', { class: 'muted', text: done ? Tr(`  награда этой недели получена{a}`, { a: best ? ' · ' + '★'.repeat(best) : '' }) : Tr(`  +{weird} · сменится через {a} дн.`, { weird: CONFIG.rewardsMore.weird, a: Weekly.daysLeft() }) }));
   },
 });

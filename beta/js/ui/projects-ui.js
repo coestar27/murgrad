@@ -18,7 +18,7 @@ const ProjArt = {
       Array.from({ length: Math.round(w / 13) + 1 }, (_, i) => post(x + 2 + (w - 4) * i / Math.round(w / 13), b)).join('');
     const sx = x + w / 2, sy = b - 22; // табличка на двух столбиках
     s += `<path d="M${sx - 14} ${sy + 8} V${b - 1} M${sx + 14} ${sy + 8} V${b - 1}" ${st(2.4)}/><rect x="${sx - 22}" y="${sy - 8}" width="44" height="17" rx="4" fill="#FFF8E6" ${st(2.2)}/>` +
-      `<path d="M${sx - 18} ${sy - 6} H${sx + 18}" stroke="#fff" stroke-width="1.4" opacity=".8"/><text x="${sx}" y="${sy + 4}" text-anchor="middle" font-size="9" font-weight="900" fill="${THEME.outline}">Скоро тут</text>`;
+      `<path d="M${sx - 18} ${sy - 6} H${sx + 18}" stroke="#fff" stroke-width="1.4" opacity=".8"/><text x="${sx}" y="${sy + 4}" text-anchor="middle" font-size="9" font-weight="900" fill="${THEME.outline}">${Tr(`Скоро тут`)}</text>`;
     // игра 2.4: у будущей беседки на заборе уже висят бумажные фонарики (видны и на лесах)
     if (p.id === 'carousel') s += [[8, '#E2453C'], [15, '#F5C04A'], [w - 15, '#E86A86'], [w - 8, '#F08A4B']].map(([dx, c]) =>
       `<path d="M${x + dx} ${b - 10} v2" stroke="${THEME.outline}" stroke-width="1"/><ellipse cx="${x + dx}" cy="${b - 5.6}" rx="2.6" ry="3" fill="${c}" ${st(1.1)}/>`).join('');
@@ -36,7 +36,7 @@ const ProjArt = {
     // игра 2.4: беседка — над лесами уже собраны рёбра шатровой крыши
     if (p.id === 'carousel') s += `<path d="M${f(sx + 2)} ${f(top + 16)} L${f(sx + sw / 2)} ${f(top + 4)} L${f(sx + sw - 2)} ${f(top + 16)} M${f(sx + sw / 2)} ${f(top + 4)} V${f(top + 17)}" fill="none" stroke="${THEME.outline}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>` +
       `<path d="M${f(sx + 2)} ${f(top + 16)} L${f(sx + sw / 2)} ${f(top + 4)} L${f(sx + sw - 2)} ${f(top + 16)} M${f(sx + sw / 2)} ${f(top + 4)} V${f(top + 17)}" fill="none" stroke="#3FA885" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${f(sx + sw / 2)}" cy="${f(top + 2)}" r="2.2" fill="#F5C04A" ${st(1.2)}/>`;
-    return s + this.fence(p).replace(this.lot(p), '').replace(/<text[^>]*>Скоро тут<\/text>/, `<text x="${x + w / 2}" y="${b - 18}" text-anchor="middle" font-size="9" font-weight="900" fill="${THEME.outline}">Строим!</text>`); },
+    return s + this.fence(p).replace(this.lot(p), '').replace(/<text[^>]*>[^<]*<\/text>/, `<text x="${x + w / 2}" y="${b - 18}" text-anchor="middle" font-size="9" font-weight="900" fill="${THEME.outline}">${Tr('Строим!')}</text>`); },
   col(p){ return { bridge:'#8FC9E8', fishpond:'#3FA885', rink:'#8C7FE0', greenhouse:'#7FCB8F', carousel:'#F08A4B' }[p.id] || '#F5C04A'; },
   /** Стадия 3: готовый объект. L — свет листа карты (окна, фонари, огоньки), ny — зимнее оформление. */
   done(p, L, ny){ const [x, y, w, h] = this.box(p), st = this.st.bind(this), O = THEME.outline, b = y + h, cx = x + w / 2, f = v => (+v).toFixed(1); const lights = L || { winR: [], glows: [], lamps: [], nyGlow: [] };
@@ -133,33 +133,33 @@ Object.assign(UI, {
     const B = Projects.B(), pic = el('div', { class: 'projpic' }), bar = el('div', { class: 'gbar' }, el('i')), info = el('div', { class: 'muted' }), btns = el('div', { class: 'row projbtns' });
     const draw = () => { const g = Projects.got(id), pr = Projects.price(id), stg = Projects.stage(id); pic.innerHTML = ProjArt.preview(p, Math.max(1, stg));
       bar.firstChild.style.width = Math.min(100, g / pr * 100) + '%';
-      info.textContent = !Projects.open(id) ? `Откроется на ${Projects.lv(id)}-м уровне династии.` : stg === 3 ? `Готово! ${p.who}: «${p.thanks}»`
-        : `Собрано ${g} из ${pr} монет. Тебе осталось внести ${Projects.left(id)} — жители добавляют от себя по ${Math.round(B.residents * 100)}% к каждому взносу.`;
+      info.textContent = !Projects.open(id) ? Tr(`Откроется на {a}-м уровне династии.`, { a: Projects.lv(id) }) : stg === 3 ? Tr(`Готово! {who}: «{thanks}»`, { who: p.who, thanks: p.thanks })
+        : Tr(`Собрано {g} из {a}. Тебе осталось внести {b} — жители добавляют от себя по {c}% к каждому взносу.`, { g, a: nw(pr, 'монеты', 'монет', 'монет'), b: Projects.left(id), c: Math.round(B.residents * 100) });
       btns.replaceChildren(); if (stg && stg < 3){ const give = n => () => { const r = Projects.give(id, n); if (r.error){ Sound.play('soft'); return this.toast(r.error); }
           this.updateCoins && this.updateCoins(); Sound.play(r.done ? 'fanfare' : 'coin');
-          if (r.done){ FX.burst(innerWidth / 2, innerHeight / 3, 26); this.toast(`${p.name} готов! ${p.who} говорит спасибо. Открытка — в альбоме.`); }
-          else this.toast(`+${r.n} 🪙 в проект${r.add ? `, жители добавили ${r.add}` : ''}.${r.grew ? ' На стройке поставили леса!' : ''}`);
+          if (r.done){ FX.burst(innerWidth / 2, innerHeight / 3, 26); this.toast(Tr(`{name} готов! {who} говорит спасибо. Открытка — в альбоме.`, { name: p.name, who: p.who })); }
+          else this.toast(Tr(`+{n} 🪙 в проект{a}.{b}`, { n: r.n, a: r.add ? Tr(`, жители добавили {add}`, { add: r.add }) : '', b: r.grew ? Tr(' На стройке поставили леса!') : '' }));
           draw(); this.current === 'town' && this.renderTown && this.renderTown(); }; // карта сама увидит новую стадию (Projects.sig в подписи кэша)
         for (const n of B.steps) btns.append(el('button', { class: 'btn small', text: `+${n} 🪙`, onclick: give(n) }));
-        btns.append(el('button', { class: 'btn small alt', text: 'Сколько есть', onclick: give('all') })); } };
+        btns.append(el('button', { class: 'btn small alt', text: Tr('Сколько есть'), onclick: give('all') })); } };
     draw();
     sh = this.sheet(el('div', { class: 'title', text: `${p.icon} ${p.name}` }), el('div', { class: 'sub', text: p.desc }), pic, bar, info, btns,
-      el('div', { class: 'row' }, el('button', { class: 'btn alt', text: 'Закрыть', onclick: () => sh.close() })));
+      el('div', { class: 'row' }, el('button', { class: 'btn alt', text: Tr('Закрыть'), onclick: () => sh.close() })));
     return sh; },
   /** Карточка на доске: открытый проект или следующий (когда откроется). */
-  projectCard(it, ctx){ if (it.next){ const p = it.next; return el('div', { class: 'order projcard' }, el('div', { class: 'who', text: `${p.icon} ${p.name}` }), el('div', { class: 'muted', text: `Откроется на ${Projects.lv(p.id)}-м уровне династии. ${p.desc}` })); }
+  projectCard(it, ctx){ if (it.next){ const p = it.next; return el('div', { class: 'order projcard' }, el('div', { class: 'who', text: `${p.icon} ${p.name}` }), el('div', { class: 'muted', text: Tr(`Откроется на {a}-м уровне династии. {desc}`, { a: Projects.lv(p.id), desc: p.desc }) })); }
     const p = it.p, g = Projects.got(p.id), pr = Projects.price(p.id), bar = el('div', { class: 'gbar' }, el('i', { style: `width:${Math.min(100, g / pr * 100)}%` }));
     return el('div', { class: 'order projcard' }, el('div', { class: 'who', text: `${p.icon} ${p.name} · ${p.who}` }), el('div', { class: 'txt', text: p.desc }), bar,
-      el('div', { class: 'row', style: 'justify-content:flex-start' }, el('button', { class: 'btn small', text: 'Открыть стройку', onclick: () => { ctx && ctx.close(); this.openProject(p.id); } }),
+      el('div', { class: 'row', style: 'justify-content:flex-start' }, el('button', { class: 'btn small', text: Tr('Открыть стройку'), onclick: () => { ctx && ctx.close(); this.openProject(p.id); } }),
         el('span', { class: 'muted', text: `  ${g} / ${pr} 🪙` }))); },
   /** Окно отделки комнаты: три уровня, что меняется и сколько стоит. Фон комнаты перерисуется один раз. */
   openFinish(r){ const R = ROOMS[r]; if (!R) return; let sh; const L = Finish.lv(r);
     const rows = [1, 2, 3].map(k => el('div', { class: 'lvrow' + (k <= L ? ' done' : k === L + 1 ? '' : ' locked') },
       el('span', { text: `${'★'.repeat(k)}${'☆'.repeat(3 - k)} ${FINISH_NAMES[k]} — ${FINISH_DESC[k]}` }),
       k <= L ? el('span', { class: 'muted', text: '✓' }) : k === L + 1 ? el('button', { class: 'btn small', text: `${BALANCE.spend.long.finish[k - 1]} 🪙`, onclick: () => { const res = Finish.buy(r);
-        if (res.error){ Sound.play('soft'); return this.toast(res.error); } Sound.play('fanfare'); this.updateCoins && this.updateCoins(); this.toast(`${R.name}: «${FINISH_NAMES[res.lv]}»! Комната стала уютнее.`);
+        if (res.error){ Sound.play('soft'); return this.toast(res.error); } Sound.play('fanfare'); this.updateCoins && this.updateCoins(); this.toast(Tr(`{name}: «{a}»! Комната стала уютнее.`, { name: R.name, a: FINISH_NAMES[res.lv] }));
         sh.close(); this.current === 'home' && this.renderHome && this.renderHome(); } }) : el('span', { class: 'muted', text: '🔒' })));
-    sh = this.sheet(el('div', { class: 'title', text: `🎨 Отделка: ${R.name}` }), el('div', { class: 'sub', text: 'Только красота: меняются стены, пол, окно и свет. Места для котов и декора остаются свободными.' }),
-      el('div', { class: 'box' }, ...rows), el('div', { class: 'row' }, el('button', { class: 'btn alt', text: 'Закрыть', onclick: () => sh.close() })));
+    sh = this.sheet(el('div', { class: 'title', text: Tr(`🎨 Отделка: {name}`, { name: R.name }) }), el('div', { class: 'sub', text: Tr('Только красота: меняются стены, пол, окно и свет. Места для котов и декора остаются свободными.') }),
+      el('div', { class: 'box' }, ...rows), el('div', { class: 'row' }, el('button', { class: 'btn alt', text: Tr('Закрыть'), onclick: () => sh.close() })));
     return sh; },
 });

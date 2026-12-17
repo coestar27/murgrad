@@ -5,9 +5,9 @@ const Season = {
   force: null,
   /** Сезон по настоящему календарю: winter (дек–фев), spring, summer, autumn. */
   id(d = new Date()){ if (this.force) return this.force; const m = d.getMonth(); return m === 11 || m < 2 ? 'winter' : m < 5 ? 'spring' : m < 8 ? 'summer' : 'autumn'; },
-  name(id = this.id()){ return { winter:'Зима', spring:'Весна', summer:'Лето', autumn:'Осень' }[id]; },
-  text(id = this.id()){ return { winter:'Снег на крышах, огоньки в окнах. Новогоднее убранство — часть всей зимы.', spring:'Цветёт сирень и вишня, в саду всё растёт быстрее.',
-    summer:'Яркое солнце и Летний фестиваль: на ярмарке всё дешевле.', autumn:'Листопад и урожай: в саду собирают больше.' }[id]; },
+  name(id = this.id()){ return { winter:Tr('Зима'), spring:Tr('Весна'), summer:Tr('Лето'), autumn:Tr('Осень') }[id]; },
+  text(id = this.id()){ return { winter:Tr('Снег на крышах, огоньки в окнах. Новогоднее убранство — часть всей зимы.'), spring:Tr('Цветёт сирень и вишня, в саду всё растёт быстрее.'),
+    summer:Tr('Яркое солнце и Летний фестиваль: на ярмарке всё дешевле.'), autumn:Tr('Листопад и урожай: в саду собирают больше.') }[id]; },
   /** Летний фестиваль — скидка на ярмарке. */
   festival(){ return this.id() === 'summer'; },
 };

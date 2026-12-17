@@ -1,0 +1,1125 @@
+/* Тема: все цвета интерфейса — CSS-переменные. Время суток = смена набора переменных (этап 6). */
+:root{
+  --bg:#EEE9F6; --ink:#2E2340; --outline:#2B1F35;
+  --orange:#F08A4B; --violet:#5B4BC4; --mint:#3FA885; --pink:#E86A86; --yellow:#F5C04A;
+  --grass:#BFE3A8; --road:#F3E6CC; --water:#8FC9E8;
+  --card:#FFFFFF; --muted:#8C82A3; --soft:#DCD3EC;
+  --r-common:#8C82A3; --r-uncommon:#1F7A57; --r-rare:#4B3BB4; --r-legendary:#F5C04A;
+  --nav-h:64px;
+}
+:root[data-time="night"]{ --bg:#2F2A45; --ink:#F1ECFA; --card:#3C3558; --muted:#B3A9CC; --soft:#4A4268; }
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+  font-family:Nunito,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-weight:700}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+#app{max-width:480px;margin:0 auto;min-height:100%;position:relative;padding-bottom:calc(var(--nav-h) + env(safe-area-inset-bottom))}
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:var(--bg)}
+.logo{font-size:24px;font-weight:900;letter-spacing:.5px;user-select:none}
+.logo b{color:var(--violet)}
+.lw{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.betatag{display:inline-block;vertical-align:4px;margin-left:5px;padding:2px 5px 1px;border:2px solid var(--ink,#2B1F35);border-radius:7px;background:#E2453C;color:#fff;font-size:10px;font-weight:900;letter-spacing:.8px;line-height:1.1;transform:rotate(-6deg)}
+.dyn{border:2px solid var(--ink,#2B1F35);border-radius:9px;background:#fff;font-size:10px;font-weight:900;line-height:1;font-family:inherit;padding:2px 5px;display:flex;align-items:center;gap:5px;cursor:pointer;color:var(--ink,#2B1F35);white-space:nowrap}
+.dyn i{display:block;width:30px;height:6px;border-radius:4px;background:#EEE6F6;overflow:hidden}.dyn i b{display:block;height:100%;background:linear-gradient(90deg,#B07CFF,#FF8FC8,#F5C04A)}
+.throne{display:flex;gap:10px;overflow-x:auto;padding:6px 2px 10px}
+.throne .tc{flex:0 0 132px;border:3px solid #2B1F35;border-radius:16px;padding:6px;text-align:center;cursor:pointer;background:radial-gradient(circle at 50% 30%,#FFF6DA,#F1E4FF 70%)}
+.throne .tc .art{width:110px;height:106px;margin:0 auto}.throne .tc .nm{font-weight:900;font-size:13px}.throne .tc .ab{font-size:11px;color:var(--muted,#7A6E8A)}
+.mythcx .art.sil svg{filter:brightness(0) opacity(.35)}
+.gdl{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.gde{display:flex;align-items:center;gap:6px;border:2.5px solid #2B1F35;border-radius:12px;background:#fff;padding:8px;font-family:inherit;text-align:left;cursor:pointer;color:#2B1F35}
+.gde .ic{font-size:20px}.gde .gt{flex:1;font-weight:800;font-size:13px}.gde .gs{font-size:10px;font-weight:800;color:#7A6E8A}
+.gde.locked{background:#EEE8F3;opacity:.75}.gde.teaser{background:#FFF8E6}.gde.full:not(.rd) .gs{color:#C0367A}.gde.rd .gs{color:#1F7A57}
+.gdsil{font-size:64px;text-align:center;filter:grayscale(1) brightness(.3) opacity(.35);margin:6px 0}
+.gdul{margin:4px 0 8px;padding-left:20px}.gdul li{margin:3px 0}
+.bld.gdhl{animation:gdhl .6s ease-in-out 4}@keyframes gdhl{50%{opacity:.55}}
+.lvlrow{display:flex;justify-content:space-between;font-size:13px;padding:4px 0;border-bottom:1px dashed #E2D8EE}
+.coins{display:flex;align-items:center;gap:6px;background:var(--card);border:3px solid var(--outline);border-radius:999px;padding:3px 12px 3px 6px;font-weight:900}
+.screen{display:none;padding:4px 14px 20px}
+.screen.on{display:block}
+h2{font-size:20px;font-weight:900;margin:6px 2px 12px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.card{background:var(--card);border:3px solid var(--outline);border-radius:20px;padding:8px 8px 10px;text-align:center;box-shadow:0 4px 0 var(--outline)}
+.card:active{transform:translateY(2px);box-shadow:0 2px 0 var(--outline)}
+.art svg{width:100%;height:auto;display:block}
+:root{--md:155,130,230}/* полировка C: мягкий медальон за котом в карточке (фон CSS, без SVG-узлов); у редких — оттенок редкости */.card>.art{background:radial-gradient(circle closest-side at 50% 54%,rgba(var(--md),.13) 0 78%,rgba(var(--md),.06) 79% 88%,rgba(var(--md),0) 89%)}.md-uncommon{--md:31,140,100}.md-rare{--md:90,75,200}.md-legendary{--md:240,180,60}.md-mythic{--md:60,150,160}
+.nm{font-size:16px;font-weight:900;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rar{display:inline-block;font-size:12px;padding:1px 8px;border-radius:999px;color:#fff;margin-top:3px}
+.rar.common{background:var(--r-common)} .rar.uncommon{background:var(--r-uncommon)}
+.rar.rare{background:var(--r-rare)} .rar.legendary{background:var(--r-legendary);color:var(--outline)}
+.rar.mythic{background:linear-gradient(90deg,#16707A,#6236B0);color:#fff;box-shadow:0 0 0 2px #9ADBC0}
+.placeholder{background:var(--card);border:3px dashed var(--soft);border-radius:20px;padding:28px 18px;text-align:center;color:var(--muted)}
+nav.bottom{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;justify-content:center;background:var(--card);border-top:3px solid var(--outline);padding-bottom:env(safe-area-inset-bottom)}
+nav.bottom .in{display:flex;width:100%;max-width:480px}
+nav.bottom button{flex:1;height:var(--nav-h);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;color:var(--muted)}
+nav.bottom button.on{color:var(--violet)}
+nav.bottom svg{width:28px;height:28px}
+.sheet-bg{position:fixed;inset:0;z-index:10;background:rgba(43,31,53,.45);display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:100%;max-width:480px;max-height:92vh;overflow:auto;border:3px solid var(--outline);border-bottom:0;border-radius:24px 24px 0 0;padding:14px 16px 28px}
+.sheet .big svg{width:220px;height:auto;display:block;margin:0 auto}
+/* полировка C: медальон за котом в карточке кота, тот же оттенок редкости */.sheet .big{background:radial-gradient(circle 112px at 50% 55%,rgba(var(--md),.14) 0 86%,rgba(var(--md),.06) 87% 95%,rgba(var(--md),0) 96%)}
+.sheet .title{font-size:24px;font-weight:900;text-align:center}
+.sheet .sub{color:var(--muted);text-align:center;font-size:14px;margin:2px 0 8px}
+.sheet .caption{text-align:center;font-size:14px;font-style:italic;margin:-4px 0 8px;color:var(--violet)}
+.genes{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}
+.genes td{padding:5px 4px;border-top:2px solid var(--soft);vertical-align:middle}
+.genes td.gn{color:var(--muted);width:34%;font-size:12px}
+.slot{display:inline-flex;min-width:30px;height:26px;align-items:center;justify-content:center;padding:0 7px;margin-left:4px;border-radius:9px;border:2.5px solid var(--outline);font-size:12px;background:var(--card)}
+.slot.shown{background:var(--yellow)}
+.slot.known{opacity:.55}
+.slot.unknown{border-style:solid;color:var(--violet);font-size:15px;font-weight:900}
+.slot.hypo{border-style:dashed}
+.chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.chip{background:var(--card);border:2.5px solid var(--outline);border-radius:999px;padding:2px 10px;font-size:13px}
+.btn{display:inline-block;background:var(--violet);color:#fff;border:3px solid var(--outline);border-radius:14px;padding:9px 16px;font-weight:900;box-shadow:0 3px 0 var(--outline);margin:4px}
+.btn.alt{background:var(--card);color:var(--ink)}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--outline)}
+textarea{width:100%;min-height:90px;border:3px solid var(--outline);border-radius:12px;padding:8px;font:inherit;font-size:13px;background:var(--card);color:var(--ink)}
+#toast{width:max-content;max-width:min(86vw,340px);text-align:center;line-height:1.3;box-shadow:0 4px 14px rgba(43,31,53,.25);position:fixed;left:50%;bottom:calc(var(--nav-h) + 10px);transform:translateX(-50%) translateY(20px);opacity:0;z-index:20;background:var(--outline);color:#fff;padding:9px 16px;border-radius:14px;font-size:14px;transition:.25s;pointer-events:none;max-width:90vw;text-align:center}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+#toast.top{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 10px)} /* правки 5: класс .top ставит UI.toast, если открыто окно (вместо :has для iOS < 15.4) */
+#debug pre{white-space:pre-wrap;font-size:12px;background:var(--card);border:2px solid var(--soft);border-radius:10px;padding:8px;max-height:50vh;overflow:auto}
+.hidden{display:none!important}
+.slot.click{cursor:pointer;box-shadow:0 2px 0 var(--outline)}
+.slot.hypo{color:var(--violet);background:var(--card)}
+.slot.hypo.sure{border-color:var(--violet)}
+.coach{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:3px solid var(--outline);border-radius:18px;padding:10px 12px;margin:4px 0 12px;font-size:14px;box-shadow:0 3px 0 var(--outline)}
+.coach svg{flex:0 0 44px;width:44px;height:44px}
+.order{background:var(--card);border:3px solid var(--outline);border-radius:18px;padding:10px 12px;margin-bottom:10px;box-shadow:0 3px 0 var(--outline)}
+.order .who{font-size:12px;color:var(--muted)} .order .txt{margin:3px 0 6px}
+.order.glow{border-color:var(--violet);box-shadow:0 0 0 4px var(--yellow),0 3px 0 var(--outline)}
+.badge{display:inline-block;font-size:11px;padding:1px 7px;border-radius:999px;background:var(--soft);color:var(--ink);margin-top:3px}
+.card{position:relative}
+.card .grow{position:absolute;top:6px;left:6px;background:var(--mint);color:#fff}
+.pair{display:grid;grid-template-columns:1fr 34px 1fr;align-items:center;gap:4px}
+.pair .heart{text-align:center;color:var(--pink);font-size:26px}
+.pslot{background:var(--card);border:3px dashed var(--muted);border-radius:18px;padding:6px;min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--muted)}
+.pslot.full{border-style:solid;border-color:var(--outline);color:var(--ink)}
+.pslot svg{width:110px;height:auto}.pslot .pempty svg{width:96px;margin-bottom:4px}
+.pa svg{width:100%;height:auto;display:block}
+.box{background:var(--card);border:3px solid var(--outline);border-radius:18px;padding:10px;margin-top:12px}
+.box h3{margin:0 0 6px;font-size:16px;font-weight:900}
+.muted{color:var(--muted);font-size:13px}
+.prev{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;font-size:12px;color:var(--muted)}
+.prev svg{width:100%;height:auto}
+.odds{width:100%;border-collapse:collapse;font-size:13px}
+.odds td{border-top:2px solid var(--soft);padding:5px 3px;vertical-align:top}
+.odds td:first-child{color:var(--muted);width:28%}
+.odd{display:inline-block;margin:1px 3px 1px 0;padding:1px 7px;border-radius:9px;background:var(--bg);white-space:nowrap}
+.odd.sure{background:var(--yellow)} .odd.hy{outline:2px dashed var(--violet)}
+.toggle{display:flex;align-items:center;gap:8px;font-size:14px;margin:6px 0}
+.toggle input{width:22px;height:22px;accent-color:var(--violet)}
+.row{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+.btn.small{padding:4px 9px;font-size:12px;border-radius:10px;box-shadow:0 2px 0 var(--outline);margin:0}
+.btn.big{font-size:18px;padding:12px 26px;background:var(--pink)}
+.btn[disabled]{opacity:.45}
+.reveal{background:var(--yellow);border:3px solid var(--outline);border-radius:16px;padding:8px 10px;margin:8px 0;font-size:14px}
+.tree{display:flex;flex-direction:column;gap:10px;align-items:center}
+.tree .lvl{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.pnode{background:var(--card);border:3px solid var(--outline);border-radius:14px;padding:4px;width:84px;text-align:center;font-size:11px}
+.pnode svg{width:70px;height:auto}
+.pnode.hl{background:var(--yellow);box-shadow:0 0 0 3px var(--pink)}
+.pnode.none{border-style:dashed;color:var(--muted);padding:14px 4px}
+.pnode .n{font-size:13px;font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pz{position:fixed;inset:0;z-index:12;background:var(--bg);overflow:auto;padding:10px 12px 24px}
+.pz .in{max-width:480px;margin:0 auto}
+.pz .hdr{display:flex;align-items:center;gap:8px}
+.pz .hdr svg{width:56px;height:auto}
+.pz .board svg{width:100%;height:auto;display:block;touch-action:manipulation}
+.stars{font-size:30px;letter-spacing:4px;color:var(--yellow);-webkit-text-stroke:1.5px var(--outline);text-align:center}
+.stars .off{color:var(--soft)}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:30}
+#fx .pt{position:absolute;left:0;top:0;will-change:transform,opacity}
+.celebrate{position:fixed;inset:0;z-index:25;display:flex;align-items:center;justify-content:center;background:rgba(43,31,53,.35)}
+.celebrate .c{background:var(--card);border:4px solid var(--outline);border-radius:26px;padding:18px 20px;max-width:340px;text-align:center;animation:pop .45s cubic-bezier(.34,1.56,.64,1)}
+.celebrate .t{font-size:26px;font-weight:900;color:var(--violet)}
+.cat .twinkle{animation:twinkle 2.8s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.cat .fxp{animation:fxfloat 3.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.cat .fxs{animation:fxshim 3.2s ease-in-out infinite}
+.cat .myrot{animation:myrot 40s linear infinite;transform-origin:100px 108px}
+.cat .myrot2{animation:myrot 26s linear infinite reverse;transform-origin:100px 108px}
+.cat .mypulse{animation:mypulse 3.4s ease-in-out infinite;transform-origin:100px 108px}
+.cat .myfl{animation:myfl 3.8s ease-in infinite;opacity:0}
+@keyframes myrot{to{transform:rotate(360deg)}}
+@keyframes mypulse{0%,100%{opacity:.75;transform:scale(.96)}50%{opacity:1;transform:scale(1.04)}}
+@keyframes myfl{0%{opacity:0;transform:translateY(0)}20%{opacity:1}100%{opacity:0;transform:translateY(-70px)}}
+.cat .snf{animation:snf 4s linear infinite;opacity:0}
+@keyframes snf{0%{opacity:0;transform:translate(0,0)}15%{opacity:1}50%{transform:translate(6px,45px)}85%{opacity:1}100%{opacity:0;transform:translate(-4px,95px)}}
+@media (prefers-reduced-motion:reduce){ .cat .myrot,.cat .myrot2,.cat .mypulse,.cat .myfl,.cat .snf{animation:none} .cat .myfl,.cat .snf{opacity:.8} }
+@keyframes fxfloat{0%,100%{transform:translateY(0) rotate(0);opacity:1}50%{transform:translateY(-6px) rotate(8deg);opacity:.65}}
+/* полировка C: группа частиц плывёт целиком — без поворота */.cat .fxg{animation-name:fxfloatg}@keyframes fxfloatg{0%,100%{transform:translateY(0);opacity:1}50%{transform:translateY(-5px);opacity:.6}}
+@keyframes fxshim{0%,100%{opacity:.15}50%{opacity:.6}}
+@keyframes twinkle{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.7) rotate(20deg);opacity:.75}}
+.celebrate.rare .c,.celebrate.legendary .c{border-color:var(--r-rare);position:relative;overflow:hidden}
+.celebrate.legendary .c{border-color:var(--r-legendary)}
+.celebrate .rays{position:absolute;left:50%;top:38%;width:520px;height:520px;margin:-260px 0 0 -260px;z-index:0;pointer-events:none;border-radius:50%;opacity:.5;
+  background:repeating-conic-gradient(from 0deg,#FFF4C7 0 10deg,transparent 10deg 30deg);animation:rays 14s linear infinite}
+.celebrate.legendary .rays{background:repeating-conic-gradient(from 0deg,#F5C04A66 0 10deg,transparent 10deg 30deg);opacity:.7}
+.celebrate .c > *:not(.rays){position:relative;z-index:1}
+@keyframes rays{to{transform:rotate(360deg)}}
+.celebrate .why{font-size:13px;color:var(--muted, #6d6385);margin:4px 0}
+.rarfilter{margin:4px 0 10px}
+.rarfilter .chip.on{background:var(--violet);color:#fff}
+.gb{margin-bottom:12px}
+.gb .row2{display:flex;gap:10px;align-items:center;border-top:2px dashed #d9d1ea;padding:8px 0}
+.gb .row2 .art{width:64px;height:64px;flex:0 0 64px}
+.gb .row2 .q{width:64px;height:64px;flex:0 0 64px;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:900;color:#b9aed2;border:3px dashed #cfc5e3;border-radius:16px}
+.gb .dom{font-size:12px;color:var(--violet);font-weight:800}
+.gb .d{font-size:13px}
+.bar{height:12px;border:2.5px solid var(--outline);border-radius:99px;background:var(--card);overflow:hidden;margin:6px 0 12px}
+.bar > i{display:block;height:100%;background:var(--mint)}
+@keyframes pop{0%{transform:scale(.3);opacity:0}100%{transform:scale(1);opacity:1}}
+.pop{animation:pop .5s cubic-bezier(.34,1.56,.64,1) both}
+/* этап 3: отклик и переходы */
+#fx .pt.num{font-weight:900;font-size:20px;-webkit-text-stroke:1px var(--outline);white-space:nowrap}
+.screen.on{animation:scrIn .26s cubic-bezier(.34,1.4,.64,1)}
+@keyframes scrIn{0%{opacity:0;transform:translateY(10px)}100%{opacity:1;transform:none}}
+.sheet-bg{animation:fadeIn .2s ease-out} .sheet{animation:sheetUp .32s cubic-bezier(.34,1.3,.64,1)}
+@keyframes fadeIn{0%{opacity:0}100%{opacity:1}}
+@keyframes sheetUp{0%{transform:translateY(60%)}100%{transform:none}}
+.top .right{display:flex;align-items:center;gap:8px}
+.gear{width:40px;height:40px;display:flex;align-items:center;justify-content:center;background:var(--card);border:3px solid var(--outline);border-radius:999px}
+.gear svg{width:22px;height:22px}
+.gear.setbtn svg{width:24px;height:24px}
+.top{gap:8px}.top .right{flex:0 0 auto;gap:6px}.lw{min-width:0;flex:0 1 auto}
+@media (max-width:360px){ .logo{font-size:21px} .gear{width:36px;height:36px} .coins{padding-left:6px;padding-right:8px} }
+.gear.off svg .wave{display:none}
+#devbar{position:sticky;top:0;z-index:6;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;padding:5px 10px;background:repeating-linear-gradient(45deg,#2B1F35 0 12px,#3B2E6E 12px 24px);color:#FFF1C9;font-weight:900;font-size:13px}
+#devbar .btn{padding:3px 10px;font-size:12px}
+#devbar.hidden{display:none}
+.devmark{display:inline-block;margin-left:4px;font-size:13px}
+.chip.t-uncommon{background:var(--r-uncommon);color:#fff;border-color:#2B1F35} .chip.t-rare{background:var(--r-rare);color:#fff} .chip.t-legendary{background:var(--r-legendary);color:#2B1F35}
+.chip.t-mythic{background:linear-gradient(90deg,#16707A,#6236B0);color:#fff}
+.chip.t-uncommon.on,.chip.t-rare.on,.chip.t-legendary.on,.chip.t-mythic.on{outline:3px solid #2B1F35;outline-offset:1px;box-shadow:0 0 0 5px rgba(245,192,74,.45)}
+.agebox{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:-2px 0 8px;font-size:13px}
+.agebox b{color:var(--violet)}
+.coins.bump{animation:bump .4s cubic-bezier(.34,1.56,.64,1)}
+@keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.18)}100%{transform:scale(1)}}
+.setrow{display:flex;align-items:center;gap:10px;margin:12px 4px;font-size:15px}
+.setrow span{flex:0 0 90px}
+.setrow input[type=range]{flex:1;accent-color:var(--violet);height:28px}
+.setrow input[type=checkbox]{width:24px;height:24px;accent-color:var(--violet)}
+.pnode.hl{animation:glow 1.1s ease-in-out infinite alternate}
+@keyframes glow{0%{box-shadow:0 0 0 3px var(--pink)}100%{box-shadow:0 0 0 7px var(--pink)}}
+.order.glow{animation:glowO 1.2s ease-in-out infinite alternate}
+@keyframes glowO{0%{box-shadow:0 0 0 3px var(--yellow),0 3px 0 var(--outline)}100%{box-shadow:0 0 0 7px var(--yellow),0 3px 0 var(--outline)}}
+.big .cat, .pz .hdr .cat{cursor:pointer}
+.stars span{display:inline-block}
+.celebrate .cel{width:160px;margin:4px auto 0}
+.celebrate .cel svg{width:100%;height:auto;display:block}
+input.name{font:inherit;font-size:18px;border:3px solid var(--outline);border-radius:12px;padding:6px 10px;width:70%;background:var(--card);color:var(--ink)}
+.order.weird{border-color:var(--violet,#5B4BC4)}
+.order.weird .who{color:#5B4BC4;font-weight:800}
+.tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.cdx{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px} .cdxe .nm,.cdxe .hint{overflow-wrap:anywhere}
+.cdxe{background:var(--card);border:3px solid var(--outline);border-radius:18px;padding:8px;text-align:center;box-shadow:0 3px 0 var(--outline)}
+.cdxe .art{max-width:110px;margin:0 auto}.cdxe .art{background:radial-gradient(circle closest-side at 50% 54%,rgba(var(--md),.12) 0 78%,rgba(var(--md),.05) 79% 88%,rgba(var(--md),0) 89%)}.cdxe.on .art{--md:240,180,60} /* полировка C: медальон, у открытых — золотистый */
+.cdxe .k{font-size:11px;color:var(--muted)} .cdxe .nm{font-weight:900}
+.cdxe .hint{font-size:12px;margin-top:3px;line-height:1.3}
+.cdxe:not(.on){border-style:dashed;box-shadow:none}
+.sil svg{filter:brightness(0);opacity:.16}
+.lvrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px}
+.pz .hdr .pa{flex:0 0 auto} .pz .hdr > div:last-child{flex:1;min-width:0} .pz .hdr.two svg{width:44px}
+/* этап 6: комната-питомник, город, коллекция */
+.room{position:relative;border:3px solid var(--outline);border-radius:20px;overflow:hidden;box-shadow:0 4px 0 var(--outline);background:#F6E7D8;margin-bottom:8px}
+.room .rtw{animation:rtw 2.4s ease-in-out infinite}.room .rtw1{animation-delay:-.8s}.room .rtw2{animation-delay:-1.6s}
+@keyframes rtw{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){ .room .rtw{animation:none} }
+.room{touch-action:pan-y} .room svg.rm{display:block;width:100%;height:auto;touch-action:pan-y}
+/* игра 3.2: выключатель света в комнате (вечером и ночью) */
+.room .lightbtn{position:absolute;top:8px;right:8px;z-index:3;font-weight:800;box-shadow:0 2px 0 var(--outline);cursor:pointer}
+.room .lightbtn.off{background:#2F2A55;color:#FFF1C9}
+.sprite{cursor:pointer}
+.sprite .hop{transform-box:fill-box}
+.sprite .br{transform-box:fill-box;transform-origin:50% 100%;animation:breathe 3.2s ease-in-out infinite}
+@keyframes breathe{0%,100%{transform:scale(1,1)}50%{transform:scale(.985,1.025)}}
+.sprite.play .br{animation:playhop 2.6s ease-in-out infinite}
+@keyframes playhop{0%,62%,100%{transform:none}70%{transform:translateY(-9%) scale(.97,1.04)}78%{transform:translateY(0) scale(1.05,.95)}84%{transform:none}}
+.sprite.work .br{animation:workbob 1.6s ease-in-out infinite}
+/* причуды в поведении (дополнение 1) */
+.sprite.q-dog .tail{transform-box:view-box;transform-origin:132px 178px;animation:wag .35s ease-in-out infinite alternate}
+.sprite.q-wag .tail{transform-box:view-box;transform-origin:132px 178px;animation:wag .18s ease-in-out 6 alternate}
+@keyframes wag{from{transform:rotate(-12deg)}to{transform:rotate(14deg)}}
+.sprite.q-pounce .br{animation:pounce 4.5s ease-in-out infinite}
+@keyframes pounce{0%,80%,100%{transform:none}84%{transform:scale(1.06,.9)}90%{transform:translate(8%,-14%) rotate(8deg)}95%{transform:translate(12%,0) scale(1.05,.95)}}
+.sprite .think{animation:think 5s ease-in-out infinite}
+@keyframes think{0%,40%{opacity:0}50%,90%{opacity:1}100%{opacity:0}}
+@keyframes workbob{0%,100%{transform:none}50%{transform:translateY(-4%) rotate(-3deg)}}
+/* правки 3.2: «жизнь в покое» больших котов — CSS вместо JS. --cd — своя задержка у каждого кота; .vis — кот виден на экране;
+   .blk / .ear — короткий класс от таймера Anim (моргнуть, дёрнуть ушком). Коты в списках (без .alive) стоят спокойно. */
+.alive.vis .breath{transform-box:view-box;transform-origin:100px 190px;animation:cbreath 4.4s ease-in-out var(--cd,0s) infinite alternate}
+@keyframes cbreath{from{transform:scale(1.02,.98)}to{transform:scale(.98,1.02)}}
+.alive.vis .tail{transform-box:view-box;transform-origin:132px 178px;animation:ctail 5.6s ease-in-out var(--cd,0s) infinite}
+@keyframes ctail{0%,100%{transform:rotate(-4deg)}22%{transform:rotate(1deg)}30%{transform:rotate(-.5deg)}55%{transform:rotate(5deg)}78%{transform:rotate(0deg)}}
+.alive.blk .blink{display:inline!important}
+.alive.ear .ear-r{transform-box:view-box;transform-origin:80px 62px;animation:cear .28s ease-in-out}
+@keyframes cear{0%,100%{transform:none}50%{transform:rotate(-13deg)}}
+@media (prefers-reduced-motion:reduce){ .alive.vis .breath,.alive.vis .tail{animation:none} }
+.townmap .owner{font:900 10px Nunito,system-ui,sans-serif;fill:#E86A86;stroke:#fff;stroke-width:3px;paint-order:stroke;pointer-events:none}
+.tsign{display:inline-block;margin:6px 0 0;padding:4px 12px;background:#F3E6CC;border:3px solid var(--outline);border-radius:10px;font-weight:800;font-size:14px;color:#2E2340}
+.zz{font:900 13px Nunito,system-ui,sans-serif;fill:#5B4BC4;stroke:#fff;stroke-width:3px;paint-order:stroke;animation:zz 3s ease-in-out infinite;transform-box:fill-box}
+@keyframes zz{0%{opacity:0;transform:translate(0,4px)}30%{opacity:1}100%{opacity:0;transform:translate(6px,-14px)}}
+.room .cell{fill:rgba(255,255,255,.18);stroke:#5B4BC4;stroke-width:2;stroke-dasharray:5 4;cursor:pointer}
+.room .cell.full{fill:rgba(91,75,196,.12)}
+.room .cell.sel{fill:rgba(245,192,74,.35)}
+/* волна 1: свободная расстановка декора */
+.room.edit{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.room.edit .dk{cursor:grab}.room.dragging .dk.mv{cursor:grabbing;opacity:.88}.room .dk.bad{opacity:.4}
+.room .dmark{fill:rgba(255,255,255,.22);stroke:#5B4BC4;stroke-width:2;stroke-dasharray:5 4;pointer-events:none}.room.dragging .dmark{opacity:0}
+.dsel{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0;padding:8px 10px;border:2px solid var(--outline);border-radius:14px;background:#fff}
+.dsel b{margin-right:2px}.dsel .muted{flex:1 1 auto}
+.tray{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.tray .chip.on{background:var(--yellow)}
+.shop{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.shop .it{background:var(--card);border:3px solid var(--outline);border-radius:16px;padding:6px 8px 8px;text-align:center}
+.shop .it svg{width:100%;height:auto;max-height:84px}
+.shop .it .d{font-size:12px;color:var(--muted);min-height:32px}
+.townmap{position:relative;border:3px solid var(--outline);border-radius:20px;overflow:hidden;box-shadow:0 4px 0 var(--outline);margin-bottom:8px;
+  --t-grass:#BFE3A8;--t-road:#F3E6CC;--t-water:#8FC9E8;--t-win:#CFE8F7;--t-tint:#FFFFFF;--t-tint-o:0;--t-lamp:0}
+/* Город слоями (производительность): основа (.tbase) — неподвижная, рисуется один раз и браузером кэшируется как отдельный слой;
+   живой слой (.tlive) — лодки, дым, блики, кроны; свет фазы (.tlight) — свой слой на каждую фазу, при смене фазы меняется
+   только его opacity (без перерисовки города); верх (.ttop) — коты и «!». Основа от фазы не зависит. */
+.townmap .tstack{position:relative;width:1440px;height:780px}
+.townmap .tstack>svg,.townmap .tsheet>svg{position:absolute;left:0;top:0}
+/* волна 2: карта ×2 из листов. Лист вне экрана не рисуется (visibility) и не анимируется */
+.townmap .tsheet{position:absolute;overflow:hidden;contain:layout paint;content-visibility:auto} /* правки 3.3: лист вне экрана браузер не раскладывает */
+.townmap .tsheet.off{visibility:hidden}
+.townmap .tsheet.off *{animation-play-state:paused !important}
+/* виньетка — один слой поверх окна карты (без шва между листами), сила — по фазе суток */
+.townmap .tvig{position:absolute;left:0;right:0;bottom:0;top:var(--tnav-h,38px);pointer-events:none;background:radial-gradient(ellipse 75% 70% at 50% 50%,transparent 55%,rgba(43,31,53,.42));opacity:0;transition:opacity var(--fade,25s) ease-in-out}
+.townmap[data-time=morning] .tvig{opacity:.12}.townmap[data-time=sunset] .tvig{opacity:.3}.townmap[data-time=night] .tvig{opacity:.75}
+.townmap .tnav{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:6px 8px;background:var(--card);border-bottom:3px solid var(--outline);height:38px;box-sizing:border-box;align-items:center}
+.townmap .tnav::-webkit-scrollbar{display:none}
+.townmap .tnav .chip{flex:none;font-weight:800;font-size:12.5px;cursor:pointer;color:var(--ink,#2B1F35)}
+.townmap .tnav .chip:active{transform:translateY(1px)}
+.townmap .tbase,.townmap .tlive,.townmap .ttop{will-change:transform}
+.townmap .tlive,.townmap .ttop,.townmap .tlight{pointer-events:none}
+.townmap .tlive .tobj,.townmap .ttop .locked,.townmap .tsprites .sprite{pointer-events:visiblePainted}
+.townmap .tsprites{position:absolute;left:0;top:0;width:1440px;height:780px;pointer-events:none}
+.townmap .tspr{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+.townmap .tspr.walk{will-change:transform}
+.townmap .tlight{will-change:opacity;transition:opacity var(--fade,25s) ease-in-out}
+@media (prefers-reduced-motion:reduce){ .townmap .tlight{transition:none} }
+.room .phasefade{position:absolute;inset:0;pointer-events:none;animation:phasefade 25s ease-in-out forwards}
+.room .phasefade svg{display:block;width:100%;height:auto}
+@keyframes phasefade{from{opacity:1}to{opacity:0}}
+.gear.daybtn{position:relative}
+.gear.daybtn svg{width:24px;height:24px}
+.gear.daybtn .dauto{position:absolute;right:-3px;bottom:-3px;width:15px;height:15px;border:2px solid var(--outline,#2B1F35);border-radius:50%;background:#fff;font-size:8px;font-weight:900;line-height:11px;font-style:normal;color:#2B1F35;text-align:center}
+.townmap .tscroll{overflow:auto;height:min(62vh,460px);-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scrollbar-width:none;cursor:grab}
+.townmap .tscroll::-webkit-scrollbar{display:none}
+.townmap svg{display:block;max-width:none;touch-action:pan-x pan-y}
+.townmap .locked{cursor:pointer}
+.townmap .lk{font:900 11px Nunito,system-ui,sans-serif;fill:#fff;stroke:#2B1F35;stroke-width:3px;paint-order:stroke}
+.townmap .tobj{cursor:pointer;transform-box:fill-box;transform-origin:50% 100%}
+.townmap .pigeon.go{animation:pfly 2.6s ease-in-out}
+@keyframes pfly{0%{transform:none}30%{transform:translate(30px,-80px) rotate(-20deg);opacity:.2}60%{transform:translate(-20px,-60px);opacity:0}100%{transform:none;opacity:1}}
+.townmap .fountain .spray{transform-box:fill-box;transform-origin:50% 100%}
+.townmap .fountain.go .spray{animation:spray 1.4s ease-out}
+@keyframes spray{0%{transform:scale(1)}30%{transform:scale(1.7,2.2)}100%{transform:scale(1)}}
+.townmap .wvane.go{animation:vane 1.6s cubic-bezier(.2,.8,.3,1)}
+.townmap .wvane{transform-box:view-box}
+@keyframes vane{to{transform:rotate(720deg)}}
+.townmap .boat.go{animation:boathorn 1.8s ease-in-out}
+@keyframes boathorn{0%,100%{transform:none}25%{transform:translateY(-6px) rotate(-4deg)}50%{transform:translateY(2px) rotate(3deg)}75%{transform:translateY(-3px)}}
+.townmap .lamp.lit .halo{opacity:.6 !important}
+.townmap .lamp.go{animation:flick .6s steps(3)}
+@keyframes flick{50%{opacity:.4}}
+.townmap .lighthouse.go .beam{animation:beam 1.6s ease-in-out}
+@keyframes beam{50%{opacity:.9;transform:scale(2.2)}}
+.townmap .lighthouse .beam{transform-box:fill-box;transform-origin:50% 50%}
+/* Art: тени от солнца — солнце слева, тени ложатся вправо-назад (основа города неподвижна — тень дневная; ночью её гасит слой света) */
+.townmap{--t-cast:skewX(-38deg) scaleY(.3);--t-cast-o:.17;--t-tx:4px}
+.townmap .cast{transform-box:fill-box;transform-origin:0 100%;transform:var(--t-cast);opacity:var(--t-cast-o)}
+.townmap .cast-t{transform:translateX(var(--t-tx));opacity:calc(var(--t-cast-o) * 5)}
+.townmap .night-only{opacity:var(--t-lamp)}
+/* Новогодний Мурград: снег на земле, снегопад, мигающие огоньки, подарок под ёлкой */
+.townmap.ny{--t-grass:#EAF0F8;--t-road:#EFE8DC}
+/* снегопад: три слоя снежинок сдвигаются через transform (видеокарта, без перерисовки); в экономном режиме — один слой */
+.townmap .snow{position:absolute;inset:0;pointer-events:none;overflow:hidden;opacity:.9}
+.townmap .snow i{position:absolute;left:-160px;right:0;top:-310px;bottom:0;will-change:transform;animation:snowfall 14s linear infinite;
+  background-image:radial-gradient(circle,#fff 0 1.8px,transparent 2.4px);background-size:97px 97px}
+.townmap .snow i:nth-child(1){--sy:194px;--sx:0px}
+.townmap .snow i:nth-child(2){background-image:radial-gradient(circle,#fff 0 1.2px,transparent 1.8px);background-size:61px 61px;background-position:23px 31px;--sy:244px;--sx:0px}
+.townmap .snow i:nth-child(3){background-image:radial-gradient(circle,rgba(255,255,255,.8) 0 2.4px,transparent 3px);background-size:151px 151px;background-position:57px 11px;--sy:302px;--sx:151px}
+@keyframes snowfall{from{transform:translate(0,0)}to{transform:translate(var(--sx),var(--sy))}}
+body.eco .townmap .snow i:nth-child(n+2){display:none}
+.townmap .tw{opacity:calc(var(--t-lamp) * .9);animation:twinkle 2.6s ease-in-out infinite}
+.townmap .tw1{animation-delay:-.9s}.townmap .tw2{animation-delay:-1.7s}
+@keyframes twinkle{0%,100%{opacity:calc(var(--t-lamp) * .95)}50%{opacity:calc(var(--t-lamp) * .3)}}
+.townmap .ngift{animation:ngift 2.2s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes ngift{0%,80%,100%{transform:none}88%{transform:translateY(-3px) rotate(-3deg)}94%{transform:translateY(0) rotate(2deg)}}
+.townmap .xtree.go{animation:xshake .6s ease-in-out}
+.townmap .xtree{transform-box:fill-box;transform-origin:50% 100%}
+@keyframes xshake{25%{transform:rotate(-2deg)}75%{transform:rotate(2deg)}}
+@media (prefers-reduced-motion:reduce){ .townmap .snow,.townmap .tw,.townmap .ngift{animation:none} }
+/* Art: ветер в кронах, блики на воде, пена у берега */
+.townmap .sway{animation:sway 5s ease-in-out infinite}
+@keyframes sway{0%,100%{transform:rotate(0)}50%{transform:rotate(2.5deg)}}
+.townmap .glint{animation:glint 3.2s ease-in-out infinite}
+@keyframes glint{0%,100%{opacity:.15;transform:translateX(0)}50%{opacity:.85;transform:translateX(4px)}}
+.townmap .foam{animation:foam 4s ease-in-out infinite}
+@keyframes foam{0%,100%{transform:translateX(0)}50%{transform:translateX(-10px)}}
+@media (prefers-reduced-motion:reduce){ .townmap .sway,.townmap .glint,.townmap .foam{animation:none} }
+/* «Качество графики: Экономно» (и «уменьшить движение»): без бесконечных анимаций декора, без мерцания огоньков */
+body.eco .townmap .sway,body.eco .townmap .glint,body.eco .townmap .foam,body.eco .townmap .smoke,body.eco .townmap .smoke3,body.eco .townmap .bulb,body.eco .townmap .boat,
+body.eco .townmap .tw,body.eco .townmap .ngift,body.eco .townmap .snow i,body.eco .cat .myrot,body.eco .cat .myrot2,body.eco .cat .myfl,body.eco .cat .snf,
+body.eco .cat .fxp,body.eco .cat .fxs,body.eco .rtw{animation:none}
+body.eco .cat .myfl,body.eco .cat .snf{opacity:.8}
+/* вкладка скрыта — все анимации на паузе */
+body.hid *,body.hid *::before,body.hid *::after{animation-play-state:paused !important}
+.sheet.casino{background:linear-gradient(#3B2E6E,#2E2340);color:#FFF8E6}
+.sheet.casino .title{color:#F5C04A}
+.sheet.casino .muted, .sheet.casino summary{color:#D6CCF0}
+.casnote{text-align:center;font-weight:900;color:#2E2340;background:#F5C04A;border:3px solid var(--outline);border-radius:12px;padding:4px 8px;margin:4px auto 8px;max-width:320px}
+.wheelbox svg{display:block;width:min(300px,82vw);margin:0 auto}
+.wheel{transform-origin:150px 150px;transform-box:view-box}
+.slotbox{display:flex;gap:8px;justify-content:center;margin:10px auto;padding:10px;background:#2E2340;border:4px solid #F5C04A;border-radius:18px;max-width:260px;box-shadow:0 0 18px #F5C04A88}
+.reel{width:64px;height:64px;overflow:hidden;background:#FFF8E6;border:3px solid var(--outline);border-radius:12px}
+.reel .strip div{height:64px;line-height:64px;text-align:center;font-size:38px}
+.fishscene{position:relative;border:4px solid var(--outline);border-radius:18px;overflow:hidden;height:180px;touch-action:none;user-select:none}
+.fishscene svg{width:100%;height:100%;display:block}
+.fishscene .fishcat{position:absolute;left:4%;top:4%;width:120px}
+.fishscene .fishmsg{position:absolute;left:8px;right:8px;bottom:6px;text-align:center;font-weight:900;font-size:13px;color:#2E2340;background:#FFF8E6cc;border-radius:10px;padding:2px 6px}
+.fishscene.waiting .bob{animation:bob 1.4s ease-in-out infinite;transform-box:fill-box}
+.fishscene.biting .bob{animation:bob .25s ease-in-out infinite;transform-box:fill-box}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(5px)}}
+.fishbar{display:flex;gap:10px;justify-content:center;margin:10px auto;touch-action:none;user-select:none}
+.fishbar.hidden{display:none}
+.ftrack{position:relative;width:64px;height:230px;background:linear-gradient(#CFE7F5,#5FA8D3);border:4px solid var(--outline);border-radius:14px;overflow:hidden}
+.fzone{position:absolute;left:3px;right:3px;background:#3FA88566;border:3px solid #2B1F35;border-radius:10px}
+.fzone.on{background:#3FA885AA}
+.ficon{position:absolute;left:0;right:0;text-align:center;font-size:24px;line-height:28px}
+.fmeter{position:relative;width:16px;height:230px;border:3px solid var(--outline);border-radius:10px;background:#fff;overflow:hidden}
+.fmeter i{position:absolute;left:0;right:0;bottom:0;background:var(--yellow)}
+.m3{position:relative;width:min(344px,88vw);aspect-ratio:1;margin:8px auto;background:#3B2E6E;border:4px solid var(--outline);border-radius:16px;overflow:hidden;touch-action:none;user-select:none}
+.m3 .gem{position:absolute;left:0;top:0;width:12.5%;height:12.5%;padding:2px;transition:transform .2s ease-out, opacity .2s;cursor:pointer}
+.m3 .gem svg{width:100%;height:100%;display:block;pointer-events:none}
+.m3 .gem.sel svg{background:#FFF8E655;border-radius:10px}
+.m3 .gem.hint svg{animation:m3hint .8s ease-in-out infinite;transform-origin:center}
+.m3 .gem.sp svg{animation:m3sp 1.6s ease-in-out infinite}
+.m3 .gem.pop{opacity:0;transform-origin:center} .m3 .gem.pop svg{transform:scale(1.5);transition:transform .22s}
+.m3 .gem.no svg{animation:m3no .3s}
+@keyframes m3hint{0%,100%{transform:scale(1)}50%{transform:scale(1.15)}}
+@keyframes m3sp{0%,100%{opacity:1}50%{opacity:.75}}
+@keyframes m3no{0%,100%{transform:none}25%{transform:translateX(-12%)}75%{transform:translateX(12%)}}
+.m3float{position:absolute;inset:0;pointer-events:none;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.m3f{font-weight:900;color:#FFF1C9;font-size:18px;text-shadow:0 2px 0 #2B1F35;animation:m3f .9s ease-out forwards}
+.m3f.big{font-size:24px;color:#F5C04A}
+@keyframes m3f{0%{opacity:0;transform:translateY(10px) scale(.8)}20%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-30px)}}
+.m3hud{text-align:center;font-weight:800;font-size:14px}
+.fishpic{width:150px;max-width:100%;margin:0 auto} .fishpic.sm{width:64px;margin:0} .fishpic svg{width:100%;display:block}
+.slotbox.s3{position:relative;max-width:220px}
+.s3 .reel{width:56px;height:162px} .s3 .reel .strip div{height:54px;line-height:54px;font-size:32px}
+.slotlines{position:absolute;left:10px;right:10px;top:10px;bottom:10px;pointer-events:none;display:flex;gap:8px}
+.slotlines svg{width:100%;height:100%}
+.casres{text-align:center;min-height:40px}
+.casres .art{max-width:140px;margin:0 auto}
+.odds{margin:6px 0;font-size:14px}
+.odds summary{cursor:pointer;font-weight:800}
+.intrwrap{border:3px solid var(--outline);border-radius:16px;overflow:hidden;margin:6px 0}
+.intrwrap svg{display:block;width:100%;height:auto}
+.iobj{cursor:pointer}
+.iobj .ia{transform-box:fill-box;transform-origin:50% 0}
+.iobj.go[data-a=drop] .ia{animation:idrop 1.2s cubic-bezier(.5,0,.6,1)}
+@keyframes idrop{0%{transform:none}40%{transform:translateY(90px) rotate(70deg)}60%{transform:translateY(80px) rotate(80deg)}100%{transform:none}}
+.iobj.go[data-a=spin] .ia{transform-origin:50% 50%;animation:ispin 1.2s ease-out}
+@keyframes ispin{to{transform:rotate(720deg)}}
+.iobj.go[data-a=swing] .ia{animation:iswing 1.2s ease-in-out}
+@keyframes iswing{20%{transform:rotate(18deg)}45%{transform:rotate(-14deg)}70%{transform:rotate(8deg)}100%{transform:none}}
+.iobj.go[data-a=puff] .ia{transform-origin:50% 100%;animation:ipuff 1.2s ease-out}
+@keyframes ipuff{30%{transform:scale(1.2,.85)}55%{transform:scale(.92,1.12)}100%{transform:none}}
+.iobj.go[data-a=shake] .ia{transform-origin:50% 100%;animation:ishake .6s ease-in-out 2}
+@keyframes ishake{25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}}
+.iobj.go[data-a=glow] .ia{animation:iglow 1.2s ease-in-out}
+@keyframes iglow{50%{filter:drop-shadow(0 0 10px #F5C04A) brightness(1.25)}}
+.iobj.go[data-a=hop] .ia, .owner.go{animation:ihop .7s ease-out}
+@keyframes ihop{40%{transform:translateY(-14px)}}
+.townmap .bulb, .intr .bulb{animation:bulb 1.2s ease-in-out infinite alternate}
+@keyframes bulb{from{opacity:1}to{opacity:.35}}
+.townmap .bld{cursor:pointer}
+.townmap .bang{transform-box:fill-box;transform-origin:50% 100%;animation:bang 1.1s ease-in-out infinite alternate}
+@keyframes bang{0%{transform:scale(1)}100%{transform:scale(1.25) translateY(-2px)}}
+/* правки 3.1: спокойные котики города (на работе, бродяжки, спящие без «z») — без своих анимаций */
+.townmap .sprite.still .br,.townmap .sprite.still .pose,.townmap .sprite.still .hop,.townmap .sprite .think,.townmap .sprite .tail{animation:none}
+.townmap .sprite.still:not(.zzon) .zz{display:none}
+.townmap .boat{animation:boat 4s ease-in-out infinite}
+@keyframes boat{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(3px) rotate(1.5deg)}}
+.townmap .smoke{transform-box:fill-box;animation:smoke 4s ease-out infinite}
+@keyframes smoke{0%{opacity:.8;transform:translate(0,0) scale(.6)}100%{opacity:0;transform:translate(6px,-18px) scale(1.4)}}
+/* игра 2.3: дым из труб — 2–3 мягких клубка на трубу; дым всех труб листа карты — одна группа и одна анимация: клубки плывут по ветру и тают */
+.townmap .smoke3{animation:smoke3 5s ease-in-out infinite}
+@keyframes smoke3{0%,100%{transform:translate(0,0);opacity:.95}50%{transform:translate(3px,-4px);opacity:.55}}
+@media (prefers-reduced-motion:reduce){ .townmap .smoke3{animation:none} }
+.townmap .rain{position:absolute;inset:0;pointer-events:none;opacity:.5;overflow:hidden}
+.townmap .rain i{position:absolute;left:0;right:-46px;top:-120px;bottom:0;will-change:transform;
+  background:repeating-linear-gradient(105deg,transparent 0 10px,rgba(255,255,255,.75) 10px 11px,transparent 11px 23px);background-size:46px 120px;animation:rain .55s linear infinite}
+@keyframes rain{from{transform:translate(0,0)}to{transform:translate(-12px,120px)}}
+body.eco .townmap .rain i{animation-duration:1.1s}
+.daychip{display:inline-block;margin:0 0 8px 2px}
+.coll{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:4px 0 8px}
+.coll input[type=search],.coll select{font:inherit;font-size:14px;border:3px solid var(--outline);border-radius:12px;padding:5px 8px;background:var(--card);color:var(--ink);min-width:0}
+.coll input[type=search]{flex:1 1 140px}
+.coll .chip.on{background:var(--violet);color:#fff}
+/* правки 5: строка поиска + кнопка «Фильтры», сами фильтры — в раскрывающейся панели */
+.coll.collq{flex-wrap:nowrap}
+.coll .collfb{flex:0 0 auto;font-weight:900}
+.collf{background:var(--card);border:3px solid var(--outline);border-radius:16px;padding:6px 8px;margin:0 0 10px}
+.collf .coll{margin:4px 0}
+/* правки 5: цвет места в команде (выбор кота, портрет, старт на поле) */
+.tcol{display:inline-block;width:16px;height:16px;border-radius:50%;border:3px solid var(--outline);vertical-align:-1px;margin-right:8px}
+.hdr .pa{position:relative}
+.hdr .pa .tcol{position:absolute;right:-2px;bottom:-2px;margin:0}
+.tcolnote{font-size:13px;font-weight:700;margin-top:2px}
+.limit{background:var(--yellow);border:3px solid var(--outline);border-radius:14px;padding:6px 10px;font-size:13px;margin:6px 0}
+/* дополнение 1 */
+.daybar{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:-4px 0 8px}
+.chip.warn{background:var(--yellow)}
+.btn.off{opacity:.55;filter:saturate(.5)}
+details.allele summary{font-weight:900;cursor:pointer}
+.pairgenes{font-size:12px;margin-top:6px}
+.pairgenes th{font-size:12px;color:var(--violet);text-align:left;padding:2px 4px}
+.pairgenes td{padding:3px 2px}
+.pairgenes td.gn{width:24%;font-size:11px}
+.pairgenes .slot{min-width:24px;height:22px;padding:0 4px;margin:1px 2px 1px 0;font-size:10.5px;border-width:2px;border-radius:7px}
+.waitbox .card{position:relative}
+.roomnav{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:-4px 0 6px}
+.roomnav .rn{flex:1;text-align:center}
+.rdots{display:flex;gap:6px;justify-content:center;margin:-2px 0 6px}
+.rdots i{width:9px;height:9px;border-radius:50%;background:var(--soft);border:2px solid var(--outline)}
+.rdots i.on{background:var(--violet)}
+.rdots i.lock{opacity:.45}
+.coach .pa{width:54px;flex:none}
+.groom{position:relative;touch-action:none;user-select:none;margin:0 auto;max-width:300px}
+.groom .bub{position:absolute;border-radius:50%;background:rgba(255,255,255,.85);border:2px solid #8FC9E8;pointer-events:none;animation:bub 1.4s ease-out forwards}
+@keyframes bub{0%{transform:scale(.3);opacity:1}100%{transform:translateY(-40px) scale(1.3);opacity:0}}
+.groom .tuft{position:absolute;width:12px;height:8px;border-radius:50% 50% 40% 60%;pointer-events:none;animation:tuft 1.2s ease-out forwards}
+@keyframes tuft{0%{opacity:1}100%{transform:translate(var(--dx),-50px) rotate(160deg);opacity:0}}
+.groom .paw{position:absolute;width:44px;height:36px;border-radius:50%;border:3px dashed var(--violet);cursor:pointer}
+.groom .paw.done{border-style:solid;border-color:var(--mint);background:rgba(63,168,133,.15)}
+.groom .grumpy{animation:grumpy .5s ease-in-out}
+@keyframes grumpy{0%,100%{transform:none}30%{transform:rotate(-4deg) scale(.97)}60%{transform:rotate(4deg)}}
+.sheet .chips .chip.on,.box .chips .chip.on{background:var(--violet);color:#fff}
+.album{display:flex;flex-direction:column;gap:8px;margin:8px 0}
+.aent{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:3px solid var(--outline);border-radius:16px;padding:8px}
+.aent .aart{width:84px;flex:none}
+.aent .aart svg{width:100%;height:auto}
+.aent .nm{font-weight:900}
+.btn.warn{background:#E86A86;color:#fff}
+.gbar{height:10px;border-radius:6px;background:var(--soft);border:2px solid var(--outline);overflow:hidden;margin:6px 0}
+.gbar i{display:block;height:100%;background:var(--mint)}
+.card .town{position:absolute;top:6px;right:6px;background:var(--water)}
+.card .tg{position:absolute;top:4px;left:8px;color:var(--pink);font-size:18px}
+.rel{font-size:13px;margin:6px 0}
+.away .it{display:flex;gap:10px;align-items:center;background:var(--card);border:3px solid var(--outline);border-radius:16px;padding:6px 10px;margin:8px 0}
+.away .it .art{width:64px;flex:0 0 64px}
+.away .post{background:#FFF8E6;border:3px dashed var(--orange);border-radius:16px;padding:8px 10px;margin:8px 0;font-size:14px}
+/* волна 1: эффекты собранных наборов декора — только transform и opacity, стоят на паузе, когда вкладка скрыта (body.hid) */
+.room .sfx{transform-box:fill-box;transform-origin:center;will-change:transform,opacity}
+.room .sfx-up{animation:sfxUp 8s linear infinite}
+.room .sfx-fall{animation:sfxFall 9s linear infinite}
+.room .sfx-dust{animation:sfxDust 7s ease-in-out infinite alternate}
+.room .sfx-fly{animation:sfxFly 6s ease-in-out infinite alternate}
+.room .sfx-wave{animation:sfxWave 5s ease-in-out infinite alternate}
+@keyframes sfxUp{0%{transform:translate(0,30px);opacity:0}15%{opacity:1}85%{opacity:.9}100%{transform:translate(8px,-70px);opacity:0}}
+@keyframes sfxFall{0%{transform:translate(0,-10px) rotate(0);opacity:0}10%{opacity:1}90%{opacity:1}100%{transform:translate(-30px,230px) rotate(320deg);opacity:0}}
+@keyframes sfxDust{0%{transform:translate(0,0);opacity:.2}50%{opacity:.95}100%{transform:translate(14px,-18px);opacity:.3}}
+@keyframes sfxFly{0%{transform:translate(0,0);opacity:.15}40%{opacity:1}100%{transform:translate(18px,-14px);opacity:.35}}
+@keyframes sfxWave{0%{transform:translateX(0)}100%{transform:translateX(30px)}}
+@media (prefers-reduced-motion:reduce){ .room .sfx{animation:none} }
+body.eco .room .sfx{animation:none} body.eco .room .sfx:nth-child(n+5){display:none}
+.setbar{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
+.setbar .chip{cursor:default;font-size:12px}
+.setbar .chip.full{background:var(--mint,#BFE3A8);font-weight:700}
+.shop .set{font-size:12px;font-weight:700}
+.shop .it{min-width:0;overflow-wrap:break-word}
+.shop .it .nm{white-space:normal;text-overflow:clip;overflow:visible}
+/* волна 1: позы котов на декоре — только transform; .pose — статичная поза + лёгкое движение, .br — дыхание */
+.sprite .pose{transform-box:fill-box;transform-origin:50% 100%}
+.sprite.curl .pose{transform:scale(1.1,.8)}
+.sprite.curl .br{animation-duration:4.6s}
+/* производительность: в комнате дышат только спящие; у бодрствующих — своё движение позы (или они спокойно сидят) */
+.room .sprite.perch .br,.room .sprite.watch .br,.room .sprite.groom .br,.room .sprite.stretch .br,.room .sprite.hide .br,.room .sprite.sit .br{animation:none}
+.sprite.bat .pose{animation:bat 2.2s ease-in-out infinite}
+@keyframes bat{0%,55%,100%{transform:none}65%{transform:rotate(-7deg) translateX(3%)}75%{transform:rotate(5deg) scale(1.03,.97)}85%{transform:none}}
+.sprite.hide .pose{transform:scale(1.04,.96)}
+.sprite.watch .pose{animation:watch 5s ease-in-out infinite}
+@keyframes watch{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(3deg) translateY(-1%)}}
+.sprite.groom .pose{animation:groom 6s ease-in-out infinite}
+@keyframes groom{0%,35%,100%{transform:none}45%,65%{transform:rotate(-6deg) scale(1,.97)}50%,60%{transform:rotate(-3deg) scale(1,.97)}55%{transform:rotate(-7deg) scale(1,.96)}75%{transform:none}}
+.sprite.stretch .pose{animation:stretch 8s ease-in-out infinite}
+@keyframes stretch{0%,62%,100%{transform:none}72%,84%{transform:scale(1.18,.8)}92%{transform:scale(.98,1.03)}}
+.sprite.walk .br{animation:walkbob .45s ease-in-out infinite}
+@keyframes walkbob{0%,100%{transform:none}50%{transform:translateY(-4%) rotate(2deg)}}
+.room .dk.toy{transform-box:fill-box;transform-origin:50% 100%;animation:toy 2.2s ease-in-out infinite}
+@keyframes toy{0%,58%,100%{transform:none}68%{transform:rotate(9deg) translateX(3px)}78%{transform:rotate(-6deg)}88%{transform:none}}
+@media (prefers-reduced-motion:reduce){ .sprite .pose,.sprite.walk .br,.room .dk.toy{animation:none} }
+body.eco .sprite .pose,body.eco .room .dk.toy{animation:none}
+/* волна 1: фон комнаты — свой слой, который не перерисовывается, когда двигаются коты */
+.room svg.rmbg{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;will-change:transform}
+.room svg.rmfg{position:relative}
+/* ===== Волна 2: новые районы — ветер, вода, ярмарка, маяк. Только transform и opacity. ===== */
+.townmap .flag{animation:flagw 2.6s ease-in-out infinite}
+@keyframes flagw{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(8deg)}}
+.townmap .balloon{animation:balloon 4s ease-in-out infinite}
+@keyframes balloon{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(5deg)}}
+.townmap .horse{animation:horse 1.8s ease-in-out infinite}
+@keyframes horse{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+.townmap .graze{animation:graze 5s ease-in-out infinite}
+@keyframes graze{0%,70%,100%{transform:translateY(0)}80%{transform:translateY(2px)}}
+.townmap .duck{animation:duck 22s ease-in-out infinite}
+.townmap .duck.d2{animation-duration:17s}
+@keyframes duck{0%{transform:translateX(-40px) scaleX(1)}48%{transform:translateX(40px) scaleX(1)}50%{transform:translateX(40px) scaleX(-1)}98%{transform:translateX(-40px) scaleX(-1)}100%{transform:translateX(-40px) scaleX(1)}}
+.townmap .ripple{animation:ripple 3.9s ease-out infinite;opacity:0}
+@keyframes ripple{0%{transform:scale(.3);opacity:.8}100%{transform:scale(1.7);opacity:0}}
+.townmap .cloth{animation:cloth 2.4s ease-in-out infinite}
+@keyframes cloth{0%,100%{transform:skewX(-7deg)}50%{transform:skewX(9deg)}}
+.townmap .vane2{transform-box:view-box;animation:vane2 11s ease-in-out infinite}
+@keyframes vane2{0%,100%{transform:scaleX(1)}30%{transform:scaleX(.25)}50%{transform:scaleX(-1)}80%{transform:scaleX(.25)}}
+.townmap .fly{animation:fly 18s linear infinite;opacity:0}
+@keyframes fly{0%{transform:translate(-70px,12px);opacity:0}10%{opacity:1}50%{transform:translate(40px,-14px)}90%{opacity:1}100%{transform:translate(150px,6px);opacity:0}}
+.townmap .gull.look{animation:look 7s steps(1) infinite}
+@keyframes look{0%,60%{transform:scaleX(1)}61%,100%{transform:scaleX(-1)}}
+.townmap .beam2{animation:beam2 8s linear infinite}
+@keyframes beam2{0%{transform:scaleX(1)}50%{transform:scaleX(-1)}100%{transform:scaleX(1)}}
+.townmap .carousel.go,.townmap .tower.go,.townmap .stones.go,.townmap .scope.go,.townmap .fairshop.go,.townmap .boatrent.go,.townmap .capefish.go,.townmap .pondfish.go{animation:xshake .6s ease-in-out}
+.townmap .res.go,.townmap .gull.go{animation:bang .35s ease-in-out 2 alternate}
+.townmap .res{transform-box:fill-box;transform-origin:50% 100%}
+@media (prefers-reduced-motion:reduce){ .townmap .flag,.townmap .balloon,.townmap .horse,.townmap .graze,.townmap .duck,.townmap .ripple,.townmap .cloth,.townmap .vane2,.townmap .fly,.townmap .gull.look,.townmap .beam2{animation:none} }
+body.eco .townmap .balloon,body.eco .townmap .graze,body.eco .townmap .ripple,body.eco .townmap .cloth,body.eco .townmap .fly,body.eco .townmap .gull.look,body.eco .townmap .flag:nth-child(2n){animation:none}
+/* облачко с фразой жителя на карте */
+.townmap .tbub{position:absolute;transform:translate(-50%,-100%);background:#FFFFFF;border:2.5px solid var(--outline);border-radius:12px;padding:3px 9px;font:800 12px Nunito,system-ui,sans-serif;color:#2B1F35;white-space:nowrap;pointer-events:none;z-index:3;animation:tbub .25s ease-out}
+.townmap .tbub::after{content:'';position:absolute;left:50%;bottom:-7px;width:10px;height:10px;background:#fff;border-right:2.5px solid var(--outline);border-bottom:2.5px solid var(--outline);transform:translateX(-50%) rotate(45deg)}
+@keyframes tbub{from{opacity:0;transform:translate(-50%,-80%)}to{opacity:1;transform:translate(-50%,-100%)}}
+@media (prefers-reduced-motion:reduce){ .townmap .tbub{animation:none} }
+/* волна 2: тени облаков (параллакс) и листопад/пыльца — только transform и opacity */
+/* игра 1.6: тени облаков на земле — внутри карты; общий слой без размера, прозрачность — на группе (перекрытия ровные) */
+.townmap .tshade{position:absolute;left:0;top:0;width:0;height:0;overflow:visible;pointer-events:none;opacity:.07}
+.townmap[data-time=sunset] .tshade,.townmap[data-time=morning] .tshade{opacity:.05}
+.townmap .tshade .cl{position:absolute;animation:cldrift 80s linear infinite}
+@keyframes cldrift{0%{transform:translateX(-170px);opacity:0}12%{opacity:1}88%{opacity:1}100%{transform:translateX(270px);opacity:0}}
+.townmap .tfall{position:absolute;left:0;right:0;bottom:0;top:var(--tnav-h,38px);overflow:hidden;pointer-events:none}
+.townmap .tfall i{position:absolute;top:-14px;width:9px;height:6px;border-radius:9px 1px;background:#E88A3C;border:1.5px solid rgba(43,31,53,.55);animation:leaf 12s linear infinite;opacity:0}
+.townmap .tfall i.p1{background:#E2453C;width:8px}.townmap .tfall i.p2{background:#F5C04A;width:7px;height:5px}
+@keyframes leaf{0%{transform:translate(0,0) rotate(0);opacity:0}8%{opacity:.95}25%{transform:translate(24px,90px) rotate(120deg)}50%{transform:translate(-8px,190px) rotate(230deg)}75%{transform:translate(30px,290px) rotate(320deg)}92%{opacity:.9}100%{transform:translate(6px,390px) rotate(420deg);opacity:0}}
+.townmap .tfall.pollen i{width:5px;height:5px;border-radius:50%;border:0;background:#FFF6C8;animation-name:pollen}
+.townmap .tfall.pollen i.p1{background:#F7C6D2;width:6px;height:4px;border-radius:6px 1px}.townmap .tfall.pollen i.p2{background:#FFFFFF}
+@keyframes pollen{0%{transform:translate(0,40px);opacity:0}15%{opacity:.9}50%{transform:translate(60px,150px)}85%{opacity:.8}100%{transform:translate(120px,250px);opacity:0}}
+.townmap[data-time=night] .tfall{opacity:.45}
+@media (prefers-reduced-motion:reduce){ .townmap .tshade .cl,.townmap .tfall i{animation:none} .townmap .tfall{display:none} }
+body.eco .townmap .tshade .cl{animation:none}
+/* волна 2: сценки на карте — только transform и opacity */
+.townmap .scene{cursor:pointer;transition:opacity .45s}.townmap .scene.bye{opacity:0}
+.townmap .scene .scstar{transform-box:fill-box;transform-origin:50% 50%;animation:scstar 1.4s ease-in-out infinite}
+@keyframes scstar{0%,100%{transform:scale(1);opacity:.85}50%{transform:scale(1.2);opacity:1}}
+.townmap .sc-hop{animation:schop 3.2s ease-in-out infinite}
+@keyframes schop{0%,100%{transform:translate(0,0)}20%{transform:translate(8px,-7px)}40%{transform:translate(16px,0)}60%{transform:translate(8px,-5px)}80%{transform:translate(2px,0)}}
+.townmap .sc-chase{animation:scchase 3.2s ease-in-out infinite}
+@keyframes scchase{0%,100%{transform:translateX(-6px)}45%{transform:translateX(14px)}}
+.townmap .sc-roll{transform-box:fill-box;transform-origin:50% 50%;animation:scroll2 2.1s linear infinite}
+@keyframes scroll2{0%{transform:translateX(0) rotate(0);opacity:0}10%{opacity:1}85%{opacity:1}100%{transform:translateX(54px) rotate(360deg);opacity:0}}
+.townmap .sc-sail{animation:scsail 7s ease-in-out infinite alternate}
+@keyframes scsail{from{transform:translate(-34px,0) rotate(-3deg)}to{transform:translate(34px,-4px) rotate(3deg)}}
+.townmap .sc-rise{animation:scrise 4s ease-in-out infinite}
+@keyframes scrise{0%{transform:translate(0,6px);opacity:1}80%{opacity:1}100%{transform:translate(18px,-34px);opacity:0}}
+.townmap .sc-fly2{animation:scfly 4.5s ease-in-out infinite}
+@keyframes scfly{0%{transform:translate(-40px,10px)}50%{transform:translate(0,-6px)}100%{transform:translate(40px,8px)}}
+.townmap .sc-kite{transform-box:fill-box;transform-origin:50% 100%;animation:sckite 2.6s ease-in-out infinite}
+@keyframes sckite{0%,100%{transform:rotate(-10deg)}50%{transform:rotate(12deg) translateY(-3px)}}
+/* игра 2.1: сценки с котами — бабочка порхает, снежинка падает, клубок катается, голуби клюют, поплавок ныряет, кот прыгает за змеем */
+.townmap .sc-flut{transform-box:fill-box;transform-origin:50% 50%;animation:scflut 3.6s ease-in-out infinite}
+@keyframes scflut{0%,100%{transform:translate(0,0) scaleX(1)}10%{transform:translate(3px,-4px) scaleX(.45)}20%{transform:translate(6px,-2px) scaleX(1)}32%{transform:translate(9px,-7px) scaleX(.45)}45%{transform:translate(4px,-10px) scaleX(1)}58%{transform:translate(-2px,-6px) scaleX(.45)}70%{transform:translate(-5px,-2px) scaleX(1)}84%{transform:translate(-2px,1px) scaleX(.45)}}
+.townmap .sc-flake{transform-box:fill-box;transform-origin:50% 50%;animation:scflake 3.4s linear infinite}
+@keyframes scflake{0%{transform:translate(0,-8px) rotate(0);opacity:0}12%{opacity:1}80%{opacity:1}100%{transform:translate(-5px,22px) rotate(160deg);opacity:0}}
+.townmap .sc-roll3{transform-box:fill-box;transform-origin:50% 50%;animation:scroll3 1.9s ease-in-out infinite alternate}
+@keyframes scroll3{from{transform:translateX(-11px) rotate(-220deg)}to{transform:translateX(11px) rotate(220deg)}}
+.townmap .sc-peck{transform-box:fill-box;transform-origin:50% 100%;animation:scpeck 2.4s ease-in-out infinite}
+@keyframes scpeck{0%,55%,100%{transform:rotate(0)}65%{transform:rotate(12deg) translateY(1px)}74%{transform:rotate(0)}83%{transform:rotate(12deg) translateY(1px)}92%{transform:rotate(0)}}
+.townmap .sc-bob{animation:scbob 3.2s ease-in-out infinite}
+@keyframes scbob{0%,48%,100%{transform:translateY(0)}24%{transform:translateY(1.5px)}58%{transform:translateY(6px)}68%{transform:translateY(-1px)}78%{transform:translateY(0)}}
+.townmap .sc-jump{animation:scjump 2.6s ease-in-out infinite}
+@keyframes scjump{0%,55%,100%{transform:translateY(0)}68%{transform:translateY(-13px)}80%{transform:translateY(0)}86%{transform:translateY(-2px)}}
+/* игра 2.1: спрайты за краем видимой части карты стоят на паузе (не тратят кадры) */
+.townmap .tspr.far *{animation-play-state:paused !important}
+@media (prefers-reduced-motion:reduce){ .townmap .scene *{animation:none !important} }
+/* горожане и сценки отвечают на нажатие (сам слой спрайтов касания пропускает) */
+.townmap .tsprites .rwalk,.townmap .tsprites .scene g{pointer-events:visiblePainted}
+.townmap .tsprites .scene{cursor:pointer}
+/* гирлянда флажков качается целиком (дешевле, чем каждый флажок) */
+.townmap .bunt{animation:bunt 4.6s ease-in-out infinite}
+@keyframes bunt{0%,100%{transform:skewX(-2deg)}50%{transform:skewX(2.5deg) translateY(1px)}}
+@media (prefers-reduced-motion:reduce){ .townmap .bunt{animation:none} }
+body.eco .townmap .bunt{animation:none}
+
+/* полировка города: брызги о скалы и отражения — статичные (анимация роняла FPS у маяка до 12) */
+.townmap .splash{opacity:.75}
+
+@media (prefers-reduced-motion:reduce){ .townmap .splash,.townmap .refl{animation:none} }
+body.eco .townmap .splash,body.eco .townmap .refl{animation:none}
+
+/* Этап 2 (ночь 16.12): символы слота SVG, «Мурджек», «Кот на шкафу» — только transform и opacity */
+.reel .strip div svg.ssym{width:44px;height:44px;display:block;margin:5px auto}
+.s3 .reel .strip div svg.ssym{width:40px;height:40px;margin:7px auto}
+/* правки 1.4: клетка ленты — отдельный блок (flex), отступ символа не «проваливается» наружу: шаг ленты = высоте клетки */
+.reel .strip div{display:flex;align-items:center;justify-content:center;overflow:hidden} .reel .strip div svg.ssym,.s3 .reel .strip div svg.ssym{margin:0}
+.reel .strip{will-change:transform}
+.slotbox{background:linear-gradient(#3A2D50,#2E2340 60%,#241B33)}
+.jtable{position:relative;background:radial-gradient(ellipse at 50% 30%,#3FA885,#2D7F64 70%,#22634E);border:4px solid #8A5A2E;border-radius:22px;padding:8px 8px 10px;margin:6px auto;max-width:340px;box-shadow:inset 0 0 0 3px #B07A48,inset 0 6px 0 rgba(255,255,255,.12);overflow:hidden}
+.jdealer svg{display:block;width:150px;margin:0 auto -6px}
+.jdealer .blink{transform-box:fill-box;transform-origin:50% 50%;animation:jblink 4.5s infinite}
+.jdealer.swipe .paw{transform-box:fill-box;transform-origin:20% 80%;animation:jswipe .6s ease-in-out}
+@keyframes jblink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+@keyframes jswipe{0%,100%{transform:translate(0,0) rotate(0)}45%{transform:translate(-26px,-10px) rotate(-18deg)}}
+.jsay{color:#2B1F35;background:#FFFDF7;border:2.5px solid var(--outline);border-radius:14px;padding:4px 10px;font-size:13px;font-weight:700;text-align:center;margin:4px auto 6px;max-width:280px}
+.jburn{position:absolute;right:28px;top:76px;width:34px;opacity:0;pointer-events:none}
+.jburn.fly{animation:jburn .75s ease-in forwards}
+@keyframes jburn{0%{opacity:1;transform:translate(0,0) rotate(0)}100%{opacity:0;transform:translate(70px,90px) rotate(160deg)}}
+.jrow{display:flex;justify-content:center;gap:4px;min-height:84px;margin:2px 0}
+.jc{width:52px;animation:jdeal .3s ease-out backwards}
+.jc svg{display:block;width:52px;height:auto}
+@keyframes jdeal{0%{opacity:0;transform:translate(0,-40px) rotate(-12deg)}100%{opacity:1;transform:none}}
+.jtot{color:#FFFDF7;font-weight:900;text-align:center;font-size:14px;text-shadow:0 1px 0 #2B1F35}
+.crashbox{max-width:240px;margin:6px auto;border:4px solid var(--outline);border-radius:18px;overflow:hidden;background:#FFF1C9}
+.crashbox svg{display:block;width:100%;height:auto}
+.crashbox .ccat{transition:transform .12s linear}
+.crashbox.climb .ccat-in{animation:csway .9s ease-in-out infinite alternate}
+@keyframes csway{0%{transform:rotate(-7deg)}100%{transform:rotate(7deg)}}
+.crashbox .book{transform-box:fill-box;transform-origin:50% 100%;transition:transform .5s ease-in,opacity .5s}
+.crashbox .book.drop{transform:translate(0,120px) rotate(70deg);opacity:0}
+.crashbox.fall .ccat{transition:transform .7s cubic-bezier(.5,0,.8,.6);transform:translate(172px,262px) !important}
+.crashbox.fall .ccat-in{animation:cfall .7s ease-in forwards}
+@keyframes cfall{0%{transform:rotate(0)}100%{transform:rotate(200deg) scale(.9)}}
+.crashbox.fall .pillow{transform-box:fill-box;transform-origin:50% 100%;animation:cpuff .4s .65s ease-out}
+@keyframes cpuff{0%,100%{transform:scale(1)}50%{transform:scale(1.12,.8)}}
+.cmul{text-align:center;font-size:30px;font-weight:900;color:var(--violet)}
+.chist{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;font-size:12px;margin:6px 0}
+.chist .chip{font-size:11px;padding:1px 7px;color:#2B1F35} .chist .chip.hi{background:var(--yellow)}
+@media (prefers-reduced-motion:reduce){ .jdealer .blink,.jc,.crashbox.climb .ccat-in,.jburn.fly,.jdealer.swipe .paw{animation:none} .jburn.fly{opacity:0} }
+/* игра 1.5: переворот закрытой карты дилера и плашка «Мурджек» на первой раздаче (только transform и opacity) */
+.jc.jflip{animation:jflip .34s ease-in-out}
+@keyframes jflip{0%{transform:scaleX(1)}50%{transform:scaleX(.04)}100%{transform:scaleX(1)}}
+.jbanner{position:absolute;left:50%;top:42%;z-index:3;width:max-content;max-width:88%;padding:8px 14px;border:3px solid var(--outline);border-radius:16px;background:#FFF6D6;color:#2B1F35;font-size:17px;font-weight:900;text-align:center;line-height:1.2;box-shadow:0 4px 0 rgba(43,31,53,.35);pointer-events:none;opacity:0;transform:translate(-50%,-50%) scale(.6)}
+.jbanner.good{background:#F5C04A}
+.jbanner.on{animation:jban 3.4s .5s ease both}
+@keyframes jban{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}10%{opacity:1;transform:translate(-50%,-50%) scale(1.06)}16%{transform:translate(-50%,-50%) scale(1)}82%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-50%) scale(.96)}}
+@media (prefers-reduced-motion:reduce){ .jc.jflip{animation:none} .jbanner.on{animation:none;opacity:1;transform:translate(-50%,-50%)} }
+
+/* Этап 3 (ночь 16.12): выставки, экспедиции, башня и музей */
+.w3list{display:flex;flex-direction:column;gap:8px}
+.w3row{display:flex;gap:10px;align-items:center;text-align:left;background:var(--card);border:3px solid var(--outline);border-radius:16px;padding:8px 10px;box-shadow:0 3px 0 var(--outline);cursor:pointer;font:inherit;color:inherit}
+.w3row:active{transform:translateY(2px);box-shadow:0 1px 0 var(--outline)}
+.w3row.hot{background:#FFF3C9}
+.w3i{font-size:26px;flex:none} .w3t{display:flex;flex-direction:column;gap:2px;min-width:0} .w3t .muted{font-size:12.5px}
+.w3theme{background:#F3EDFF}
+.w3cats{display:flex;flex-direction:column;gap:8px}
+.w3cat h3{margin:0 0 2px}
+.w3tbl{display:flex;flex-direction:column;gap:3px;margin:8px 0}
+.w3tr{display:grid;grid-template-columns:28px 1fr auto;gap:6px;padding:4px 8px;border-radius:10px;background:var(--card);border:2px solid #E3DCEC;overflow-wrap:anywhere}
+.w3tr.me{background:#FFF3C9;border-color:var(--outline);font-weight:800} .w3tr.fr{background:#E8F7F1}
+.w3trip.ready{background:#E8F7F1}
+.w3loc.locked{opacity:.6}
+.grid .card.on{outline:4px solid var(--violet);outline-offset:-2px;background:#F3EDFF}
+.w3done{display:flex;gap:8px;align-items:center;margin:6px 0}
+.w3done .exhw{width:56px;flex:none}
+.exhgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.exh{display:flex;flex-direction:column;align-items:center;text-align:center;font-size:12px;background:none;border:0;padding:0;color:inherit;font-family:inherit;min-width:0}
+.exh .nm{font-weight:800;overflow-wrap:anywhere;white-space:normal;font-size:11.5px;line-height:1.15;max-width:100%} .exh .art{width:100%;max-width:96px}
+.exhw svg{display:block;width:100%;height:auto} .exhgrid .exhw{width:72px}
+svg.exh.sil{opacity:.7}
+
+/* Этап 4 (ночь 16.12): «Игровой дворик» — анимации только transform/opacity */
+.prow{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:4px 0 8px;font-size:14px}
+.pnext{display:flex;align-items:center;gap:4px} .dnext{width:28px;height:28px} .dnext svg{width:100%;height:100%;display:block}
+.dropbox{position:relative;width:min(300px,84vw);aspect-ratio:300/420;margin:0 auto;background:linear-gradient(#FFF8E6,#FFEFD0);border:4px solid var(--outline);border-radius:0 0 22px 22px;border-top:0;overflow:hidden;touch-action:none;box-shadow:inset 0 -10px 0 rgba(43,31,53,.06)}
+.dropbox::after{content:'';position:absolute;left:0;right:0;bottom:0;height:10px;background:#C98A4B;opacity:.25}
+.dline{position:absolute;left:0;right:0;top:16.6%;border-top:2px dashed #E86A86;opacity:.5}
+.dropbox.warn .dline{opacity:1}
+.dguide{position:absolute;top:0;bottom:0;left:0;width:0;border-left:2px dotted rgba(43,31,53,.25);pointer-events:none}
+.dpiece{position:absolute;left:0;top:0;will-change:transform;pointer-events:none}
+.dpiece svg{display:block;width:100%;height:100%}
+.dpiece.held{opacity:.85}
+.g2048{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;width:min(320px,86vw);margin:0 auto;padding:6px;background:#E8DCC4;border:3px solid var(--outline);border-radius:16px;touch-action:none}
+.gcell{position:relative;aspect-ratio:1;background:#F5EEDD;border-radius:12px;display:flex;align-items:center;justify-content:center}
+.gcell svg{width:78%;height:auto;display:block} .gcell span{position:absolute;bottom:1px;right:5px;font-size:11px;font-weight:900;color:#2B1F35;text-shadow:0 0 3px #fff}
+.gcell.t1,.gcell.t2,.gcell.t3{animation:gpop .18s ease-out}
+.gcell .pcrown{position:absolute;top:-2px;left:50%;width:44%;transform:translateX(-50%)}
+@keyframes gpop{0%{transform:scale(.8)}100%{transform:scale(1)}}
+.sortbox{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 6px;margin:6px auto}
+.basket{position:relative;width:52px;height:176px;padding:4px 3px 14px;background:linear-gradient(#FFF8E6 60%,#E8C894);border:3px solid var(--outline);border-radius:10px 10px 20px 20px;display:flex;align-items:flex-end;justify-content:center;cursor:pointer}
+.basket.sel{background:linear-gradient(#FFF3C9 60%,#F5C04A)}
+.bstack{display:flex;flex-direction:column-reverse;gap:2px;width:100%}
+.bcat{width:42px;height:37px;margin:0 auto;transition:transform .15s} .bcat svg{width:100%;height:100%;display:block}
+.bcat.up{transform:translateY(-10px)}
+.bwick{position:absolute;left:4px;right:4px;bottom:3px;height:8px;border-top:2px solid #A9825A;background:repeating-linear-gradient(90deg,#C98A4B 0 6px,#A9825A 6px 8px);border-radius:0 0 12px 12px}
+@media (prefers-reduced-motion:reduce){ .gcell.t1,.gcell.t2,.gcell.t3{animation:none} .bcat{transition:none} }
+
+/* Этап 5 (ночь 16.12): сад, кухня, украшения города, фото-ателье; сезонные оттенки карты (только opacity, без фильтров) */
+.townmap.s-spring::after,.townmap.s-summer::after,.townmap.s-autumn::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:2}
+.townmap.s-spring::after{background:#F2A3B5;opacity:.06} .townmap.s-summer::after{background:#FFE08A;opacity:.07} .townmap.s-autumn::after{background:#E8A04A;opacity:.1}
+.gscene{position:relative;height:110px;border:3px solid var(--outline);border-radius:16px;overflow:hidden;background:linear-gradient(#BFE6F5 0 55%,#9BD3A0 55%);margin-bottom:8px}
+.gscene .gsky{position:absolute;left:70%;top:10px;width:34px;height:34px;border-radius:50%;background:#FFF3B0}
+.gcat{position:absolute;bottom:2px;width:84px;height:84px;animation:gwalk 9s ease-in-out infinite}
+.gcat svg{width:100%;height:100%;display:block}
+@keyframes gwalk{0%,100%{transform:translateX(0)}50%{transform:translateX(70px)}}
+.gbeds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.gbed{position:relative;background:var(--card);border:3px solid var(--outline);border-radius:14px;padding:4px 4px 8px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;min-width:0}
+.gbed.ready{background:#FFF3C9}
+.gart{width:100%;max-width:90px} .gart svg{width:100%;height:auto;display:block}
+.gl{font-size:11.5px;font-weight:700;text-align:center;line-height:1.15;overflow-wrap:anywhere}
+.gbar{width:86%;height:6px;border-radius:4px;background:#E8DCC4;overflow:hidden;border:1.5px solid var(--outline)} .gbar i{display:block;height:100%;background:#7FCB8F;transform-origin:0 50%}
+.krec{margin:8px 0;display:flex;flex-direction:column;gap:4px} .krec.off{opacity:.75}
+.kneed{display:flex;flex-wrap:wrap;gap:4px} .chip.ok{background:#DFF3E2} .chip.on{background:#F5C04A}
+.tdmap{position:relative;width:100%;aspect-ratio:720/480;border:3px solid var(--outline);border-radius:14px;margin:6px 0 10px;overflow:hidden} .tdmap>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.tdspot{position:absolute;width:11%;aspect-ratio:1;transform:translate(-50%,-80%);border-radius:50%;border:2.5px dashed rgba(43,31,53,.45);background:rgba(255,255,255,.55);padding:0;cursor:pointer}
+.tdspot.free{border-color:#E86A86;background:rgba(255,243,201,.9)} .tdspot.on{border:0;background:none;border-radius:0}
+.tdspot svg{width:100%;height:100%;display:block}
+.shop .it.sel{outline:3px solid #F5C04A}
+.phview svg{width:100%;height:auto;display:block;border-radius:12px;border:3px solid var(--outline)}
+.phrow{margin:8px 0;display:flex;flex-direction:column;gap:6px} .phrow .chips{justify-content:flex-start}
+.phcat{display:flex;flex-wrap:wrap;gap:4px;align-items:center} .phcat .nm{font-weight:800;min-width:60px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){ .gcat{animation:none} }
+.gscene.s-winter{background:linear-gradient(#DCEAF5 0 55%,#F4F8FC 55%)} .gscene.s-autumn{background:linear-gradient(#F5E0C0 0 55%,#D9B36A 55%)} .gscene.s-spring{background:linear-gradient(#D7F0FA 0 55%,#B5E3A8 55%)}
+/* этап 5: в обычные зимние дни снег легче (без самого частого слоя), в праздник — как раньше */
+.townmap.wint .snow i:nth-child(2){display:none}
+
+/* Этап 6 (ночь 16.12): достижения, герб, новая династия */
+.w6me{display:flex;gap:10px;align-items:center} .w6crest{flex:0 0 auto} .w6crest svg{display:block}
+.w6ach{margin:8px 0} .w6steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px}
+.w6step{border:2.5px solid var(--outline);border-radius:12px;padding:4px 6px;background:#F5EEDD;opacity:.65;display:flex;flex-direction:column;font-size:12px;line-height:1.2;overflow-wrap:anywhere}
+.w6step.on{background:#FFF3C9;opacity:1} .w6step b{font-size:12.5px}
+.w6sel{font:inherit;font-size:14px;font-weight:800;padding:6px 8px;border:3px solid var(--outline);border-radius:12px;background:#fff;color:#2B1F35;max-width:60%}
+
+/* Этап 7 (ночь 16.12): ещё семь мини-игр дворика — движение только transform/opacity */
+.pfr{font-size:12px;overflow-wrap:anywhere}
+.mgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;width:min(320px,86vw);margin:0 auto;padding:6px;background:#E8DCC4;border:3px solid var(--outline);border-radius:16px}
+.mcell{aspect-ratio:1;background:#F5EEDD;border:0;border-radius:10px;padding:2px;cursor:pointer} .mcell svg{width:100%;height:100%;display:block} .mcell.sel{background:#FFF3C9;outline:3px solid #F5C04A}
+.roofbox{position:relative;width:min(360px,90vw);height:260px;margin:0 auto;overflow:hidden;border:3px solid var(--outline);border-radius:16px;background:linear-gradient(#FFD9A8,#BFE6F5 70%);touch-action:none;cursor:pointer}
+.roofsky{position:absolute;left:0;top:20px;width:200%;height:90px;background:radial-gradient(ellipse 34px 12px at 50px 30px,#fff 95%,transparent) 0 0/180px 90px repeat-x,radial-gradient(ellipse 22px 9px at 130px 58px,#fff 95%,transparent) 0 0/180px 90px repeat-x;opacity:.7;will-change:transform}
+.roof{position:absolute;left:0;top:0;height:140px;background:#C9B8F0;border:3px solid var(--outline);border-bottom:0;border-radius:6px 6px 0 0;will-change:transform}
+.roof i{position:absolute;left:-6px;right:-6px;top:-10px;height:12px;background:#E2453C;border:3px solid var(--outline);border-radius:6px}
+.roof::after{content:'';position:absolute;left:14px;top:22px;width:16px;height:20px;border-radius:3px;background:#FFF6D0;border:2px solid var(--outline);box-shadow:36px 0 0 -2px #FFF6D0}
+.roofcat{position:absolute;left:0;top:0;width:36px;height:36px;will-change:transform;z-index:2} .roofcat svg{width:100%;height:100%;display:block}
+.rhybox{position:relative;width:min(300px,84vw);height:300px;margin:0 auto;overflow:hidden;border:3px solid var(--outline);border-radius:16px;background:linear-gradient(90deg,#F5EEDD 0 33.3%,#FFF6E0 33.3% 66.6%,#F5EEDD 66.6%)}
+.rhyline{position:absolute;left:0;right:0;bottom:48px;border-top:3px dashed #E86A86}
+.rhynote{position:absolute;left:0;top:0;width:40px;height:40px;opacity:0;will-change:transform} .rhynote svg{width:100%;height:100%;display:block}
+.rhyfb{position:absolute;left:0;right:0;top:40%;text-align:center;font-weight:900;font-size:22px;opacity:0;transition:opacity .2s} .rhyfb.on{opacity:1} .rhyfb.miss{color:#8C8496} .rhyfb.perfect{color:#E86A86}
+.rhypads{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;width:min(300px,84vw);margin:6px auto} .rhypad{height:58px;border:3px solid var(--outline);border-radius:14px;font-weight:900;font-size:16px;color:#2B1F35;touch-action:none}
+.racebox{position:relative;border:3px solid var(--outline);border-radius:14px;background:#BFE3B0;padding:4px 0;overflow:hidden}
+.racelane{height:38px;border-bottom:2px dashed rgba(43,31,53,.2);position:relative}
+.racer{position:absolute;left:4px;top:2px;display:flex;align-items:center;gap:2px;will-change:transform} .racer span{font-size:10px;font-weight:800;white-space:nowrap;max-width:60px;overflow:hidden;text-overflow:ellipsis} .racer.me span{color:#C0392B}
+.raceart{width:34px;height:34px} .raceart svg{width:100%;height:100%;display:block}
+.racefin{position:absolute;right:20px;top:0;bottom:0;width:8px;background:repeating-linear-gradient(#2B1F35 0 8px,#fff 8px 16px)}
+.racest{height:12px;margin:8px auto;width:80%;border:2.5px solid var(--outline);border-radius:8px;background:#F5EEDD;overflow:hidden} .racest i{display:block;height:100%;background:#E8A04A;transform-origin:0 50%} .racest.ok i{background:#7FCB8F}
+.laserbox{position:relative;width:min(300px,84vw);aspect-ratio:300/400;margin:0 auto;overflow:hidden;border:3px solid var(--outline);border-radius:16px;background:repeating-linear-gradient(90deg,#E8C894 0 40px,#DDB880 40px 42px);touch-action:none}
+.lcat,.lstar,.ldot,.lvase{position:absolute;left:0;top:0;will-change:transform} .lcat{width:36px;height:36px;z-index:2} .lstar{width:26px;height:26px} .lvase{width:32px;height:36px}
+.lcat svg,.lstar svg,.lvase svg{width:100%;height:100%;display:block} .ldot{width:10px;height:10px;border-radius:50%;background:#FF2A2A;z-index:3;box-shadow:0 0 0 4px rgba(255,42,42,.25)}
+.hidegrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:min(330px,88vw);margin:0 auto}
+.hspot{aspect-ratio:1;background:#F5EEDD;border:2.5px solid var(--outline);border-radius:12px;padding:2px;cursor:pointer} .hspot svg{width:100%;height:100%;display:block} .hspot.empty{opacity:.4}
+.hspot .htail{opacity:0;transition:opacity .2s} .hidegrid.flick .htail{opacity:1}
+.memgrid{display:grid;gap:6px;width:min(330px,88vw);margin:0 auto}
+.mcard{position:relative;aspect-ratio:3/4;border:0;padding:0;background:none;cursor:pointer}
+.mcard .mb,.mcard .mf{position:absolute;inset:0;border:2.5px solid var(--outline);border-radius:10px;transition:transform .25s,opacity .25s;backface-visibility:hidden}
+.mcard .mb{background:repeating-linear-gradient(45deg,#5B4BC4 0 6px,#6E5ED6 6px 12px)} .mcard .mf{background:#FFF8E6;transform:scaleX(0);display:flex;align-items:center;justify-content:center} .mcard .mf svg{width:80%;height:auto}
+.mcard.up .mb{transform:scaleX(0)} .mcard.up .mf{transform:scaleX(1)} .mcard.done .mf{background:#DFF3E2}
+@media (prefers-reduced-motion:reduce){ .mcard .mb,.mcard .mf,.rhyfb,.hspot .htail{transition:none} }
+
+/* Ядро 1: шапка в одну строку на любом экране — «БЕТА» не переносится, заголовок экрана не прячется */
+.logo{white-space:nowrap}
+.top .right{flex-shrink:0}
+@media (max-width:420px){ .top{padding:10px 12px} .logo{font-size:21px;letter-spacing:.2px} .betatag{margin-left:3px;padding:1px 4px 0;font-size:9px} .top .right{gap:5px} .top .coins{padding-left:6px;padding-right:8px} }
+@media (max-width:360px){ .logo{font-size:19px} .top .gear{width:34px;height:34px} }
+.dynnext{display:block;max-width:150px;margin-top:1px;padding:0;font-size:10px;font-weight:800;line-height:1.2;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left;cursor:pointer}
+/* Ядро 2: лента «Что сейчас готово» и точки на вкладках */
+.feed{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;margin:0 -2px 4px;scroll-snap-type:x proximity}
+.fcard{flex:0 0 auto;max-width:230px;min-width:150px;display:flex;gap:8px;align-items:flex-start;text-align:left;background:var(--card);border:3px solid var(--outline);border-radius:16px;padding:8px 10px;scroll-snap-align:start;box-shadow:0 3px 0 var(--outline)}
+.fcard:active{transform:translateY(2px);box-shadow:0 1px 0 var(--outline)}
+.fcard .fi{font-size:22px;line-height:1}.fcard .ft{display:flex;flex-direction:column;gap:2px;min-width:0}.fcard b{font-size:13px;line-height:1.2}.fcard small{font-size:11px;color:var(--muted);line-height:1.25}
+#nav button{position:relative}
+#nav button.dot::after{content:'';position:absolute;top:6px;left:calc(50% + 8px);width:9px;height:9px;border-radius:50%;background:#E86A86;border:2px solid var(--bg)}
+.feed{scrollbar-width:none}.feed::-webkit-scrollbar{display:none}
+/* Ядро 3: раскрытие котят — только transform/opacity */
+.brv{text-align:center;position:relative}.brv>*{position:relative}/* полировка C: мягкие неподвижные лучи и тёплый круг за котёнком (CSS, без SVG-узлов и анимаций) */.brv::before{content:"";position:absolute;left:50%;top:96px;width:240px;height:240px;margin:-120px 0 0 -120px;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,rgba(245,192,74,.24) 0 52%,rgba(245,192,74,.08) 53% 64%,rgba(245,192,74,0) 65%),repeating-conic-gradient(rgba(245,192,74,.18) 0 7deg,rgba(245,192,74,0) 7deg 20deg);-webkit-mask-image:radial-gradient(closest-side,#000 45%,transparent);mask-image:radial-gradient(closest-side,#000 45%,transparent)}.brvhead{font-size:12px;color:var(--muted)}.brvname{font-weight:900;font-size:18px;margin:2px 0 8px}
+.brvart{width:150px;height:150px;margin:6px auto 0;opacity:.18;transform:scale(.86);transition:opacity .5s,transform .5s}.brvart.on{opacity:1;transform:none}.brvart svg{width:100%;height:100%;display:block}
+.brvchips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:4px 0 10px}
+.brvc{border:2.5px solid var(--outline);border-radius:12px;padding:5px 4px;background:var(--card);opacity:0;transform:scale(.6) rotateY(80deg);transition:opacity .25s,transform .3s}
+.brvc.on{opacity:1;transform:none}.brvc small{display:block;font-size:10px;color:var(--muted);line-height:1.1}.brvc b{display:block;font-size:12px;line-height:1.2}
+.brvc.rare{background:linear-gradient(135deg,#FFF3C9,#F1E4FF);border-color:#C9A04A}.brvc.mut{background:linear-gradient(135deg,#E4F7FF,#FBE4FF);border-color:#8A6CD6}
+.brvc.rare.on{animation:brvpop .6s ease-out}@keyframes brvpop{0%{transform:scale(1.35)}100%{transform:none}}
+.brvfast{display:flex;gap:6px;align-items:center;justify-content:center;font-size:12px;color:var(--muted);margin-top:6px}
+@media (prefers-reduced-motion:reduce){ .brvc,.brvart{transition:none} .brvc.rare.on{animation:none} }
+/* Ядро 4: блоки экрана «Разведение» */
+.bxlist{display:flex;gap:8px;overflow-x:auto;padding:2px 0 4px;scrollbar-width:none}.bxlist::-webkit-scrollbar{display:none}
+.bxkit{flex:0 0 86px;display:flex;flex-direction:column;align-items:center;gap:1px;background:var(--soft,#F4EEFA);border:2.5px solid var(--outline);border-radius:14px;padding:4px 4px 6px;text-align:center}
+.bxkit b{font-size:12px;max-width:78px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bxkit small{font-size:10px;color:var(--muted)}
+.bxart{width:64px;height:64px}.bxart svg{width:100%;height:100%;display:block}
+.bxbar{display:block;width:70px;height:6px;border-radius:4px;background:#EEE6F6;overflow:hidden;margin-top:2px}.bxbar span{display:block;height:100%;background:#7FCB8F;transform-origin:0 50%}
+.bxo{border-top:2px dashed rgba(43,31,53,.15);padding:8px 0 4px}.bxo:first-of-type{border-top:0}.bxo .who{font-size:12px;color:var(--muted)}.bxo .btn{margin-top:6px}
+.bxr.uncommon{color:#3E8E5A}.bxr.rare{color:#3B5BD6}.bxr.legendary{color:#B8860B}
+/* Ядро 5: выбор награды */
+.lchoices{display:grid;gap:8px;margin:10px 0}
+.lchoice{display:grid;grid-template-columns:40px 1fr;grid-template-rows:auto auto;align-items:center;column-gap:8px;text-align:left;background:var(--card);border:3px solid var(--outline);border-radius:16px;padding:10px 12px;box-shadow:0 3px 0 var(--outline)}
+.lchoice:active{transform:translateY(2px);box-shadow:0 1px 0 var(--outline)}.lchoice .lci{grid-row:1/3;font-size:28px;text-align:center}.lchoice b{font-size:15px}.lchoice small{font-size:11px;color:var(--muted)}
+.rankline{text-align:center;font-size:13px;font-weight:800;color:var(--violet,#5B4BC4);margin:2px 0 4px}
+/* Ядро 6: мечта заводчика */
+.dream h3{margin-top:0}.dchips{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0 8px}
+.dchip{border:2px solid var(--outline);border-radius:999px;padding:2px 9px;font-size:12px;background:var(--card)}.dchip.ok{background:#DFF3E2;border-color:#3E8E5A}
+.dpair{margin:8px 0;padding:8px 10px;border-radius:12px;background:#FFF6DA;border:2px dashed #C9A04A}.dpair .btn{margin-top:6px}
+.dadv{margin-top:6px;font-size:13px}.dadv div{color:var(--muted);margin-top:2px}.dnote{font-size:13px}
+.dplan{margin-top:8px;font-size:13px}.dplan summary{cursor:pointer;font-weight:800}.dplan div{margin-top:4px;color:var(--muted)}
+.dwin{font-weight:900;font-size:16px;text-align:center;margin:8px 0;color:#3E8E5A}
+/* Ядро 7 */ .detline{margin:6px 0 8px;padding:7px 10px;border-radius:12px;background:#EEF0FF;border:2px dashed #8A8FD0;font-size:13px;font-weight:700}
+/* Ядро 8 */ .mybline{margin:6px auto 4px;padding:7px 10px;border-radius:12px;background:#FFF2D6;border:2px solid #E2B04A;font-size:13px;text-align:center}.mybline .btn{margin-top:6px}
+/* Ядро 9 */ .w3row.locked{opacity:.62;filter:none;border-style:dashed}.newtag{margin-left:6px;padding:1px 7px;border-radius:999px;background:#FF7BAC;color:#fff;font-size:10px;font-weight:900;vertical-align:2px}
+/* Ядро 10: лаборатория */
+.labrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line,#E4D9F0)}.labi{font-size:22px;width:28px;text-align:center}.labt{flex:1;font-size:13px}.labok{font-weight:900;color:#3E8E5A;font-size:18px}
+.labcat{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}.labch{width:100%;text-align:center;font-size:12px}
+.gmrow{display:grid;grid-template-columns:86px 1fr auto;gap:6px;align-items:center;padding:6px 0;border-bottom:1px dashed var(--line,#E4D9F0);font-size:13px}.gmrow.none{opacity:.5}.gmal{font-weight:800}
+.labbox .row{align-items:center;justify-content:space-between;flex-wrap:nowrap;gap:8px}.labbox .row span{font-size:13px}
+/* Ядро 11 */ .labsel{display:flex;gap:6px;align-items:center;margin-top:6px}.labsel select{flex:1;min-width:0}
+.labt{min-width:0}.labsel select{max-width:100%}
+/* Пункт 1: начальный экран */
+.title-scr{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:28px 18px 34px;gap:14px;overflow:hidden;transition:opacity .35s}
+.title-scr.out{opacity:0;pointer-events:none}.tbg{position:absolute;inset:0;z-index:-1}.tbg svg{width:100%;height:100%;display:block}
+.tlogo{font:900 52px/1 Nunito,system-ui,sans-serif;color:#2B1F35;background:#FFF8EE;border:4px solid #2B1F35;border-radius:24px;padding:10px 20px;margin-bottom:auto;margin-top:8vh;box-shadow:0 6px 0 #2B1F35;position:relative}
+.tlogo b{color:#7A5CE0}.tlogo .betatag{position:absolute;right:-14px;top:-14px;font-size:13px}
+.tcats{display:flex;gap:6px;align-items:flex-end;justify-content:center}.tcat{width:104px;animation:tbob 2.6s ease-in-out infinite}.tcat svg{width:100%;height:auto;display:block}
+@keyframes tbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.tstar{animation:ttw 2.4s ease-in-out infinite}@keyframes ttw{50%{opacity:.3}}
+.tpanel{width:100%;max-width:380px;background:#FFF8EE;border:4px solid #2B1F35;border-radius:24px;padding:16px;display:flex;flex-direction:column;gap:10px;align-items:stretch;text-align:center;box-shadow:0 6px 0 #2B1F35;color:#2B1F35}
+.tpanel .btn{width:100%}.tgo{font-size:20px;padding:14px}.tsub{font-size:14px;color:#5E4F70}.tq{font:900 22px/1.2 Nunito,system-ui,sans-serif}
+.tmode{display:flex;flex-direction:column;gap:3px;text-align:left;background:#fff;border:3px solid #2B1F35;border-radius:16px;padding:12px 14px;font:inherit;color:inherit;cursor:pointer}
+.tmode b{font-size:18px}.tmode span{font-size:13px;color:#5E4F70}.tmode:hover,.tmode:focus-visible{background:#F1EAFF}
+.tpanel input.name{font-size:16px;padding:10px;border:3px solid #2B1F35;border-radius:12px;width:100%}
+body.titled{overflow:hidden}
+@media (prefers-reduced-motion:reduce){.tcat,.tstar{animation:none}}
+.celebrate .lvlrows{margin:6px 0;padding:0 0 0 18px;text-align:left;font-size:15px;max-height:40vh;overflow:auto}.celebrate .lvlrows li{margin:3px 0}
+/* Пункт 6: барабан ровно на 3 клетки (рамка 3px — border-box) */
+.s3 .reel{height:168px}
+/* Пункт 7: новое колесо */
+.wheelbox.v2 svg{width:min(320px,86vw)}
+.wheelbox.v2 .wheel{transform-box:view-box;transform-origin:160px 160px;will-change:transform}
+.wheelbox.v2 .wflap{transform-box:view-box;transform-origin:160px 8px}
+.wheelbox.v2 .wbulb{animation:wbulb 1.4s linear infinite}
+.wheelbox.v2.spinning .wbulb{animation-duration:.42s}
+@keyframes wbulb{0%,100%{opacity:1}50%{opacity:.25}}
+.wheelbox.v2 .wflash{opacity:0;pointer-events:none}
+.wheelbox.v2 .wflash.on{animation:wflash .45s ease-in-out 4 alternate}
+@keyframes wflash{to{opacity:.55}}
+@keyframes wtw{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.55) rotate(25deg);opacity:.35}}
+.wheelbox.v2 .twinkle{animation:wtw 1.8s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+body.eco .wheelbox.v2 .wbulb{animation:none}
+@media (prefers-reduced-motion:reduce){.wheelbox.v2 .wbulb,.wheelbox.v2 .twinkle{animation:none}}
+/* Пункт 8: кот на шкафу — позы (только transform/opacity) */
+.crashbox .cpose{transform-box:fill-box;transform-origin:50% 100%}
+.crashbox.climb .cpose{animation:cpull .5s ease-in-out infinite alternate}
+@keyframes cpull{0%{transform:translateY(0) scale(1,1) rotate(-4deg)}100%{transform:translateY(-4px) scale(.96,1.06) rotate(4deg)}}
+.crashbox.climb.high .ccat-in{animation:cbal 1.1s ease-in-out infinite alternate}
+@keyframes cbal{0%{transform:rotate(-8deg)}100%{transform:rotate(8deg)}}
+.crashbox .ccat-in{transform-box:fill-box;transform-origin:50% 100%}
+.crashbox .cwow{opacity:0;transform-box:fill-box;transform-origin:0 100%}
+.crashbox.fall .cwow{animation:cwow 1.1s ease-out forwards}
+@keyframes cwow{0%{opacity:0;transform:scale(.4)}15%{opacity:1;transform:scale(1.15)}30%,70%{opacity:1;transform:scale(1)}100%{opacity:0}}
+.crashbox.fall .ccat{transition:transform .75s cubic-bezier(.5,0,.8,.6);transform:translate(172px,270px) !important}
+.crashbox.fall .cpose{animation:cland .5s .75s ease-out}
+@keyframes cland{0%{transform:scale(1.25,.75)}60%{transform:scale(.92,1.08)}100%{transform:scale(1,1)}}
+.crashbox .catpick,.catpick{display:block;margin:6px auto;max-width:260px;font:inherit;font-size:14px;padding:8px 10px;border:2.5px solid var(--outline);border-radius:12px;background:var(--card);color:var(--ink);min-height:40px}
+@media (prefers-reduced-motion:reduce){.crashbox.climb .cpose,.crashbox.climb.high .ccat-in,.crashbox.fall .cpose{animation:none}}
+/* Пункт 9: стол «Мурджека» — деревянный борт с золотой окантовкой, сукно с фактурой и затемнением к краям, свет лампы */
+.jtable.v2{padding:9px;border:3px solid var(--outline);border-radius:26px;background:repeating-linear-gradient(100deg,rgba(94,58,26,.18) 0 3px,transparent 3px 11px),linear-gradient(#B07A48,#8A5A2E);box-shadow:0 5px 0 rgba(43,31,53,.35),inset 0 2px 0 #E7B985}
+.jtable.v2 .jfelt{position:relative;border-radius:18px;padding:0 6px 6px;overflow:hidden;box-shadow:inset 0 0 0 2px #F5C04A,inset 0 0 26px rgba(10,40,30,.55);
+  background:radial-gradient(ellipse 70% 40% at 50% 0%,rgba(255,236,170,.32),transparent 70%),repeating-linear-gradient(45deg,rgba(255,255,255,.035) 0 2px,transparent 2px 4px),repeating-linear-gradient(-45deg,rgba(0,0,0,.035) 0 2px,transparent 2px 4px),radial-gradient(ellipse at 50% 45%,#3FA885 0%,#2D7F64 62%,#1F5A47 100%)}
+.jtable.v2 .jdealer svg{margin:0 auto -4px}
+.jshoebox{position:absolute;right:2px;top:150px;width:58px;pointer-events:none}.jshoebox svg{display:block;width:100%}
+.jbottom{display:flex;align-items:center;justify-content:center;gap:6px}
+.jchipbox{width:58px}.jchipbox svg{display:block;width:100%}
+.jarcbox svg{display:block;width:100%;max-width:300px;margin:-4px auto 0}
+.jtable.v2 .jburn{right:16px;top:154px}
+.crashbox.fall .ccat-in{animation:cflip .75s ease-in forwards}@keyframes cflip{0%{transform:rotate(0)}55%{transform:rotate(200deg) scale(.92)}100%{transform:rotate(360deg)}}.crashbox.fall .ccat{transform:translate(172px,264px) !important}
+
+/* Пункт 11: дом в разрезе и переходы в комнату */
+.house{position:relative;border-radius:18px;overflow:hidden;border:3px solid #2B1F35;box-shadow:0 4px 0 rgba(43,31,53,.18);background:#BFE3F5}
+.house svg.hs{display:block;width:100%;height:auto;touch-action:manipulation}
+.house svg.hsbg{position:absolute;left:0;top:0;height:100%;pointer-events:none}
+.house svg.hsfg{position:relative}
+.house .hroom{cursor:pointer}
+.house .hroom:hover,.house .hroom:focus{fill-opacity:.12}
+.house.zoomout{animation:hzoomout .45s ease-out}
+.room.zoomin{animation:hzoomin .45s ease-out}
+@keyframes hzoomin{from{transform:scale(.3);opacity:.2}to{transform:none;opacity:1}}
+@keyframes hzoomout{from{transform:scale(1.25);opacity:.3}to{transform:none;opacity:1}}
+.roomnav .hback{white-space:nowrap}
+.rm .steam{transform-box:fill-box;transform-origin:50% 100%;animation:steamUp 3.6s ease-in-out infinite}
+@keyframes steamUp{0%{transform:translateY(6px);opacity:0}40%{opacity:.5}100%{transform:translateY(-14px);opacity:0}}
+@media (prefers-reduced-motion:reduce){ .house.zoomout,.room.zoomin,.rm .steam{animation:none} }
+body.eco .rm .steam{animation:none}
+
+/* Пункт 13: удобство чтения — контраст серых подписей (≥ 4.5:1 на сиреневом), крупный текст, кнопки фильтров не ниже 40 px */
+:root{ --muted:#655A7E; }
+:root[data-time="night"]{ --muted:#C3BAD9; }
+.coll .chip,.chips .chip,.coll select,.tabs .btn{min-height:40px}
+.coll .chip,.chips .chip{display:inline-flex;align-items:center;justify-content:center;padding:4px 12px}
+body.bigtext{font-size:18px}
+body.bigtext .muted,body.bigtext .order .who,body.bigtext .shop .it .d,body.bigtext .genes td.gn,body.bigtext .prev,body.bigtext .cdxe .k,body.bigtext .sheet .sub{font-size:15.5px}
+body.bigtext p,body.bigtext li,body.bigtext .order .txt,body.bigtext .setrow,body.bigtext .box{font-size:17px}
+body.bigtext .chip{font-size:15px}
+body.bigtext .btn{font-size:17px}
+body.bigtext .btn.small{font-size:15.5px}
+body.bigtext nav.bottom button{font-size:13.5px}
+body.bigtext .card .nm{font-size:15px} body.bigtext .card .rar{font-size:13px}
+body.bigtext h2{font-size:24px} body.bigtext h3{font-size:19px}
+body.bigtext .toast{font-size:17px}
+:root{ --r-common:#6E6488; } /* пункт 13: белый текст на бейдже «Обычный» — контраст 5.4:1 */
+
+/* Пункт 15: «Город» — занятия сеткой значков; нижнее меню на 5 вкладок */
+#scr-town .w3list.tgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#scr-town .tgrid .w3row{flex-direction:column;justify-content:flex-start;text-align:center;gap:3px;padding:8px 4px 7px;min-height:92px;border-radius:14px}
+#scr-town .tgrid .w3i{font-size:28px;line-height:1.1}
+#scr-town .tgrid .w3t{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0}
+#scr-town .tgrid .w3t b{font-size:12.5px;line-height:1.15}
+#scr-town .tgrid .w3t .muted{font-size:11px;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#scr-town .tgrid .newtag{margin:2px 0 0}
+nav.bottom button span{font-size:11.5px;white-space:nowrap}
+#scr-town .tgrid .w3row{position:relative} #scr-town .tgrid .newtag{position:absolute;top:-7px;right:-4px;margin:0}
+/* Пункт 17: кнопка-подгрузка в конце списка котов */ .grid > .collmore{grid-column:1/-1;justify-self:center;margin:4px 0 8px}
+
+/* Пункт 20: «Доска заданий» — пробковая доска с булавкой */
+.boardcard{position:relative;display:flex;gap:10px;align-items:center;width:100%;text-align:left;margin:10px 0 6px;padding:12px 12px 12px 14px;border:3px solid var(--outline);border-radius:16px;
+  background:repeating-linear-gradient(45deg,rgba(255,255,255,.07) 0 6px,rgba(0,0,0,.035) 6px 12px),linear-gradient(#E3B77E,#CF9A5C);box-shadow:0 3px 0 var(--outline);color:#2B1F35;font:inherit;cursor:pointer}
+.boardcard:active{transform:translateY(2px);box-shadow:0 1px 0 var(--outline)}
+.boardcard .bi{font-size:30px;line-height:1;background:#FFF8E6;border:2px solid var(--outline);border-radius:10px;padding:6px;transform:rotate(-4deg)}
+.boardcard .bt{display:flex;flex-direction:column;gap:2px;min-width:0;background:#FFF8E6;border:2px solid var(--outline);border-radius:10px;padding:6px 9px;flex:1;transform:rotate(.6deg)}
+.boardcard .bt small{color:#5A4E6E;font-size:12.5px;line-height:1.3}
+.boardcard .bpin{position:absolute;top:-7px;left:50%;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:#E2453C;border:2px solid var(--outline);box-shadow:inset -2px -2px 0 rgba(0,0,0,.18)}
+.boardcard.hasnew .bpin{background:#FF7BAC}
+.boardsheet .btabs .chip{position:relative}
+.chip.dot::after{content:'';position:absolute;top:-3px;right:-3px;width:10px;height:10px;border-radius:50%;background:#FF7BAC;border:2px solid var(--outline)}
+.boardsheet .bbody{display:flex;flex-direction:column;gap:8px;margin:6px 0}
+.boardsheet .bempty{text-align:center;padding:14px 0}
+body.night .boardcard .bt,body.night .boardcard .bi{background:#FFF8E6;color:#2B1F35}
+
+/* пункт 21: «Кошачья команда» */
+.order.teamcard{border-color:#3FA885}
+.order.teamcard .who{color:#2E7D62;font-weight:800}
+.lvrow.locked{opacity:.6}
+.bfoot{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.pz .hdr.three{flex-wrap:wrap;gap:4px} .pz .hdr.three svg{width:38px} .pz .hdr.three > div:last-child{flex:1 1 100%}
+/* пункт 22: «Ночные дела» */
+.order.nightcard{border-color:#5B4BC4} .order.nightcard .who{color:#5B4BC4;font-weight:800} .order.nightcard.n-morning,.order.nightcard.n-sunset{border-color:#F08A4B} .order.nightcard.n-morning .who,.order.nightcard.n-sunset .who{color:#C0602A}
+.nightlater summary{cursor:pointer;font-weight:800} .nightlater > div{margin-top:4px;font-size:13px}
+.nwrap{position:relative} .nscene svg{width:100%;height:auto;display:block} .nwrap .nscat{position:absolute;left:50%;bottom:4%;width:30%;transform:translateX(-50%)} .nwrap .nscat svg{width:100%;height:auto}
+/* пункт 23: «Происшествия» */
+.order.inccard{border-color:#E86A86} .order.inccard .who{color:#C2456A;font-weight:800}
+.tspr.incident{cursor:pointer} .townmap .tspr.incident{pointer-events:auto}.tspr.incident .ibob{animation:ibob 1.6s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 100%} .tspr.incident.ping .ibob{animation:iping .4s ease-in-out 4 alternate}
+@keyframes ibob{from{transform:translateY(0)}to{transform:translateY(-4px)}} @keyframes iping{from{transform:scale(1)}to{transform:scale(1.35)}}
+@media (prefers-reduced-motion: reduce){.tspr.incident .ibob{animation:none}} body.eco .tspr.incident .ibob{animation:none}
+/* пункт 24: «Комната для гостя» */
+.order.guestcard{border-color:#F08A4B} .order.guestcard .who{color:#C0602A;font-weight:800}
+.gwish{margin:4px 0 6px;padding-left:18px;font-size:14px} .gwish.live{list-style:none;padding-left:2px} .gwish.live li{margin:3px 0;color:var(--muted)} .gwish.live li.ok{color:#2E7D62;font-weight:800}
+.groom{border:3px solid var(--outline);border-radius:16px;overflow:hidden;margin:6px 0;background:#fff} .gst .groom{max-width:none;width:100%} /* правки 5: комната гостя — во всю ширину */ .groom svg{display:block;width:100%;height:auto;touch-action:none} .groom .gi{cursor:grab}
+/* правки 6: долгие траты — проекты, отделка, украшения салона */
+.projpic{border:3px solid var(--outline);border-radius:14px;overflow:hidden;margin:6px 0;background:var(--card)} .projpic svg{display:block;width:100%;height:auto;max-height:240px}
+.order.projcard{border-color:#8C7FE0} .order.projcard .who{color:#5B4BC4;font-weight:800} .projbtns{flex-wrap:wrap;gap:6px}
+.chip.shopc{border-style:dashed;opacity:.9} .lvrow.done span:first-child{color:#2E7D62}
+.townmap .proj{cursor:pointer}
+.gpal{display:flex;gap:6px;overflow-x:auto;padding:6px 2px 8px;-webkit-overflow-scrolling:touch} .gpi{flex:0 0 74px;border:2px solid var(--outline);border-radius:12px;background:var(--card);padding:4px 2px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer} .gpi svg{width:54px;height:54px} .gpi span{font-size:10.5px;line-height:1.1;text-align:center}
+/* пункт 25: «Тайные следы» */
+.order.tracecard{border-color:#3FA885} .order.tracecard .who{color:#2E7D62;font-weight:800}
+.tstreet{border:3px solid var(--outline);border-radius:16px;overflow:hidden;margin:6px 0} .tstreet svg{display:block;width:100%;height:auto} .tstreet .tclue{cursor:pointer}
+.tsus{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin:6px 0} .tsc{background:var(--card);border:2px solid var(--outline);border-radius:14px;padding:6px;text-align:center} .tsc.off{opacity:.5} .tsc .tsa svg{width:72px;height:72px} .tsc .nm{font-weight:800;font-size:13px;margin:2px 0 4px}
+.tsc .tsa{cursor:zoom-in} .tsc .tlook{font-size:11px;line-height:1.25;margin-bottom:4px}
+/* пункт 26: «Поручения» */
+.order.errcard{border-color:#C98F5E} .order.errcard .who{color:#8A5A3C;font-weight:800} .phhunt{border-top:2px dashed var(--line,#E2D2B4);padding-top:6px}
+.mugrid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;max-width:300px;margin:8px auto} .mutile{aspect-ratio:1;padding:0;border:2px solid var(--outline);border-radius:8px;background:#F3E6CC;overflow:hidden;transition:transform .18s ease;cursor:pointer} .mutile svg{display:block;width:100%;height:100%} .mugrid.done .mutile{border-color:#3FA885}
+@media (prefers-reduced-motion: reduce){.mutile{transition:none}}
+/* пункт 27: «Долгая игра» */
+.order.friendcard{border-color:#F5C04A} .order.friendcard .who{color:#B07B1B;font-weight:800} .order.seasoncard{border-color:#F08A4B} .order.seasoncard .who{color:#C0602A;font-weight:800}
+
+/* ===== Полировка D: зона нажатия у мелких кнопок не меньше 44 px — невидимый край вокруг кнопки, вид и раскладка прежние ===== */
+:where(.btn.small,button.chip,.gear,.dyn,.dynnext){position:relative}
+.btn.small::before,button.chip::before,.gear::before,.dyn::before,.dynnext::before{content:"";position:absolute;left:-3px;right:-3px;top:50%;height:max(44px,100%);transform:translateY(-50%)}
+.gear::before{left:-5px;right:-5px}
+:where(input[type=text],input[type=search],input:not([type]),select){min-height:44px;box-sizing:border-box}
+.townmap .tnav{height:46px}.townmap .tnav .chip{min-height:32px;padding:4px 13px;line-height:1.1}
+.cdxe .nm{white-space:normal;line-height:1.15}
+/* полировка D: праздничное окно — открытка: мягкая полоса сверху, твёрдая тень как у карточек, медальон за котом (всё CSS, без анимаций) */
+.celebrate .c{background:linear-gradient(rgba(155,130,230,.14),rgba(155,130,230,0) 42%),var(--card);box-shadow:0 5px 0 var(--outline)}
+.celebrate .cel{background:radial-gradient(circle closest-side at 50% 55%,rgba(var(--md),.16) 0 76%,rgba(var(--md),.07) 77% 88%,rgba(var(--md),0) 89%)}
+.celebrate.legendary .c{background:linear-gradient(rgba(245,192,74,.2),rgba(245,192,74,0) 45%),var(--card)}
+/* ===== Полировка E: доска заданий — пробковая доска, задания приколоты кнопками (всё CSS, без картинок и анимаций) ===== */
+.boardsheet .bbody{background:radial-gradient(rgba(138,90,46,.2) 1px,transparent 1.7px) 0 0/9px 9px,radial-gradient(rgba(255,255,255,.3) 1px,transparent 1.7px) 4px 5px/11px 11px,linear-gradient(#EBD3AA,#E2C595);border:3px solid var(--outline);border-radius:16px;padding:12px 9px 10px;box-shadow:inset 0 3px 0 rgba(43,31,53,.1);gap:12px}
+:root[data-time="night"] .boardsheet .bbody{background:radial-gradient(rgba(0,0,0,.18) 1px,transparent 1.7px) 0 0/9px 9px,linear-gradient(#5B4A3D,#4E3F35)}
+.boardsheet .bbody>p.muted{margin:0;background:var(--card);border:2px dashed rgba(43,31,53,.22);border-radius:12px;padding:6px 10px;color:var(--ink)}
+.boardsheet .bbody>.order{position:relative;margin:4px 0 0;--pin:#E86A86}
+:root:not([data-time="night"]) .boardsheet .bbody>.order{background:#FFFCF5}
+.boardsheet .bbody>.order::before{content:"";position:absolute;top:-9px;left:50%;width:15px;height:15px;margin-left:-7.5px;border-radius:50%;background:radial-gradient(circle at 36% 34%,#fff 0 16%,var(--pin) 24%);border:2.5px solid var(--outline);box-shadow:0 2px 0 rgba(43,31,53,.28);box-sizing:border-box}
+.boardsheet .bbody>.order.nightcard{--pin:#5B4BC4}.boardsheet .bbody>.order.inccard{--pin:#E86A86}.boardsheet .bbody>.order.projcard{--pin:#8C7FE0}.boardsheet .bbody>.order.tracecard,.boardsheet .bbody>.order.teamcard{--pin:#3FA885}.boardsheet .bbody>.order.errcard{--pin:#C98F5E}.boardsheet .bbody>.order.friendcard{--pin:#F5C04A}.boardsheet .bbody>.order.seasoncard,.boardsheet .bbody>.order.guestcard{--pin:#F08A4B}
+/* полировка F: открыто окно — анимации экрана под ним стоят (класс ставит ui.js) */
+body.sheeton .screen.on,body.sheeton .screen.on *{animation-play-state:paused!important}
+/* полировка F: слот — настоящий автомат «Мурлюкс»: вывеска с лампочками, рычаг и подставка (всё CSS, без анимаций) */
+.slotbox.s3{margin-top:40px;border-bottom-width:12px;overflow:visible}
+.slotbox.s3::before{content:"МУРЛЮКС";position:absolute;left:50%;top:-34px;transform:translateX(-50%);padding:7px 16px 6px;font:900 13px/1 Nunito,system-ui,sans-serif;letter-spacing:2px;color:#2B1F35;white-space:nowrap;border:3px solid var(--outline);border-radius:12px 12px 6px 6px;background:radial-gradient(circle,#FFF6C8 0 1.8px,#E2453C 2.2px 2.9px,transparent 3.2px) 2px 1px/12px 7px repeat-x,radial-gradient(circle,#FFF6C8 0 1.8px,#E2453C 2.2px 2.9px,transparent 3.2px) 8px calc(100% - 1px)/12px 7px repeat-x,linear-gradient(#FFE7A0,#F5C04A 55%,#D9A441);box-shadow:0 3px 0 rgba(43,31,53,.35)}
+.slotbox.s3::after{content:"";position:absolute;right:-24px;top:22px;width:20px;height:86px;pointer-events:none;background:radial-gradient(circle at 50% 9px,#FF8A80 0 2px,#E2453C 2.5px 7px,#2B1F35 7.5px 9px,transparent 9.5px),linear-gradient(90deg,transparent 7px,#2B1F35 7px 8.5px,#D8DCE6 8.5px 11.5px,#2B1F35 11.5px 13px,transparent 13px) 0 16px/100% 58px no-repeat,radial-gradient(ellipse at 50% 100%,#8C82A3 0 9px,#2B1F35 9.5px 11px,transparent 11.5px) 0 100%/100% 14px no-repeat}
+/* ===== Полировка G: общий экран итогов мини-игр (UI.resultSheet) ===== */
+.ressheet{text-align:center}
+.ressheet .resmedal{width:76px;height:76px;margin:4px auto 6px;display:flex;align-items:center;justify-content:center;font-size:38px;line-height:1;border-radius:50%;background:radial-gradient(circle at 38% 32%,#FFF6D6 0 28%,#F5C04A 62%,#D9A441);border:3px solid var(--outline);box-shadow:0 4px 0 var(--outline),0 0 0 7px rgba(245,192,74,.22)}
+.ressheet .resmain{font-weight:800;margin:6px 0;text-align:center}
+.ressheet .resbest{font-weight:900;color:var(--violet);margin:2px 0 6px}
+.ressheet .resgain{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
+.ressheet .resgain span{background:#FFF1C9;border:2.5px solid var(--outline);border-radius:999px;padding:4px 12px;font-weight:900;color:#2B1F35;box-shadow:0 2px 0 var(--outline)}
+.ressheet .resnote{text-align:center;margin:4px 0}
+.ressheet .rescap{margin:10px auto 4px;max-width:320px;padding:6px 10px;border:2px dashed rgba(91,75,196,.45);border-radius:12px;background:rgba(155,130,230,.1);font-size:13px;font-weight:700;color:var(--ink);line-height:1.35}
+/* полировка G: «Котопад» — настоящая картонная коробка: крафт, гофра, бледный штамп-лапка на дне (CSS, без узлов) */
+.dropbox{background:radial-gradient(ellipse at 50% 0,rgba(255,255,255,.55),rgba(255,255,255,0) 60%),repeating-linear-gradient(90deg,rgba(138,90,46,.06) 0 2px,rgba(138,90,46,0) 2px 9px),linear-gradient(#F6E3BE,#E8C995)}
+.dropbox::before{content:"";position:absolute;left:50%;bottom:22px;width:64px;height:60px;margin-left:-32px;pointer-events:none;opacity:.16;background:radial-gradient(ellipse 22px 18px at 32px 42px,#8A5A2E 98%,transparent),radial-gradient(circle 7px at 12px 22px,#8A5A2E 98%,transparent),radial-gradient(circle 7px at 25px 10px,#8A5A2E 98%,transparent),radial-gradient(circle 7px at 39px 10px,#8A5A2E 98%,transparent),radial-gradient(circle 7px at 52px 22px,#8A5A2E 98%,transparent)}
+/* полировка G: поле головоломок и «Комнаты для гостя» — в деревянной рамке, как стол Мурджека (CSS) */
+.pz .board{padding:7px;border:3px solid var(--outline);border-radius:18px;background:repeating-linear-gradient(100deg,rgba(94,58,26,.18) 0 3px,rgba(94,58,26,0) 3px 11px),linear-gradient(#B07A48,#8A5A2E);box-shadow:0 4px 0 rgba(43,31,53,.35),inset 0 2px 0 #E7B985}
+.pz .board svg{border-radius:11px;box-shadow:0 0 0 2px var(--outline)}
+/* полировка H: пустые состояния — спящий котик и подсказка (UI.emptyState) */
+.empty{text-align:center;padding:8px 6px 4px}.empty .emptyart{width:116px;margin:0 auto 2px}.empty .emptyart svg{width:100%;height:auto;display:block}.empty p{margin:2px auto 0;max-width:300px}
+.boardsheet .bbody>.empty{background:var(--card);border:2px dashed rgba(43,31,53,.22);border-radius:14px;padding:10px 8px}
+/* полировка H: грядки — мягкий огородный фон и твёрдая тень, как у карточек (днём; ночью — прежний цвет карточки) */
+:root:not([data-time="night"]) .gbed{background:radial-gradient(ellipse 70% 38% at 50% 46%,rgba(255,255,255,.7),rgba(255,255,255,0)),linear-gradient(#F3FAEC,#DDEFCC)}.gbed{box-shadow:0 3px 0 var(--outline)}:root:not([data-time="night"]) .gbed.ready{background:linear-gradient(#FFF8DC,#FFE9A8)}
+
+/* «Новые игры»: «Мокрые лапки» — ручей с камушками (только transform и opacity) */
+.bhostrow{display:flex;align-items:center;gap:6px;justify-content:center;margin:2px auto 4px;max-width:340px}
+.bhost svg{display:block;width:84px;height:auto}
+.bhostrow .jsay{margin:0;flex:1}
+.brookwrap{position:relative;max-width:340px;margin:4px auto}
+.brookview{height:190px;overflow:hidden;border:4px solid var(--outline);border-radius:18px;background:#7CC3DE;position:relative}
+.brooksvg{display:block;transition:transform .5s ease;will-change:transform}
+.brooksvg.snap,.bcat.snap{transition:none}
+.bflow{animation:bflow 2.6s linear infinite}
+@keyframes bflow{from{transform:translateY(0)}to{transform:translateY(24px)}}
+.bcat{transition:transform .42s cubic-bezier(.4,0,.4,1)}
+.bhop{transition:transform .25s ease-in,opacity .25s}
+.bcat.hop .bhop{animation:bhop .42s ease-out}
+@keyframes bhop{0%{transform:translateY(0)}45%{transform:translateY(-28px)}100%{transform:translateY(0)}}
+.bcat.sink .bhop{animation:none;transform:translateY(16px);opacity:0}
+.bwet{transform-box:fill-box;transform-origin:50% 100%}
+.bcat.wet .bwet{animation:bshake .18s ease-in-out 6 alternate}
+@keyframes bshake{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+.bdrip{opacity:0}
+.bcat.wet .bdrip{animation:bdrip 1.1s ease-in 2}
+.bcat.wet .bdrip.d1{animation-delay:.35s}.bcat.wet .bdrip.d2{animation-delay:.7s}
+@keyframes bdrip{0%{opacity:0;transform:translateY(0)}20%{opacity:1}100%{opacity:0;transform:translateY(26px)}}
+.bst text{transition:opacity .3s}
+.bst.past text{opacity:.35}
+.bst.next ellipse{stroke:#F5C04A;opacity:1;stroke-width:3}
+.bst.wob{transform-box:fill-box;transform-origin:50% 70%;animation:bwob .14s ease-in-out 3 alternate}
+@keyframes bwob{from{transform:rotate(-9deg)}to{transform:rotate(9deg)}}
+.bsplash{opacity:0}
+.brooksvg.splash .bsplash{opacity:1}
+.bdrop{opacity:0}
+.brooksvg.splash .bdrop{animation:bdrop .85s ease-out forwards}
+@keyframes bdrop{0%{opacity:1;transform:translate(0,0)}65%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy))}}
+.bring{transform-box:fill-box;transform-origin:50% 50%;opacity:0}
+.brooksvg.splash .bring{animation:bring .8s ease-out forwards}
+@keyframes bring{0%{opacity:.9;transform:scale(.4)}100%{opacity:0;transform:scale(2.2)}}
+.blamps{animation:blamp 3.2s ease-in-out infinite alternate}
+@keyframes blamp{from{opacity:.75}to{opacity:1}}
+.bnote{text-align:center;font-size:12px;margin:2px 0 4px}
+.brookwrap .jbanner{top:38%}
+.brookwrap .jbanner.on{animation-delay:0s}
+@media (prefers-reduced-motion:reduce){.bflow,.blamps,.bcat.hop .bhop,.bcat.wet .bwet,.bcat.wet .bdrip,.bst.wob,.brooksvg.splash .bdrop,.brooksvg.splash .bring{animation:none}.brooksvg,.bcat,.bhop{transition:none}}body.eco .bflow,body.eco .blamps{animation:none}
+
+/* «Новые игры»: «Котолёт» — холст поля */
+.flybox{position:relative;width:min(360px,90vw);margin:0 auto;overflow:hidden;border:3px solid var(--outline);border-radius:16px;background:#BFE6F5;touch-action:none;cursor:pointer;user-select:none;-webkit-user-select:none}
+.flycv{display:block;width:100%;height:auto}

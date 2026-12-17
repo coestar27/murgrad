@@ -4,13 +4,13 @@
    Уютно: ничего не сгорает, у заданий нет сроков, отказ ничего не стоит.
    Необязательное поле сохранения S.board = { seen: { раздел: [ключи] } } — какие задания игрок уже видел (для точек «новое»). */
 const BOARD_SECTIONS = [
-  ['orders', 'Заказы', '📜'], ['night', 'Ночные дела', '🌙'], ['incident', 'Происшествия', '❗'], ['guest', 'Комнаты для гостей', '🛋'],
-  ['trace', 'Следы', '🐾'], ['friend', 'Дружба', '💛'], ['season', 'Сезон', '🍂'],
+  ['orders', Tr('Заказы'), '📜'], ['night', Tr('Ночные дела'), '🌙'], ['incident', Tr('Происшествия'), '❗'], ['guest', Tr('Комнаты для гостей'), '🛋'],
+  ['trace', Tr('Следы'), '🐾'], ['friend', Tr('Дружба'), '💛'], ['season', Tr('Сезон'), '🍂'],
 ];
 const Board = {
   src: {},
   /** Механика добавляет раздел: { items(now) → [{ key, … }], render(item, ctx) → узел, intro?, empty? }. */
-  add(id, def){ if (!BOARD_SECTIONS.some(s => s[0] === id)) throw new Error('нет раздела ' + id); this.src[id] = def; return def; },
+  add(id, def){ if (!BOARD_SECTIONS.some(s => s[0] === id)) throw new Error(Tr('нет раздела ') + id); this.src[id] = def; return def; },
   sections(){ return BOARD_SECTIONS.filter(([id]) => this.src[id]).map(([id, name, icon]) => ({ id, name, icon, ...this.src[id] })); },
   st(){ if (!S) return null; if (!isObj(S.board)) S.board = { seen: {} }; if (!isObj(S.board.seen)) S.board.seen = {}; return S.board; },
   items(id, now = Date.now()){ const d = this.src[id]; if (!d || !S) return []; try { return (d.items(now) || []).filter(x => x && typeof x.key === 'string'); } catch (e) { return []; } },
@@ -28,8 +28,8 @@ const Board = {
     return Object.entries(b.seen).every(([k, v]) => BOARD_SECTIONS.some(s => s[0] === k) && Array.isArray(v) && v.length <= 60 && v.every(x => typeof x === 'string' && x.length <= 60)); },
 };
 // раздел «Заказы»: прежние заказы жителей переехали сюда
-Board.add('orders', { intro: 'Жители просят о помощи: головоломки в зданиях и коты с нужными видимыми признаками. Сроков нет.',
-  empty: 'Все заказы выполнены. Новые появятся сами — загляни позже.',
+Board.add('orders', { intro: Tr('Жители просят о помощи: головоломки в зданиях и коты с нужными видимыми признаками. Сроков нет.'),
+  empty: Tr('Все заказы выполнены. Новые появятся сами — загляни позже.'),
   items(){ return Orders.visible().map(o => ({ key: o.id, o })); },
   render(it, ctx){ return Board.closeOnAct(UI.orderCard(it.o), ctx); },
   footer(ctx){ return UI.weeklyCard ? Board.closeOnAct(UI.weeklyCard(), ctx) : null; } });

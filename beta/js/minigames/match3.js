@@ -2,14 +2,14 @@
    Ряд из 4 — «молния» (сносит свой ряд), из 5 — «клубок-бомба» (сносит все фишки одного цвета), буквой Г/Т — «взрыв» 3×3.
    Каскады: очки за фишку растут с каждым звеном цепочки. Если ходов нет — поле перемешивается само. */
 const MATCH = {
-  gems: [ { id:'fish', name:'Рыбка', c:'#8FC9E8', d:'#4F93BD' }, { id:'yarn', name:'Клубок', c:'#F2A3B5', d:'#E86A86' }, { id:'paw', name:'Лапка', c:'#B3A8F0', d:'#5B4BC4' },
-    { id:'bowl', name:'Мисочка', c:'#F7B07A', d:'#F08A4B' }, { id:'bell', name:'Колокольчик', c:'#F8D77A', d:'#D9A23A' }, { id:'bow', name:'Бантик', c:'#9ADBC0', d:'#3FA885' } ],
+  gems: [ { id:'fish', name:Tr('Рыбка'), c:'#8FC9E8', d:'#4F93BD' }, { id:'yarn', name:Tr('Клубок'), c:'#F2A3B5', d:'#E86A86' }, { id:'paw', name:Tr('Лапка'), c:'#B3A8F0', d:'#5B4BC4' },
+    { id:'bowl', name:Tr('Мисочка'), c:'#F7B07A', d:'#F08A4B' }, { id:'bell', name:Tr('Колокольчик'), c:'#F8D77A', d:'#D9A23A' }, { id:'bow', name:Tr('Бантик'), c:'#9ADBC0', d:'#3FA885' } ],
   W:8, H:8, point:10, special:50, hintSec:6, hintCurious:3.5,
   // уровни с целью: score — набрать очки, collect — собрать фишки (индексы в gems). Награда — монеты; иногда декор.
-  levels: [ { name:'Разминка', moves:18, goal:{ score:1200 }, coins:BALANCE.income.match[0] }, { name:'Рыбный день', moves:18, goal:{ collect:{ 0:18 } }, coins:BALANCE.income.match[1] },
-    { name:'Клубочный переполох', moves:16, goal:{ collect:{ 1:16, 5:10 } }, coins:BALANCE.income.match[2] }, { name:'Лапки повсюду', moves:16, goal:{ score:2600 }, coins:BALANCE.income.match[3] },
-    { name:'Звон колокольчиков', moves:15, goal:{ collect:{ 4:20 } }, coins:BALANCE.income.match[4] }, { name:'Большой обед', moves:15, goal:{ collect:{ 3:14, 0:14 } }, coins:BALANCE.income.match[5] },
-    { name:'Каскадный мастер', moves:14, goal:{ score:4200 }, coins:BALANCE.income.match[6] }, { name:'Кошачий клад', moves:14, goal:{ score:5200 }, coins:BALANCE.income.match[7] } ],
+  levels: [ { name:Tr('Разминка'), moves:18, goal:{ score:1200 }, coins:BALANCE.income.match[0] }, { name:Tr('Рыбный день'), moves:18, goal:{ collect:{ 0:18 } }, coins:BALANCE.income.match[1] },
+    { name:Tr('Клубочный переполох'), moves:16, goal:{ collect:{ 1:16, 5:10 } }, coins:BALANCE.income.match[2] }, { name:Tr('Лапки повсюду'), moves:16, goal:{ score:2600 }, coins:BALANCE.income.match[3] },
+    { name:Tr('Звон колокольчиков'), moves:15, goal:{ collect:{ 4:20 } }, coins:BALANCE.income.match[4] }, { name:Tr('Большой обед'), moves:15, goal:{ collect:{ 3:14, 0:14 } }, coins:BALANCE.income.match[5] },
+    { name:Tr('Каскадный мастер'), moves:14, goal:{ score:4200 }, coins:BALANCE.income.match[6] }, { name:Tr('Кошачий клад'), moves:14, goal:{ score:5200 }, coins:BALANCE.income.match[7] } ],
   decorChance:.25, relaxPer:400, relaxMax:30, // расслабленный режим: монета за каждые 400 очков (не больше 30 за заход)
 };
 const Match3 = {

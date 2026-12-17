@@ -17,7 +17,7 @@ const Tutorial = {
     Codex._quiet = true; try { Cats.list().forEach(c => Codex.observe(c)); } finally { Codex._quiet = false; }
     S.flags.tutorial = 0; },
   /** Подставить имена обучающей пары в текст ({A}, {B}). */
-  fill(t){ const p = Cats.list().filter(c => c.tags.includes('tut')); return t.replace(/\{A\}/g, p[0] ? p[0].name : 'Тень').replace(/\{B\}/g, p[1] ? p[1].name : 'Пирожок'); },
+  fill(t){ const p = Cats.list().filter(c => c.tags.includes('tut')); return t.replace(/\{A\}/g, p[0] ? p[0].name : Tr('Тень')).replace(/\{B\}/g, p[1] ? p[1].name : Tr('Пирожок')); },
   /** После обучения в Мурград сразу приходит первая компания бродяг — свежая кровь (приютить можно, если есть место). */
   strays(){ S.strays.at = 0; Strays.refresh(true); S.cats && Cats.list().forEach(c => Codex.observe(c)); },
 };
@@ -40,7 +40,12 @@ function boot(){
   UI.show(/debug|voices/.test(location.hash + location.search) ? 'debug' : 'home');
   if (Save.repaired) setTimeout(() => UI.toast(Save.repairText(Save.repaired)), 900); // правки 4.1: сохранение починено при загрузке
   if (typeof Dev !== 'undefined' && Dev.on()) Debug.loadTests().catch(() => {}); // пункт 16: самопроверки — только разработчику
-  if (typeof Title !== 'undefined' && !/debug|voices/.test(location.hash + location.search)) Title.open(fresh);
+  // перевод: язык устройства — в сохранение; если ключа языка нет, а в сохранении он есть (копия с другого устройства) — берём его
+  if (!I18N.stored() && !fresh && S.settings.lang && S.settings.lang !== I18N.lang){ I18N.set(S.settings.lang); return; }
+  if (I18N.chosen()) S.settings.lang = I18N.lang;
+  let relang = false; try { relang = sessionStorage.getItem(KEY_PREFIX + 'relang') === '1'; sessionStorage.removeItem(KEY_PREFIX + 'relang'); } catch {}
+  if (relang && !fresh) setTimeout(() => { UI.openSettings(); UI.toast(Tr('Язык переключён')); }, 60); // после смены языка — сразу обратно в настройки, без заставки
+  else if (typeof Title !== 'undefined' && !/debug|voices/.test(location.hash + location.search)) Title.open(fresh);
   if (/voices/.test(location.hash)) setTimeout(() => { const g = document.querySelector('#scr-debug .grid'); if (g){ Debug.voicePanel(g); g.scrollIntoView(); } }, 300);
   if (!/debug|voices/.test(location.hash + location.search)) setTimeout(() => { if (UI.showAway(prevSeen)) UI.refresh(); }, 500);
   // Звук «просыпается» после касания (Chrome, iPhone); слушатель дешёвый, если контекст уже работает.

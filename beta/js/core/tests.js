@@ -4,6 +4,7 @@ Object.assign(Debug, {
     // правки 1.3: на новой игре (начальный экран, котов нет) сначала начинаем игру, как кнопка «Пропустить»
     if (typeof Title !== 'undefined' && S && !Object.keys(S.cats || {}).length) Title.skip();
     const out = [], ok = (cond, name) => out.push((cond ? 'OK   ' : 'FAIL ') + name);
+    const UK = I18N.lang === 'uk' && !!I18N.dict, LN = (ru, uk) => UK ? uk : ru; // перевод: ожидаемый текст на языке игры
     // 1. таблицы
     for (const gid of GENE_IDS){ const al = GENES[gid].alleles; const ranks = Object.values(al).map(a => a.rank);
       const sum = Object.values(al).filter(a => !a.mutant).reduce((t, a) => t + a.freq, 0);
@@ -204,10 +205,10 @@ Object.assign(Debug, {
       for (const t of ['common', 'uncommon', 'rare', 'legendary']) if (/NaN|undefined/.test(drawCat(Codex.samplePheno({ tail:'twin', ears:'fold', pattern:'moon', mouth:'fang', color:'mint' }), 9, { rarity: t, uid: 't5' + t }))) bad++;
       ok(!bad, 'все варианты генов и все уровни редкости рисуются без ошибок'); }
     { const ph = Codex.samplePheno({ eyes:'third', pattern:'moon', tail:'twin' }), a = rarityOf(ph), b = rarityOf({ ...ph });
-      ok(a.tier === 'legendary' && JSON.stringify(a) === JSON.stringify(b) && a.why.some(w => w.includes('Звездочёт')), `редкость по таблицам: третий глаз + луна + два хвоста = ${a.name} (${a.score} очков)`);
+      ok(a.tier === 'legendary' && JSON.stringify(a) === JSON.stringify(b) && a.why.some(w => w.includes(Tr('Звездочёт'))), `редкость по таблицам: третий глаз + луна + два хвоста = ${a.name} (${a.score} очков)`);
       ok(rarityOf(Codex.samplePheno({})).tier === 'common', 'обычный кот — обычный'); }
     { const B = Codex.geneBook(), rows = B.flatMap(x => x.rows); ok(rows.length > 40 && rows.every(r => r.name && r.desc && r.dom), `Книга генов: ${rows.length} вариантов, у всех подпись и доминантность`);
-      ok(Codex.domText('ears', 'fold').includes('рецессив') && Codex.domText('pattern', 'moon').includes('доминант') && Codex.domText('color', 'tortie').includes('сочетание'), 'доминантность в книге генов считается по таблице'); }
+      ok(Codex.domText('ears', 'fold').includes(LN('рецессив', 'рецесив')) && Codex.domText('pattern', 'moon').includes(LN('доминант', 'домінант')) && Codex.domText('color', 'tortie').includes(LN('сочетание', 'поєднання')), 'доминантность в книге генов считается по таблице'); }
     { const keep = S; S = newState(); S.flags.tutorial = TUTORIAL.done; const got = [];
       for (let k = 0; k < CONFIG.strays.rareEvery * 3; k++){ S.strays.at = 0; Strays.refresh(); got.push(S.strays.list.some(c => Strays.isRare(c))); }
       ok(got.filter(Boolean).length >= 3 && got[CONFIG.strays.rareEvery - 1] && got[CONFIG.strays.rareEvery * 2 - 1], 'редкий гость приходит в каждой ' + CONFIG.strays.rareEvery + '-й компании');
@@ -249,7 +250,7 @@ Object.assign(Debug, {
       const br = Breeding.breed(g.id, own.id), kid = br && br.kittens[0];
       ok(kid && kid.fa && kid.fa.n === 'Рыжик' && kid.fa.o === 'Маша' && kid.fa.d === 1, 'котёнок помнит, от чьего кота произошёл');
       kid.grownAt = 0; const mate = Cats.add(Cats.make({ g: Genetics.randomGenotype(R), name: 'Пара' })), gk = Breeding.breed(kid.id, mate.id).kittens[0];
-      ok(gk.fa.d === 2 && Social.lineText(gk) === 'внук кота «Рыжик» · хозяин Маша', 'внук: «' + Social.lineText(gk) + '»');
+      ok(gk.fa.d === 2 && Social.lineText(gk) === catG(gk, 'внук', 'внучка') + LN(' кота «Рыжик» · хозяин Маша', ' кота «Рыжик» · господар Маша') /* тексты 2026-12: род по котёнку */, 'внук: «' + Social.lineText(gk) + '»');
       const back = CatCode.decode(CatCode.encode(gk)); ok(back.fa && back.fa.d === 2 && back.owner === 'Петя' && back.pedigree[0] && back.pedigree[0].n === kid.name, 'линия друга и родословная передаются дальше по коду');
       const bad = s => { try { CatCode.decode(s); return false; } catch (e) { return e instanceof CodeError; } };
       ok(bad(code.slice(0, -6)) && bad(code.slice(0, 40)) && bad('MUR1.' + 'A'.repeat(5000)) && bad('MUR1.привет') && bad('hello') && bad(Save.exportCode()) && bad(''), 'обрезанный, мусорный, слишком длинный и чужой код вежливо отклоняются');
@@ -359,7 +360,7 @@ Object.assign(Debug, {
       ok(drawCat(ph, y.seed, { acc: 'bow_pink', groomed: true }).includes('#E86A86'), 'бантик рисуется');
       ok(S.album.some(e => e.k === 'retire') && S.album.some(e => e.k === 'groom') && S.album.every(validAlbumEntry) && S.album.every(e => !('g' in e)), 'альбом: записи о пенсии и уходе, без скрытых генов');
       for (let i = 0; i < CONFIG.albumMax + 20; i++) Album.add('groom', y, 'x'); ok(S.album.length === CONFIG.albumMax, 'альбом не растёт бесконечно');
-      ok(Object.keys(QUIRK_FX).every(k => QUIRKS[QUIRK_FX[k]]) && QUIRKS[QUIRK_FX.dog].includes('собак') && QUIRKS[QUIRK_FX.socks].includes('носки') && QUIRKS[QUIRK_FX.water].includes('воды'), 'видимые причуды связаны с правильными строками');
+      ok(Object.keys(QUIRK_FX).every(k => QUIRKS[QUIRK_FX[k]]) && QUIRKS[QUIRK_FX.dog].includes('собак') && QUIRKS[QUIRK_FX.socks].includes(LN('носки', 'шкарпетки')) && QUIRKS[QUIRK_FX.water].includes(LN('воды', 'води')), 'видимые причуды связаны с правильными строками');
       const dog = Cats.make({ g: Genetics.wildGenotype(mulberry32(5)), quirk: QUIRK_FX.dog }), sock = Cats.make({ g: Genetics.wildGenotype(mulberry32(6)), quirk: QUIRK_FX.socks });
       ok(catSprite(dog, 0, 0, 58, '').includes('q-dog') && catSprite(sock, 0, 0, 58, '') !== catSprite({ ...sock, quirk: 9 }, 0, 0, 58, ''), 'причуды видны на спрайте (хвост «собаки», носок)');
       ok(!validateSave(S).length, 'состояние 7в проходит проверку: ' + validateSave(S).join(','));
@@ -391,11 +392,11 @@ Object.assign(Debug, {
     { const keep = S; S = newState(); S.flags.tutorial = TUTORIAL.done; const R = mulberry32(2024), N = 10000, C = CONFIG.casino;
       const cs = Debug.casinoSim(N, 2024); Debug.casinoStats = cs;
       ok(cs.wheel.every(x => Math.abs(x.got - x.want) <= 4 * Math.sqrt(x.want * (1 - x.want) / N) + 1e-9), `колесо, ${N} прокрутов: доли совпадают с таблицей (${cs.wheel.map(x => x.id + ' ' + (x.got * 100).toFixed(1) + '/' + (x.want * 100).toFixed(0)).join(', ')})`);
-      ok(Math.abs(cs.wheelLegendary - .015) < .005 && cs.wheelReturn >= .7 && cs.wheelReturn <= .9, `колесо: легенда ${(cs.wheelLegendary * 100).toFixed(2)}%, возврат ${(cs.wheelReturn * 100).toFixed(0)}% цены`);
+      ok(Math.abs(cs.wheelLegendary - .015) < .005 && cs.wheelReturn >= .85 && cs.wheelReturn <= .98 /* «Новые игры»: около 93% */, `колесо: легенда ${(cs.wheelLegendary * 100).toFixed(2)}%, возврат ${(cs.wheelReturn * 100).toFixed(0)}% цены`);
       ok(C.wheel.filter(x => x.kind === 'cat').length === 1 && C.wheel.find(x => x.kind === 'cat').tier === 'legendary' && C.wheel.length >= 7 && C.wheel.length <= 9, 'на колесе из котов — только легендарный, 6–8 других секторов');
       ok(Math.abs(cs.slotAny - Casino.slotOdds().any) < .02 && cs.slotAny >= .4 && cs.slotAny <= .6, `слот 3×3, ${N} прокрутов: выигрыш хоть на одной линии ${(cs.slotAny * 100).toFixed(1)}% (точно ${(Casino.slotOdds().any * 100).toFixed(1)}%)`);
       ok(cs.slotJackpotPerPaid >= .013 && cs.slotJackpotPerPaid <= .017 && Math.abs(Casino.slotOdds().crown - .0145) < .003, `слот (правки 2.1): джекпот ${(cs.slotJackpotPerPaid * 100).toFixed(2)}% оплаченных, три короны (три короны) ${(cs.slotJackpot * 100).toFixed(2)}% (точно ${(Casino.slotOdds().crown * 100).toFixed(2)}%), возврат монетами ${(cs.slotReturn * 100).toFixed(0)}%`);
-      ok(cs.slotReturn >= .86 && cs.slotReturn <= .99 && Casino.slotOdds().coinReturn >= .92 && Casino.slotOdds().coinReturn <= .94 && Casino.slotOdds().coinReturn < 1 /* игра 4.2: 92–94%, строго меньше 100% */, `слот: возврат монетами ${(cs.slotReturn * 100).toFixed(1)}% по симуляции (точно ${(Casino.slotOdds().coinReturn * 100).toFixed(1)}%), не прибылен в среднем`);
+      ok(cs.slotReturn >= .86 && cs.slotReturn <= .99 && Casino.slotOdds().coinReturn >= .95 && Casino.slotOdds().coinReturn <= .97 && Casino.slotOdds().coinReturn < 1 /* «Новые игры»: 95–97%, строго меньше 100% */, `слот: возврат монетами ${(cs.slotReturn * 100).toFixed(1)}% по симуляции (точно ${(Casino.slotOdds().coinReturn * 100).toFixed(1)}%), не прибылен в среднем`);
       ok(cs.slotFree > 0 && C.line.paw.free === 3, `слот: «три лапки» — 3 бесплатных прокрута (выпало бесплатных: ${cs.slotFree} на ${N} оплаченных)`);
       { const k0 = S.coins; S.casino.slotFree = 1; const fs = Casino.spinSlot(mulberry32(3)); ok(!fs.error && fs.free && S.coins === k0 + ((fs.prize && fs.prize.coins) || 0) && Casino.slotFreeLeft() === ((fs.prize && fs.prize.free) || 0), 'слот: бесплатный прокрут не снимает ставку'); S.casino.slotFree = 0; }
       ok(Casino.slotLines(['crown', 'fish', 'yarn', 'paw', 'crown', 'fish', 'bowl', 'yarn', 'crown']).map(w => w.i).join() === '3' && Casino.slotLines(['fish', 'fish', 'fish', 'fish', 'fish', 'fish', 'fish', 'fish', 'fish']).length === 5, 'слот: 3 горизонтали + 2 диагонали');
@@ -424,7 +425,7 @@ Object.assign(Debug, {
       ok([['#1F7A57', '#FFFFFF'], ['#4B3BB4', '#FFFFFF'], ['#F5C04A', '#2B1F35'], ['#16707A', '#FFFFFF'], ['#6236B0', '#FFFFFF']].every(([a, b]) => cr(a, b) >= 4.5), 'А3: цвета фильтров редкости — контраст текста ≥ 4.5:1');
       ok(Object.values(ROOMS).every(r => r.beds >= 5) && ROOMS.living.beds === 7 && ROOMS.kitchen.beds === 5 && ROOMS.playroom.beds === 5, 'А4: в каждой комнате +2 места, минимум 5');
       ok(CONFIG.strays.hours === 16 && CONFIG.strays.count.join() === '1,2' && CONFIG.genGiftEvery === 5, 'А5: бродяги раз в 16 часов по 1–2, подарок-бродяга — каждый 5-й заказ');
-      ok(!document.querySelector('#gear').textContent.includes('null') && document.querySelector('#gear').getAttribute('aria-label') === 'Настройки' && document.querySelector('#snd'), 'А6: отдельная кнопка «Настройки» и кнопка звука в шапке');
+      ok(!document.querySelector('#gear').textContent.includes('null') && document.querySelector('#gear').getAttribute('aria-label') === Tr('Настройки') && document.querySelector('#snd'), 'А6: отдельная кнопка «Настройки» и кнопка звука в шапке');
       const m0 = S.settings.muted; document.querySelector('#snd').click(); ok(S.settings.muted === !m0, 'кнопка звука в шапке включает/выключает звук'); S.settings.muted = m0; UI.sndIcon();
       ok(/^[0-9a-f]{64}$/.test(CONFIG.dev.hash) && Object.keys(CONFIG.dev).join() === 'hash,coins' && Dev.sha256('abc') === 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad', 'А7: в файле только SHA-256 кода (сам код в файле не хранится)');
       const realHash = CONFIG.dev.hash; CONFIG.dev.hash = Dev.sha256('ПРОВЕРКАЕЖ');
@@ -438,8 +439,8 @@ Object.assign(Debug, {
       ok(Orders.levelOpen(Object.keys(LEVELS).find(k => LEVELS[k].hard)), 'А7: сложные уровни открыты');
       Dev.disable(); ok(!Dev.on() && Places.openRooms().length === ROOM_IDS.length && Cats.get(gc.cat.id) || S.wait.includes(gc.cat), 'А7: выключение не откатывает прогресс');
       const kid = brd.kittens[0]; ok(Cats.age(kid) >= 1 && pa.lt === 1 && Cats.age(pa) === Math.floor(CONFIG.age.adult + CONFIG.age.litter), 'А8: помёт — шаг взросления');
-      const young = Cats.make({ g: Genetics.wildGenotype(mulberry32(7)), grownAt: Date.now() + 1e6 }); ok(Cats.age(young) === 0 && Cats.lifeText(young).includes('Котёнок'), 'А8: котёнок — 0 лет');
-      const old = Cats.make({ g: Genetics.wildGenotype(mulberry32(8)) }); old.lt = 7; ok(Cats.age(old) >= 10 && Cats.age(old) <= 12 && Cats.lifeText(old).includes('пенсию'), 'А8: ~7 помётов — около 10–12 лет, мягкая подсказка о пенсии');
+      const young = Cats.make({ g: Genetics.wildGenotype(mulberry32(7)), grownAt: Date.now() + 1e6 }); ok(Cats.age(young) === 0 && Cats.lifeText(young).includes(LN('Котёнок', 'Кошеня')), 'А8: котёнок — 0 лет');
+      const old = Cats.make({ g: Genetics.wildGenotype(mulberry32(8)) }); old.lt = 7; ok(Cats.age(old) >= 10 && Cats.age(old) <= 12 && Cats.lifeText(old).includes(LN('пенсию', 'пенсію')), 'А8: ~7 помётов — около 10–12 лет, мягкая подсказка о пенсии');
       old.lt = 0; old.od = 28; ok(Cats.age(old) >= 10 && Cats.age(old) <= 12, 'А8: ~28 заказов — около 10–12 лет');
       const t0 = pa.born; S.ageDay = ''; const a0 = pa.dy || 0; Cats.dayTick('2099-1-1'); Cats.dayTick('2099-1-1'); ok(pa.dy === a0 + 1, 'А8: игровой день считается один раз');
       ok(Cats.age(old) === Cats.age(old) && typeof Cats.ageText(pa) === 'string', 'А8: возраст не зависит от реального времени');
@@ -519,11 +520,15 @@ Object.assign(Debug, {
       ok(WEIRD.length === 6 && WEIRD.every(id => LEVELS[id] && LEVELS[id].rule), 'странных заказов недели: 6 (+3 новых)');
       ok(ORDERS.length >= 47 && RESIDENTS.length >= 15 && POSTCARDS.length >= 23 && QUIRKS.length >= 30 && CAT_NAMES.length >= 44 && OWL_TIPS.length >= 8 && RETIRED_TIPS.length >= 20, `контент: заказов ${ORDERS.length}, жителей ${RESIDENTS.length}, открыток ${POSTCARDS.length}, причуд ${QUIRKS.length}, имён ${CAT_NAMES.length}`);
       ok(ORDERS.filter(o => o.type === 'breed').every(o => Object.entries(o.need).every(([g, v]) => GENES[g] && Genetics.phenoIds(g).includes(v))), 'все цели заказов — существующие признаки');
-      ok(CAT_NAMES.every(n => NAME_GEN[n]) && nameGen('Мурка') === 'Мурки' && nameGen('Дуся') === 'Дуси' && nameGen('Огонёк') === 'Огонька' && nameGen('Васька') === 'Васьки' && nameGen('Тимофей') === 'Тимофея' && nameGen('Гриша') === 'Гриши' && nameGen('Рыжик') === 'Рыжика',
+      ok(UK ? CAT_NAMES.every(n => nameGen(n)) && nameGen('Мурка') === 'Мурки' && nameGen('Дуся') === 'Дусі' && nameGen('Вогник') === 'Вогника' && nameGen('Сніжок') === 'Сніжка' && nameGen('Тимофій') === 'Тимофія' && nameGen('Гриша') === 'Гриші' && nameGen('Рудик') === 'Рудика' : CAT_NAMES.every(n => NAME_GEN[n]) && nameGen('Мурка') === 'Мурки' && nameGen('Дуся') === 'Дуси' && nameGen('Огонёк') === 'Огонька' && nameGen('Васька') === 'Васьки' && nameGen('Тимофей') === 'Тимофея' && nameGen('Гриша') === 'Гриши' && nameGen('Рыжик') === 'Рыжика',
         'склонение: таблица для всех имён и правила для своих');
       ok(nameGen('Mr Cat') === null && nameGen('Мышь') === null && nameGen('Кот 2') === null && nameGen('Пушистый Хвост') === null, 'неуверенные имена не склоняются');
       const A = Cats.make({ g: Genetics.wildGenotype(mulberry32(1)), name: 'Тень' }), B = Cats.make({ g: Genetics.wildGenotype(mulberry32(2)), name: 'Mr Fluff' }), K = Cats.make({ g: Genetics.wildGenotype(mulberry32(3)), name: 'Пирожок' });
-      ok(Album.birthNote(K, A, K, []).includes('у Тени и Пирожка') && Album.birthNote(K, A, B, []).includes('Родители: Тень и Mr Fluff'), 'заметка о рождении: «у Тени и Пирожка», без склонения — «Родители: …»');
+      if (UK){ A.name = 'Тінь'; K.name = 'Пиріжок'; } ok(Album.birthNote(K, A, K, []).includes(LN('Родители — Тень и Пирожок', 'Батьки — Тінь і Пиріжок')) && Album.birthNote(K, A, B, []).includes(LN('Родители — Тень и Mr Fluff', 'Батьки — Тінь і Mr Fluff')), 'заметка о рождении: имена родителей в именительном («Родители — Тень и Пирожок»)');
+          { // Финальные мелочи: имена котов не склоняются — после «у/от/про/с» их не ставим (ключи и перевод меняются вместе)
+            const ru = [ORDERS.find(o => o.id === 'breed_quiet').text, ...['{name} {a}. Родители — {ga} и {gb}.', '{name} {a} в гости. Хозяин — {b}.', 'Знаток! {name}: догадка подтвердилась', '{name}: догадка не подтвердилась — бывает!', 'В ссоре: {name}. Вместе на заказ не пойдут.'].map(k => Tr(k))];
+            ok(ru.every(t => !/(^|[\s(«])(у|от|про|для|к|о|с|з|від)\s+\{(A|B|name|ga|gb|b|a)\}/i.test(t)) && Tutorial.fill(Tr('Мне бы тихого котика. {A} и {B}? Говорят, в их роду были тихони…')).startsWith(LN('Мне бы тихого котика. ', 'Мені б тихого котика. '))
+              && (!UK || Tr('Семейная тайна!') === 'Сімейна таємниця!' && Tr('{name} {a} у {ga} и {gb}.', { name: 'X', a: 'a', ga: 'Y', gb: 'Z' }).includes(' і ') && Tr('{name} {a} в гости от {b}.', { name: 'X', a: 'a', b: 'Y' }).includes('від')), 'Мелочи: имена котов после предлогов не стоят (заказ обучения, рождение, гость, догадка, ссора)' + (UK ? '; «Сімейна таємниця!»' : '')); }
       const caps = new Set(); for (let i = 0; i < 40; i++){ const c = Cats.make({ g: Genetics.wildGenotype(mulberry32(100 + i)) }); caps.add(funnyCaption(playerView(c))); }
       ok(caps.size > 25 && [...caps].every(t => t.includes(' — ') && t.endsWith('.')), 'смешные подписи по видимым признакам разнообразны: ' + [...caps][0]);
       S = keep; }
@@ -621,10 +626,10 @@ Object.assign(Debug, {
       ok(Guide.percent() === Math.round(1 / GUIDE_IDS.length * 100), 'Б4: процент прочитанных статей');
       const all = JSON.stringify([GUIDE_BUILDINGS, GUIDE_SYSTEMS]); ok(MYTH_IDS.every(id => !all.includes(MYTHS[id].name) && !all.includes(MYTHS[id].ability)) && Object.values(BREEDS).every(b => !all.includes(b.name)), 'Б4: без спойлеров — ни мифических котов, ни пород');
       UI.openGuide('s:dynasty'); const txt = document.querySelector('.sheet-bg:last-child').textContent;
-      ok(MYTH_IDS.every(id => !txt.includes(MYTHS[id].name) && !txt.includes(MYTHS[id].ability)) && txt.includes('уровень 5'), 'Б4: мифические в путеводителе — силуэт и уровень'); UI.closeSheets();
+      ok(MYTH_IDS.every(id => !txt.includes(MYTHS[id].name) && !txt.includes(MYTHS[id].ability)) && txt.includes(LN('уровень 5', 'рівень 5')), 'Б4: мифические в путеводителе — силуэт и уровень'); UI.closeSheets();
       S.town.open = ['casino']; S.flags.tutorial = TUTORIAL.done; const s2 = UI.openGuide('s:casino'); const t2 = document.querySelector('.sheet-bg:last-child').textContent; UI.closeSheets();
       ok(t2.includes('Легенда — 1.5%') && t2.includes('1.5%'), 'Б4: в статье о казино — честные шансы из таблиц');
-      UI.openGuide('b:library'); const t3 = document.querySelector('.sheet-bg:last-child').textContent; UI.closeSheets(); ok(t3.includes('Показать на карте') && t3.includes('Рабочих мест для котов: 3'), 'Б4: из статьи — переход к зданию на карте');
+      UI.openGuide('b:library'); const t3 = document.querySelector('.sheet-bg:last-child').textContent; UI.closeSheets(); ok(t3.includes(LN('Показать на карте', 'Показати на мапі')) && t3.includes(LN('Рабочих мест для котов: 3', 'Робочих місць для котів: 3')), 'Б4: из статьи — переход к зданию на карте');
       ok(!validateSave(S).length, 'Б4: сохранение с путеводителем проходит проверку: ' + validateSave(S).join(','));
       const bad = JSON.parse(JSON.stringify(S)); bad.guide.read['b:moon'] = 1; ok(validateSave(bad).length > 0, 'Б4: чужая статья в сохранении отклоняется');
       ok(Object.keys(Guide.retroSeen({ orders: { a: 1, b: 2, c: 3 }, town: { open: ['casino'] } })).sort().join() === ['bakery', 'casino', 'library', 'market', 'port', 'vet'].sort().join(), 'Б4: миграция — открытые здания считаются посещёнными');
@@ -859,7 +864,12 @@ Object.assign(Debug, {
       ok(localStorage.getItem(KEYS.save) === before, 'Безопасность: испорченный импорт отклоняется без порчи сохранения');
       const csp = (document.querySelector('meta[http-equiv="Content-Security-Policy"]') || {}).content || '';
       ok(/script-src 'self'(;|$)/.test(csp) && /object-src 'none'/.test(csp) && /base-uri 'none'/.test(csp) && !/unsafe-eval/.test(csp) && document.querySelector('meta[name="referrer"][content="no-referrer"]')
-        && [...document.scripts].every(s => s.src) && !document.querySelector('[onclick],[onload],[onerror]'), 'Безопасность: CSP (только свои скрипты, без unsafe-eval), no-referrer, в HTML нет встроенного кода и обработчиков'); }
+        && [...document.scripts].every(s => s.src) && !document.querySelector('[onclick],[onload],[onerror]'), 'Безопасность: CSP (только свои скрипты, без unsafe-eval), no-referrer, в HTML нет встроенного кода и обработчиков');
+      { // Выпуск: метка против старого кэша — у всех своих скриптов и стилей (и у uk.js, tests.js) одна и та же «?v=ASSET_V»
+        const own = [...document.scripts].map(s => s.getAttribute('src')).concat([...document.querySelectorAll('link[rel="stylesheet"]')].map(l => l.getAttribute('href'))).filter(s => s && /^(js|css)\//.test(s));
+        const bad = own.filter(s => !s.endsWith('?v=' + ASSET_V));
+        ok(typeof ASSET_V === 'string' && /^\d+(\.\d+)*$/.test(ASSET_V) && own.length > 100 && !bad.length && (I18N.lang !== 'uk' || own.some(s => /^js\/lang\/uk\.js\?/.test(s))),
+          `Выпуск: у всех ${own.length} своих скриптов и стилей метка ?v=${typeof ASSET_V === 'string' ? ASSET_V : '?'}${bad.length ? ' — без неё: ' + bad.slice(0, 4).join(', ') : ''}`); } }
     { // Волна 2: карта ×2 — восточная половина листами, быстрый переход к районам, дорожки
       const E = TOWN_EAST.build(() => true), cur0 = UI.current;
       ok(TOWN_MAP.W * TOWN_MAP.H >= 2 * 720 * 780 && E.sheets.length >= 2 && E.sheets.every(h => h.base.startsWith('<svg class="tbase"') && h.live.includes('class="tlive"')), 'Волна 2: карта вдвое больше, восток — отдельные листы');
@@ -882,7 +892,7 @@ Object.assign(Debug, {
           'Полировка: без SVG-фильтров, у домов водостоки, нет тяжёлых тёмных рамок у закрытых зданий'); }
       ok(['data-o="carousel"', 'data-o="fairshop"', 'data-o="tower"', 'data-o="lighthouse"', 'data-o="pondfish"', 'data-o="capefish"', 'class="duck', 'class="flag'].every(k => all.includes(k)), 'Волна 2: на карте карусель, ярмарка, башня, маяк, места рыбалки, утки и флажки');
       ok(ids.every(d => TOWN_EAST.bang[d]) && RESIDENTS.filter(r => DISTRICTS[r.b]).every(r => all.includes(`data-r="${RESIDENTS.indexOf(r)}"`)), 'Волна 2: каждый житель района нарисован, у районов есть место для «!»');
-      ok(TOWER.locked && all.includes('Тайна старого') && /замок|заперт/i.test(TOWER.text), 'Волна 2: старая башня видна, но заперта (откроется позже)');
+      ok(TOWER.locked && all.includes(Tr('Тайна старого')) && /замок|заперт/i.test(TOWER.text), 'Волна 2: старая башня видна, но заперта (откроется позже)');
       const day = 864e5 * 20500 + 3600e3, s1 = City.fairStock(day).map(x => x.id || x.kind).join(), s2 = City.fairStock(day + 3600e3).map(x => x.id || x.kind).join(), s3 = City.fairStock(day + 864e5).map(x => x.id || x.kind).join();
       ok(s1 === s2 && City.fairStock(day).length === 3 && City.fairStock(day).every(x => x.kind === 'treat' || (DECOR[x.id] && !DECOR[x.id].ny && x.price < DECOR[x.id].price)), 'Волна 2: ярмарка — три товара весь день, декор со скидкой, без праздничного');
       let diff = 0; for (let d = 0; d < 10; d++) if (City.fairStock(day + d * 864e5).map(x => x.id || x.kind).join() !== s1) diff++; ok(diff >= 7, `Волна 2: товар ярмарки меняется день ото дня (разный в ${diff} из 10 дней)`);
@@ -931,8 +941,8 @@ Object.assign(Debug, {
         const keep = S; S = newState(); try { S.flags.tutorial = TUTORIAL.done; const now = Date.now();
           const k = Cats.add(Cats.make({ g: Debug.geno({ color: 'black', quiet: ['none', 'quiet'] }), name: 'Крошка', seed: 9, parents: ['x', 'y'] })); k.born = now - 600e3; k.grownAt = now + 1200e3;
           const g = UI.growBlock(), o = UI.breedOrdersBlock(), l = UI.litterBlock();
-          ok(g && /Крошка/.test(g.textContent) && /ещё 20 мин/.test(g.textContent), 'Ядро 4: растущий котёнок виден с честным таймером');
-          ok(l && /Крошка/.test(l.textContent) && (o === null || /Нужен кот/.test(o.textContent)), 'Ядро 4: недавние котята и заказы на разведение видны на экране');
+          ok(g && /Крошка/.test(g.textContent) && (UK ? /ще 20 хв/ : /ещё 20 мин/).test(g.textContent), 'Ядро 4: растущий котёнок виден с честным таймером');
+          ok(l && /Крошка/.test(l.textContent) && (o === null || (UK ? /Потрібен кіт/ : /Нужен кот/).test(o.textContent)), 'Ядро 4: недавние котята и заказы на разведение видны на экране');
           ok(!/тих/i.test(g.textContent + l.textContent), 'Ядро 4 (утечка): блоки экрана не говорят о скрытом «тихом» у котёнка');
           k.grownAt = 0; ok(UI.growBlock() === null, 'Ядро 4: подросший котёнок уходит из «Растут»');
         } finally { S = keep; } }
@@ -944,7 +954,7 @@ Object.assign(Debug, {
           LevelChoice.pick(5, 'vet'); ok(Items.count('vet') === 1 && validateSave(S).length === 0, 'Ядро 5: талон к ветеринару лежит в кладовке, сохранение проходит проверку');
           const cat = Cats.add(Cats.make({ g: Debug.geno({ quiet: ['none', 'quiet'] }), name: 'Вет', seed: 3 })), coins = S.coins, vr = Know.vet(cat, 'quiet');
           ok(vr.voucher && S.coins === coins && Items.count('vet') === 0 && Know.fullyKnown(cat, 'quiet'), 'Ядро 5: талон тратится вместо монет');
-          ok(Rank.of(1) === 'Любитель котиков' && Rank.of(23) === 'Знаток генов' && Rank.of(50) === 'Легенда Мурграда' && Unlocks.at(10).some(i => /звание/.test(i.text)), 'Ядро 5: звания растут с уровнем и видны в «что впереди»');
+          ok(Rank.of(1) === Tr('Любитель котиков') && Rank.of(23) === Tr('Знаток генов') && Rank.of(50) === Tr('Легенда Мурграда') && Unlocks.at(10).some(i => /звание|звання/.test(i.text)), 'Ядро 5: звания растут с уровнем и видны в «что впереди»');
           S.dyn.pk = [3]; ok(validateSave(S).length > 0, 'Ядро 5: повреждённый список выборов отклоняется'); S.dyn.pk = [5, 10];
           { const pb = Save.pushBackup; Save.pushBackup = () => {}; try { S.dyn.xp = T[49]; S.dyn.pk = [5, 10, 15]; const pr = Prestige.start(); ok(pr && !pr.error && S.dyn.pk.length === 0 && Dynasty.level() === 1, 'Ядро 5: после «Новой династии» выбор наград снова доступен'); } finally { Save.pushBackup = pb; } }
           const sum = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50].reduce((n, L) => n + Math.max(...LevelChoice.options(L).map(x => x.coins || 0)), 0); ok(sum <= 1200, `Ядро 5: даже если всегда брать монеты — не больше ${sum} за 50 уровней (≈ 2 ч обычного дохода)`);
@@ -1013,7 +1023,7 @@ Object.assign(Debug, {
           S = newState(); S.flags.tutorial = TUTORIAL.done; S.dyn.xp = CONFIG.dynasty.levels[2]; const f = CityGate.announce(); ok(f.includes('garden') && f.includes('shows') && !f.includes('trips') && CityGate.announce().length === 0, 'Ядро 9: «Новое место открыто!» объявляется один раз');
           ok(Feed.items(Date.now()).some(x => x.key === 'city') && (CityGate.seen('garden'), CityGate.seen('photo'), CityGate.seen('shows'), CityGate.seen('decor'), !Feed.items(Date.now()).some(x => x.key === 'city')), 'Ядро 9: карточка в ленте «Что готово» пропадает, когда место посещено');
           ok(validateSave(S).length === 0 && !CityGate.valid({ s: ['zz'] }) && !CityGate.valid({ x: [] }), 'Ядро 9: сохранение проходит проверку, повреждённое поле отклоняется');
-          const out = UI.w3Town(); const txt = out.map(n => n && n.textContent || '').join(' '); ok(/Откроется на 5-м уровне/.test(txt) && /Выставка котов/.test(txt), 'Ядро 9: закрытые строки в «Приключениях» показывают замок и уровень');
+          const out = UI.w3Town(); const txt = out.map(n => n && n.textContent || '').join(' '); ok((UK ? /Відкриється на 5-му рівні/ : /Откроется на 5-м уровне/).test(txt) && txt.includes(Tr('Выставка котов')), 'Ядро 9: закрытые строки в «Приключениях» показывают замок и уровень');
           S.dyn.xp = CONFIG.dynasty.levels[49]; S.dyn.got = Object.fromEntries(DYN_MYTH_IDS.map(id => [id, 1])); const pb = Save.pushBackup; Save.pushBackup = () => {}; try { const pr = Prestige.start(); ok(pr && !pr.error && !CityGate.on() && CityGate.locked().length === 0, 'Ядро 9: после «Новой династии» город не закрывается снова'); } finally { Save.pushBackup = pb; }
         } finally { S = keep; Dynasty.quiet = q; } }
       { // Ядро 10: траты на генетику
@@ -1092,7 +1102,7 @@ Object.assign(Debug, {
         ok(/class="ccat"/.test(w1) && /class="cpose"/.test(w1) && /class="cwow"/.test(w1) && /<svg[^>]*>[\s\S]*<svg/.test(w1) && !/filter/.test(w1 + w0), 'Пункт 8: на шкафу — кот из catSprite (свой или котик казино), позы и «!», без фильтров');
         const cards = JACK_SUITS.map(s => CasinoArt.card('7:' + s.id) + CasinoArt.card('king:' + s.id)).join(''), back = CasinoArt.card('2:ginger', true);
         ok(cards.includes(CasinoArt.RED) && cards.includes(CasinoArt.INK) && (cards.match(/rotate\(180\)/g) || []).length === 8 && (back.match(/<path/g) || []).length >= 2 && !/filter/.test(cards + back), 'Пункт 9 (игра 1.5): карты — обычные масти красного и чёрного цвета, угловые значки сверху и снизу, узорная рубашка');
-        ok(/МУРДЖЕК ПЛАТИТ 3 К 2/.test(CasinoArt.arcs()) && /Дилер берёт до 17/.test(CasinoArt.arcs()) && (CasinoArt.chips(40).match(/<g transform/g) || []).length === 1 && (CasinoArt.chips(30).match(/<g transform/g) || []).length === 2 && /class="jshoe"/.test(CasinoArt.shoe()), 'Пункт 9: надписи дугой, фишки разных номиналов, футляр с колодой'); }
+        ok(CasinoArt.arcs().includes(Tr('МУРДЖЕК ПЛАТИТ 3 К 2')) && CasinoArt.arcs().includes(Tr('Дилер берёт до 17')) && (CasinoArt.chips(40).match(/<g transform/g) || []).length === 1 && (CasinoArt.chips(30).match(/<g transform/g) || []).length === 2 && /class="jshoe"/.test(CasinoArt.shoe()), 'Пункт 9: надписи дугой, фишки разных номиналов, футляр с колодой'); }
       { // Пункт 10: интерьеры зданий — богатый фон, окна по игровым суткам, всё нажимаемое нарисовано и откликается
         let bad = [], maxEl = 0; for (const b of Object.keys(INTERIORS)){ const I = INTERIORS[b], svg = interiorSvg(b, []), n = (svg.match(/<[a-z]/g) || []).length; maxEl = Math.max(maxEl, n);
           if (!INTERIOR_STYLE[b] || /filter/.test(svg) || n > 450) bad.push(b + ':фон/' + n);
@@ -1154,7 +1164,7 @@ Object.assign(Debug, {
           // котик в гости: занят, как в экспедиции; вовремя — гостинец, раньше — без штрафа
           const h = LEND_HOSTS.find(x => !Object.keys(x.need).length), cat = cats[0];
           if (cat){ const now = Date.now(), r1 = Longplay.lendStart(h.id, cat.id, now);
-            ok(r1.ok && Cats.busy(cat) === 'в гостях у жителя' && !W3.onTrip(cat.id) && !Longplay.lendCats(h).some(c => c.id === cat.id) && !!Longplay.lendStart(h.id, (cats[1] || cat).id, now).error && Board.items('friend').some(x => x.lend), 'Пункт 27: кот в гостях занят (его не выбрать), второй кот одновременно не едет');
+            ok(r1.ok && Cats.busy(cat) === Tr('в гостях у жителя') && !W3.onTrip(cat.id) && !Longplay.lendCats(h).some(c => c.id === cat.id) && !!Longplay.lendStart(h.id, (cats[1] || cat).id, now).error && Board.items('friend').some(x => x.lend), 'Пункт 27: кот в гостях занят (его не выбрать), второй кот одновременно не едет');
             const c2 = S.coins, early = Longplay.lendBack(now + 1000); ok(early.ok && !early.full && early.coins === 0 && S.coins === c2 && !Cats.busy(cat), 'Пункт 27: забрать раньше можно — без гостинца и без штрафа');
             Longplay.lendStart(h.id, cat.id, now); const late = Longplay.lendBack(now + h.days * 864e5 + 1000); ok(late.full && late.coins === B.lendDay * h.days && S.coins === c2 + late.coins, `Пункт 27: вернулся вовремя — гостинец ${B.lendDay} за день`); }
           ok(Longplay.valid(S) && validateSave(S).length === 0 && !Longplay.valid({ friend: { fr_owl: 9 } }) && !Longplay.valid({ seasonq: { key: 'x', done: [] } }) && !Longplay.valid({ lend: { cat: 'a', host: 'zz', start: 1, until: 2 } }) && !Longplay.valid({ lend: { cat: 'a', host: 'ln_goose', start: 1, until: Date.now() + 9e9 } }) && Longplay.valid({}),
@@ -1175,7 +1185,7 @@ Object.assign(Debug, {
           Garden.st().bag = { catgrass: 4 }; const o = COOK_ORDERS.find(x => x.r === 'salad'), plain = cats.find(c => !Errands.gourmet(c)), gour = cats.find(c => Errands.gourmet(c));
           const r1 = Errands.cookGive(o.id, plain ? plain.id : null), r2 = Errands.cookGive(o.id, null), r3 = Errands.cookGive(o.id, null, Date.now() + B.cookCooldownH * 36e5 + 1000);
           ok(r1.ok && r1.coins === B.cook.salad && !!r2.error && r3.ok && Garden.have('catgrass') === 0 && !!Errands.cookGive(o.id, null, Date.now() + 3 * B.cookCooldownH * 36e5).error, `Пункт 26: блюдо тратит продукты, плата ${B.cook.salad} (balance.js), повтор через ${B.cookCooldownH} ч, без продуктов — нельзя`);
-          ok(Errands.gourmet({ ...cats[0], quirk: QUIRKS.indexOf('обожает рыбу') }) && !Errands.gourmet({ ...cats[0], quirk: QUIRKS.indexOf('боится воды') }), 'Пункт 26: гурман — по видимой причуде из карточки кота');
+          ok(Errands.gourmet({ ...cats[0], quirk: QUIRKS.indexOf(Tr('обожает рыбу')) }) && !Errands.gourmet({ ...cats[0], quirk: QUIRKS.indexOf(Tr('боится воды')) }), 'Пункт 26: гурман — по видимой причуде из карточки кота');
           if (gour){ delete S.errands; Garden.st().bag = { catgrass: 2 }; const t0 = Items.count ? Items.count('treat') : 0, rg = Errands.cookGive(o.id, gour.id); ok(rg.master && rg.coins === Math.round(B.cook.salad * B.masterMul), 'Пункт 26: кот-гурман готовит шедевр — больше монет и угощение'); }
           // музей: обломки из экспедиций, кусочки на место
           delete S.errands; const m0 = MUSEUM_ITEMS[0]; ok(!!Errands.restore(m0.id, Array(9).fill(0)).error, 'Пункт 26: без обломков реставрация не начинается');
@@ -1291,7 +1301,7 @@ Object.assign(Debug, {
           ok(Board.sections().some(s => s.id === 'orders') && Board.items('orders').filter(x => !x.team).length === ord.length && BOARD_SECTIONS.length === 9, 'Пункт 20: на доске раздел «Заказы» со всеми текущими заказами, всего 9 разделов (с «Поручениями», пункт 26, и «Проектами», правки 6)');
           ok(ord.length === 0 || Board.counts().orders === Board.items('orders').length, 'Пункт 20: новые заказы отмечены точкой');
           Board.ack('orders'); ok(!Board.counts().orders && Board.valid(S.board) && validateSave(S).length === 0, 'Пункт 20: просмотренное больше не «новое», поле S.board проходит проверку');
-          const k1 = { name: 'Пух' }; ok(Orders.breedToast([{ k: k1, reward: 25 }, { k: k1, reward: 25 }, { k: k1, reward: 25 }]) === 'Выполнено заказов: 3, +75 монет' && /^Заказ выполнен: Пух/.test(Orders.breedToast([{ k: k1, reward: 25 }])) && Orders.breedToast([]) === '',
+          const k1 = { name: 'Пух' }; ok(Orders.breedToast([{ k: k1, reward: 25 }, { k: k1, reward: 25 }, { k: k1, reward: 25 }]) === LN('Выполнено заказов: 3, +75 монет', 'Виконано замовлень: 3, +75 монет') && (UK ? /^Замовлення виконано: Пух/ : /^Заказ выполнен: Пух/).test(Orders.breedToast([{ k: k1, reward: 25 }])) && Orders.breedToast([]) === '',
             'Правки 5: несколько заказов разом — один тост «Выполнено заказов: 3, +75 монет»');
           { const css = [...document.styleSheets].flatMap(s => { try { return [...s.cssRules].map(r => r.cssText); } catch { return []; } }).join('\n');
             ok(!/:has\(/.test(css) && /#toast\.top/.test(css), 'Правки 5: в стилях нет :has() (старые iPhone), тост наверху ставится классом .top'); }
@@ -1385,7 +1395,7 @@ Object.assign(Debug, {
         finally { UI.houseView = hv; UI.room = rm; UI.renderHome = rd; UI._zoom = null; UI._zoomOut = false; } }
       { // этап 7: ещё семь мини-игр дворика
         const keep = S, uc = UI.updateCoins, q = Dynasty.quiet; S = newState(); UI.updateCoins = () => {}; Dynasty.quiet = true;
-        try { ok(Object.keys(PLAY_GAMES).length === 10 && Object.keys(PLAY_GAMES).every(k => k === 'sort' || BALANCE.play.per[k] > 0 && BALANCE.play.cap[k] > 0 && typeof UI.playGame === 'function'), 'Этап 7: в дворике 10 игр, у каждой — награда с потолком');
+        try { ok(Object.keys(PLAY_GAMES).length === 11 /* «Новые игры»: + «Котолёт» */ && Object.keys(PLAY_GAMES).every(k => k === 'sort' || BALANCE.play.per[k] > 0 && BALANCE.play.cap[k] > 0 && typeof UI.playGame === 'function'), 'Этап 7: в дворике 11 игр (с «Котолётом»), у каждой — награда с потолком');
           // Игрушки: соединение и конец партии
           const M = Play.mergeNew(); M.b[0] = 0; M.b[1] = 0; ok(Play.mergeTap(M, 0, 1) && M.b[1] === 1 && M.b[0] === -1 && M.score === 10 && !Play.mergeTap(M, 1, 2), 'Этап 7: «Игрушки» — две одинаковые соединяются в следующую');
           const M2 = Play.mergeNew(); M2.b = Array.from({ length: 25 }, (_, i) => i % MERGE_TOYS.length); Play.mergeCheck(M2); const M3 = Play.mergeNew(); M3.b = Array.from({ length: 25 }, (_, i) => i < 9 ? i : 8); Play.mergeCheck(M3);
@@ -1428,7 +1438,7 @@ Object.assign(Debug, {
         try { const mk = (col, sex, i) => { const g = Debug.geno({}, mulberry32(100 + i)); g.color = col; const c = Cats.make({ g, name: 'К' + i, seed: i, char: 'calm', quirk: 0 }); c.home = 'house'; c.grownAt = 0; if (sex) c.sex = sex; Cats.add(c); return c; };
           const mom = mk(['orange', 'orange'], 'f', 1), dad = mk(['black', 'black'], 'm', 2), dad2 = mk(['gray', 'gray'], 'm', 3);
           ok(!Adv.on() && Adv.sign(mom) === '' && Adv.pairError(dad, dad2) === null, 'Этап 6: продвинутая генетика выключена по умолчанию, пол не мешает');
-          Adv.set(true); ok(Adv.on() && Adv.sign(mom) === ' ♀' && Adv.sign(dad) === ' ♂' && /кот и кошка/.test(Adv.pairError(dad, dad2)), 'Этап 6: в продвинутом режиме нужны кот и кошка');
+          Adv.set(true); ok(Adv.on() && Adv.sign(mom) === ' ♀' && Adv.sign(dad) === ' ♂' && /кот и кошка|кіт і кішка/.test(Adv.pairError(dad, dad2)), 'Этап 6: в продвинутом режиме нужны кот и кошка');
           let sons = 0, sonsTort = 0, daus = 0, dausTort = 0; const R = mulberry32(7);
           Adv._pair = { mi: 0, sexes: [] }; for (let i = 0; i < 4000; i++){ const { g } = Genetics.makeKittenGenotype(mom.g, dad.g, R, 0); const sx = Adv._pair.sexes[i], ph = Genetics.phenoOf('color', g.color[0], g.color[1]);
             if (sx === 'm'){ sons++; if (ph === 'tortie') sonsTort++; } else { daus++; if (ph === 'tortie') dausTort++; } } Adv._pair = null;
@@ -1442,7 +1452,7 @@ Object.assign(Debug, {
           const b1 = JSON.parse(JSON.stringify(S)); Object.values(b1.cats)[0].sex = 'x'; const b2 = JSON.parse(JSON.stringify(S)); b2.settings.advGen = 'да'; ok(validateSave(b1).length && validateSave(b2).length, 'Этап 6: плохой пол и плохой режим отвергаются');
           ok(Object.keys(ACH_CATS).length === 7 && Ach.list().length === 21 && Ach.claim().every(a => a.done), 'Этап 6: 21 достижение в 7 категориях, выдаются только выполненные');
           const c0 = S.coins; S.w3 = undefined; W3.st().shows.wins = 5; const fr = Ach.claim(); ok(fr.some(a => a.id === 'show0') && fr.some(a => a.id === 'show1') && S.coins === c0 + fr.reduce((a, x) => a + x.coins, 0) && Ach.claim().length === 0, 'Этап 6: достижение выдаёт монеты один раз');
-          ok(Ach.setTitle('Призёр') && Ach.title() === 'Призёр' && !Ach.setTitle('Мэр Мурграда') && !Ach.setTitle('<b>'), 'Этап 6: титул — только из полученных');
+          ok(Ach.setTitle(Tr('Призёр')) && Ach.title() === Tr('Призёр') && S.ach.title === 'Призёр' && !Ach.setTitle(Tr('Мэр Мурграда')) && !Ach.setTitle('<b>'), 'Этап 6: титул — только из полученных');
           const b3 = JSON.parse(JSON.stringify(S)); b3.ach.title = 'Император'; const b4 = JSON.parse(JSON.stringify(S)); b4.ach.got.__x = 1; ok(validateSave(S).length === 0 && validateSave(b3).length && validateSave(b4).length, 'Этап 6: данные достижений строго проверяются');
           ok(Prestige.start().error && Prestige.count() === 0, 'Этап 6: новая династия закрыта до 50-го уровня');
           const T = CONFIG.dynasty.levels; S.dyn.xp = T[T.length - 1]; Dynasty.check(); const nCats = Cats.list().length, coins = S.coins, got = { ...S.dyn.got };
@@ -1509,7 +1519,7 @@ Object.assign(Debug, {
           let wa = 0, wb = 0; for (let d = 1; d <= 150; d++){ const day = `2027-1-${d}`, top = Math.max(...W3.rivals('theme', day).map(x => x.score)); if (W3.score(a, 'theme', day, th) > top) wa++; if (W3.score(b, 'theme', day, th) > top) wb++; }
           ok(W3.fits(a, th) && !W3.fits(b, th) && wa / 150 >= .3 && wb / 150 < .1, `Этап 3: подходящий к теме кот побеждает в «Теме недели» в ${Math.round(wa / 1.5)}% дней, неподходящий — в ${Math.round(wb / 1.5)}% (редкость не решает всё)`);
           const c0 = S.coins, r1 = W3.enter(a.id, 'theme'), r2 = W3.enter(b.id, 'theme'), m = Dynasty.special('forest'), r3 = W3.enter(m.id, 'charm');
-          ok(r1.place >= 1 && S.coins === c0 + r1.coins && r2.error && r3.error && /вне конкурса/.test(r3.error) && W3.st().shows.hist.length === 1 && !Dynasty.special('forest'), 'Этап 3: выставка раз в день на категорию, мифические — вне конкурса, приз зачислен, Хранитель Леса приходит один раз');
+          ok(r1.place >= 1 && S.coins === c0 + r1.coins && r2.error && r3.error && /вне конкурса|поза конкурсом/.test(r3.error) && W3.st().shows.hist.length === 1 && !Dynasty.special('forest'), 'Этап 3: выставка раз в день на категорию, мифические — вне конкурса, приз зачислен, Хранитель Леса приходит один раз');
           const code = W3.showCode(), fr = W3.addFriend(code), bad = [W3.addFriend('MGS1-' + W3.b64('{"w":1,"n":"x","sc":{"__proto__":5}}')), W3.addFriend('MGS1-' + 'A'.repeat(500)), W3.addFriend('MGS1-' + W3.b64(JSON.stringify({ w: Weekly.week(), n: 'X', sc: { theme: 5 }, evil: 1 }))), W3.addFriend('<script>')];
           ok(code && fr.name && fr.sc.theme === r1.score && bad.every(x => x.error) && W3.rivals('theme').some(x => x.friend), 'Этап 3: код выставки для друга — только имя и очки, чужие коды строго проверяются');
           const c = mk({}, 'Третий', 'goof'), d0 = Cats.list().length;
@@ -1551,11 +1561,11 @@ Object.assign(Debug, {
         ok(FISH_IDS.every(id => FISH[id].desc && drawFish(id).length > 300 && !/filter|<script/.test(drawFish(id)) && Fishing.where(id).length > 2), 'Этап 2: у каждой рыбы своя картинка, описание и подпись «где клюёт»'); }
       ok(Math.abs(cnt.herring / 4000 - Fishing.chance('herring', 'cape', 1, 'all')) < .03, 'Волна 2: у маяка селёдка клюёт так часто, как написано');
       // живой город: маршруты горожан идут по дорогам, сценки внутри карты, нажатие на сценку даёт награду не чаще лимита
-      ok(TOWN_EAST.WALK.length >= 1 && TOWN_EAST.WALK.every(w => w.kind === 'sheep' && TOWN_EAST.FIG[w.kind] && w.route.every((k, i) => TOWN_MAP.nodes[k] && (i === 0 || TOWN_MAP.edges[w.route[i - 1]].includes(k)))), 'Игра 2.1: гуляют только барашки, у каждого свой маршрут по дорогам');
+      ok(Array.isArray(TOWN_EAST.WALK) && TOWN_EAST.WALK.length === 0 && !TOWN_EAST.SHEEP_SAY.some(s => /главный|бигуди/.test(s)), 'Жители 2026-12: барашков-жителей в фартуках больше нет — по городу гуляют только коты');
       ok(Object.entries(TOWN_EAST.SCENES).length >= 5 && Object.entries(TOWN_EAST.SCENES).every(([id, s]) => s.at[0] > 40 && s.at[0] < TOWN_MAP.W - 40 && s.at[1] > 60 && s.at[1] < TOWN_MAP.H - 10 && s.text && TOWN_EAST.sceneArt(id).length > 50 && !/filter|<script|on\w+=/.test(TOWN_EAST.sceneArt(id))), 'Волна 2: сценки нарисованы внутри карты, без фильтров и скриптов');
       const cur1 = UI.current, c1 = S.coins, city1 = S.city ? JSON.parse(JSON.stringify(S.city)) : undefined, t1 = Items.count('treat'); UI.show('town');
       const map = document.querySelector('.townmap'), node = map && UI.townScene('nap', map), r1 = node && UI.sceneTap(node);
-      ok(map && map.querySelectorAll('.rwalk').length >= 1 && node && r1 && (r1.coins >= 1 && r1.coins <= 3 || r1.treat || r1.smile), 'Волна 2: барашки гуляют, сценка появляется и по нажатию даёт маленькую награду или улыбку');
+      ok(map && map.querySelectorAll('.rwalk').length === 0 && map.querySelectorAll('.graze').length >= 1 && node && r1 && (r1.coins >= 1 && r1.coins <= 3 || r1.treat || r1.smile), 'Волна 2: на холме пасутся овечки (барашки не гуляют), сценка появляется и по нажатию даёт маленькую награду или улыбку');
       if (node) UI.sceneBye(node);
       S.coins = c1; S.city = city1; if (Items.count('treat') > t1) Items.add('treat', t1 - Items.count('treat')); UI.show(cur1 || 'home'); }
     { // Правки 1.1: занятый кот (экспедиция, «Котик в гости») не скрещивается и не меняет дом; вернулся — снова можно
@@ -1563,11 +1573,11 @@ Object.assign(Debug, {
       try { const R = mulberry32(11), mk = (n, i) => { const c = Cats.make({ g: Genetics.wildGenotype(R), name: n, seed: 70 + i }); c.grownAt = 0; return Cats.add(c); };
         const a = mk('Арбуз', 1), b = mk('Бублик', 2), c = mk('Ватрушка', 3), d = mk('Груша', 4);
         UI.pair = [a.id, d.id]; const t = W3.start('mountains', [a.id, c.id]).trip, br = Breeding.breed(a.id, d.id);
-        ok(t && Cats.busy(a) === 'в экспедиции' && !Breeding.canBreed(a) && br && br.error && /в экспедиции/.test(br.error) && Cats.list().length === 4, 'Правки 1.1: кот в экспедиции — скрестить нельзя, вежливый отказ с причиной');
+        ok(t && Cats.busy(a) === Tr('в экспедиции') && !Breeding.canBreed(a) && br && br.error && br.error.includes(Tr('в экспедиции')) && Cats.list().length === 4, 'Правки 1.1: кот в экспедиции — скрестить нельзя, вежливый отказ с причиной');
         UI.renderBreed(); ok(UI.pair[0] === null && UI.pair[1] === d.id, 'Правки 1.1: выбранная пара очищается, если кот ушёл');
         ok(!!Cats.retire(a).error && !!Town.moveToTown(a).error && Cats.get(a.id).home === 'house' && !W3.canGo(a),'Правки 1.1: занятого кота нельзя отправить на пенсию или переселить');
         const h = LEND_HOSTS.find(x => !Object.keys(x.need).length), l = Longplay.lendStart(h.id, b.id), bb = Breeding.breed(b.id, d.id);
-        ok(l.ok && Cats.busy(b) === 'в гостях у жителя' && !W3.onTrip(b.id) && bb && /в гостях/.test(bb.error || '') && !W3.canGo(b), 'Правки 1.1: кот в гостях у жителя — скрестить нельзя (причина своя, W3.onTrip не перехвачен)');
+        ok(l.ok && Cats.busy(b) === Tr('в гостях у жителя') && !W3.onTrip(b.id) && bb && /в гостях/.test(bb.error || '') && !W3.canGo(b), 'Правки 1.1: кот в гостях у жителя — скрестить нельзя (причина своя, W3.onTrip не перехвачен)');
         t.end = Date.now() - 1; W3.finish(t.id, 0); Longplay.lendBack(); const ok2 = Breeding.breed(a.id, b.id);
         ok(!Cats.busy(a) && !Cats.busy(b) && ok2 && Array.isArray(ok2.kittens) && ok2.kittens.length >= 1, 'Правки 1.1: кот вернулся — скрестить можно');
       } finally { S = keep; Save.schedule = ss; Places.canBreed = pc; UI.pair = pair0; Dynasty.quiet = false; } }
@@ -1583,24 +1593,24 @@ Object.assign(Debug, {
       try { const C = CONFIG.casino, n0 = Cats.list().length + S.wait.length, g1 = Casino.give({ cat: 'legendary' }, mulberry32(1), 'slot');
         const c1 = S.coins, g2 = Casino.give({ cat: 'legendary' }, mulberry32(2), 'slot'), g3 = Casino.give({ cat: 'legendary' }, mulberry32(3), 'wheel');
         ok(g1.cat && isInt(S.casino.legAt, 0, Date.now() + 1) && g2.legSub && !g2.cat && (g2.decor ? DECOR[g2.decor].price <= 40 : g2.coins <= 40) && g3.legSub && g3.coins === C.legWheelCoins && C.legWheelCoins <= 60
-          && n0 >= 0 && [...Cats.list(), ...S.wait].filter(c => c.origin === 'casino').length === 1 && /через 7 дней/.test(Casino.legText()), 'Правки 2.1: два джекпота за неделю — второй даёт приз-замену (слот ≤ 40, колесо ≤ 60), честная строка в казино');
-        S.casino.legAt = Date.now() - 7 * 864e5 - 1000; ok(!Casino.legWait() && /можно выиграть/.test(Casino.legText()) && Casino.give({ cat: 'legendary' }, mulberry32(4), 'wheel').cat, 'Правки 2.1: через 7 дней легендарный кот снова можно выиграть');
+          && n0 >= 0 && [...Cats.list(), ...S.wait].filter(c => c.origin === 'casino').length === 1 && (UK ? /через 7 днів/ : /через 7 дней/).test(Casino.legText()), 'Правки 2.1: два джекпота за неделю — второй даёт приз-замену (слот ≤ 40, колесо ≤ 60), честная строка в казино');
+        S.casino.legAt = Date.now() - 7 * 864e5 - 1000; ok(!Casino.legWait() && /можно выиграть|можна виграти/.test(Casino.legText()) && Casino.give({ cat: 'legendary' }, mulberry32(4), 'wheel').cat, 'Правки 2.1: через 7 дней легендарный кот снова можно выиграть');
         ok(validateSave(S).length === 0 && (S.casino.legAt = 'x', validateSave(S).length > 0) && (S.casino.legAt = Date.now() + 9e9, validateSave(S).length > 0), 'Правки 2.1: поле S.casino.legAt строго проверяется');
         delete S.casino.legAt;
-        const z = Debug.casinoSim(200000); ok(z.slotJackpotPerPaid >= .013 && z.slotJackpotPerPaid <= .017 && z.slotReturn <= .95 && z.slotReturn >= .91 && Math.abs(z.wheelLegendary - .015) < .002 && z.wheelReturn >= .85 && z.wheelReturn <= .885, // игра 4.2: колесо 85–88%, слот 92–94%
+        const z = Debug.casinoSim(200000, 2024, 0); ok(z.slotJackpotPerPaid >= .013 && z.slotJackpotPerPaid <= .017 && z.slotReturn <= .97 && z.slotReturn >= .95 && Math.abs(z.wheelLegendary - .015) < .002 && z.wheelReturn >= .92 && z.wheelReturn <= .94, // «Новые игры»: колесо 92–94%, слот 95–97%
           `Правки 2.1: casinoSim(200000) — слот: джекпот ${(z.slotJackpotPerPaid * 100).toFixed(2)}%, возврат ${(z.slotReturn * 100).toFixed(1)}%; колесо: ${(z.wheelLegendary * 100).toFixed(2)}% / ${(z.wheelReturn * 100).toFixed(1)}%`);
         // 2.2: 200 монет за день в одной игре — сверх 150 четверть; задание дня и первые проходы не урезаются; другая игра — свой счёт
         const B = BALANCE.daycap, per = BALANCE.play.per.drop, cap = BALANCE.play.cap.drop; let got = 0, raw = 0; const tk = Play.task; Play.task = () => ({ d: Casino.today(), g: 'sort', need: 1, done: 1 });
         while (raw < 200){ const r = Play.finish('drop', per * cap); got += r.coins; raw += r.base; }
         const want = B.full + Math.max(1, Math.floor((raw - B.full) * B.rest)), exp = (() => { let u = 0, s = 0; for (let x = 0; x < raw; x += cap){ const f = Math.min(Math.max(0, B.full - u), cap), r = cap - f; s += f + (r ? Math.max(1, Math.floor(r * B.rest)) : 0); u += cap; } return s; })();
-        ok(got === exp && got < raw && got <= want + 6 && DayCap.used('drop') === raw && /по полной цене: 150 из 150/.test(DayCap.text('drop')) && DayCap.used('g2048') === 0 && Play.finish('g2048', 150 * 10).coins === 10,
+        ok(got === exp && got < raw && got <= want + 6 && DayCap.used('drop') === raw && /по полной цене: 150 из 150|за повну ціну: 150 з 150/.test(DayCap.text('drop')) && DayCap.used('g2048') === 0 && Play.finish('g2048', 150 * 10).coins === 10,
           `Правки 2.2: ${raw} монет за день в одной игре — пришло ${got} (сверх ${B.full} — четверть), у другой игры свой счёт`);
         Play.task = () => ({ d: Casino.today(), g: 'drop', need: 1, done: 0 }); const rt = Play.finish('drop', per * cap); Play.task = tk;
         ok(rt.task && rt.coins === Math.max(1, Math.floor(cap * B.rest)) + BALANCE.play.task, 'Правки 2.2: задание дня не урезается');
         const sw = Play.sortWin(Play.st().sortLv); ok(sw.first && sw.coins >= BALANCE.play.sortCoins, 'Правки 2.2: первый проход уровня не урезается');
         const fid = Object.keys(FISH).sort((a, b) => FISH[b].price - FISH[a].price)[0], pr = FISH[fid].price, nF = Math.ceil(200 / pr); S.fish.bag = { [fid]: nF };
         const q = Fishing.quoteAll(), cF = S.coins; let sold = 0; for (let i = 0; i < nF; i++) sold += Fishing.sell(fid, 1).coins;
-        ok(q.raw === nF * pr && q.pay < q.raw && q.pay >= B.full && sold < nF * pr && S.coins === cF + sold && DayCap.used('fish') === nF * pr && /из 150/.test(DayCap.text('fish')), `Правки 2.2: рыбная лавка — первые ${B.full} монет в день полностью, дальше четверть (за ${nF * pr} пришло ${sold})`);
+        ok(q.raw === nF * pr && q.pay < q.raw && q.pay >= B.full && sold < nF * pr && S.coins === cF + sold && DayCap.used('fish') === nF * pr && / из 150| з 150/.test(DayCap.text('fish')), `Правки 2.2: рыбная лавка — первые ${B.full} монет в день полностью, дальше четверть (за ${nF * pr} пришло ${sold})`);
         S.daycap.d = '2000-1-1'; ok(DayCap.used('fish') === 0 && DayCap.valid(S.daycap) && !DayCap.valid({ d: 'x', g: { __proto__: 1, evil: 5 } }) && !DayCap.valid({ d: 'x', fish: -1 }) && validateSave(S).length === 0, 'Правки 2.2: новый реальный день — снова полная цена; поле S.daycap строго проверяется');
       } finally { S = keep; Save.schedule = ss; Dynasty.quiet = false; } }
     { // Правки 3.1: в городе днём, ночью и в праздник — не больше 25 анимаций, даже когда в городе работает 18 котов
@@ -1631,7 +1641,7 @@ Object.assign(Debug, {
       ok(r1.state && r1.repaired && r1.repaired.n >= 1 && r1.repaired.m === 0 && r1.state.cats[ids[0]].name.length === CONFIG.limits.name && Object.keys(r1.state.cats).length === 10, 'Правки 4.1: имя из 30 букв обрезано, коты на месте');
       const s2 = JSON.parse(JSON.stringify(st)); s2.cats[ids[3]].g.color = ['gray', 'unicorn']; s2.garden = 'мусор'; const r2 = Save.parseRaw(JSON.stringify(s2));
       ok(r2.state && r2.repaired && r2.repaired.m === 1 && Object.keys(r2.state.cats).length === 9 && !r2.state.cats[ids[3]] && !('garden' in r2.state) && validateSave(r2.state).length === 0
-        && /починено: \d+ исправлени\S*, убрано котов с ошибками: 1\. Исходник — в резервных копиях/.test(Save.repairText(r2.repaired)), 'Правки 4.1: 1 сломанный кот из 10 убран, сломанное необязательное поле убрано, итог проходит полную проверку');
+        && (UK ? /полагоджено: \d+ виправлен\S*, прибрано котів із помилками: 1\. Оригінал — у резервних копіях/ : /починено: \d+ исправлени\S*, убрано котов с ошибками: 1\. Исходник — в резервных копиях/).test(Save.repairText(r2.repaired)), 'Правки 4.1: 1 сломанный кот из 10 убран, сломанное необязательное поле убрано, итог проходит полную проверку');
       const s3 = JSON.parse(JSON.stringify(st)); ids.slice(0, 6).forEach(id => { s3.cats[id].g.color = ['gray', 'unicorn']; });
       ok(!!Save.parseRaw(JSON.stringify(s3)).error, 'Правки 4.1: сломана больше половины котов — не чиним, экран восстановления');
       ok(!!Save.parseRaw('мусор вместо {JSON').error && !!Save.parseRaw('[1,2]').error && !!Save.parseRaw('{"cats":{}}').error, 'Правки 4.1: мусор вместо JSON не принимается');
@@ -1655,7 +1665,7 @@ Object.assign(Debug, {
     { // Игра 1.2: «+ Добавить кота» в фотоателье — в кадре 2 и 3 кота с правильными id (pickCat отдаёт id); «Забег» тоже получает кота
       const keep = S, ss = Save.schedule; S = newState(); S.flags.tutorial = TUTORIAL.done; Save.schedule = () => {};
       try { const R = mulberry32(12), ids = []; for (let i = 0; i < 4; i++){ const c = Cats.make({ g: Genetics.wildGenotype(R), name: 'Фото' + i, seed: 40 + i }); c.born = Date.now() - 864e5; c.grownAt = Date.now() - 1000; c.home = 'house'; S.cats[c.id] = c; ids.push(c.id); }
-        UI.openPhoto(); const top = () => [...document.querySelectorAll('.sheet')].pop(), names = () => [...top().querySelectorAll('.phcat .nm')].map(n => n.textContent), add = () => { const b = [...top().querySelectorAll('button')].find(x => x.textContent === '+ Добавить кота'); b && b.click(); const card = top().querySelector('.grid .card'); card && card.click(); };
+        UI.openPhoto(); const top = () => [...document.querySelectorAll('.sheet')].pop(), names = () => [...top().querySelectorAll('.phcat .nm')].map(n => n.textContent), add = () => { const b = [...top().querySelectorAll('button')].find(x => x.textContent === Tr('+ Добавить кота')); b && b.click(); const card = top().querySelector('.grid .card'); card && card.click(); };
         add(); const two = names(); add(); const three = names(), want = three.map(n => Object.values(S.cats).find(c => c.name === n));
         ok(two.length === 2 && three.length === 3 && new Set(three).size === 3 && want.every(Boolean) && !three.includes('?') && !top().querySelector('.phview').innerHTML.includes('undefined'),
           `Игра 1.2: фотоателье — в кадре ${two.length}, потом ${three.length} кота с правильными id (${three.join(', ')})`);
@@ -1691,13 +1701,13 @@ Object.assign(Debug, {
       try { UI.casinoJack(box, res, () => {}); const J = UI._jack, end = { res: 'lose', pay: 0, stake: 10, p: ['9:ginger', '5:tabby'], d: ['ace:black', 'king:calico'] };
         J.draw({ p: end.p, d: end.d }, true); const hidden = J.dRow.children[1].dataset.c; J.finish(end, true);
         const txt = [J.dT, J.pT, J.say, res].map(n => n.textContent).join(' | '), rules = box.querySelector('.odds').textContent;
-        ok(hidden === 'back' && J.dRow.children[1].dataset.c === 'king:calico' && J.dRow.children[1].classList.contains('jflip') && /У дилера Мурджек — 21 с двух карт/.test(J.banner.textContent) && J.banner.classList.contains('on')
-          && J.dT.textContent === 'Дилер: 21' && J.pT.textContent === 'Ты: 14' && /так по правилам/.test(res.textContent) && S.casino.jackTip === 1 && validateSave(S).length === 0,
+        ok(hidden === 'back' && J.dRow.children[1].dataset.c === 'king:calico' && J.dRow.children[1].classList.contains('jflip') && J.banner.textContent.includes(LN('У дилера Мурджек — 21 с двух карт', 'У дилера Мурджек — 21 з двох карт')) && J.banner.classList.contains('on')
+          && J.dT.textContent === 'Дилер: 21' && J.pT.textContent === LN('Ты: 14', 'Ти: 14') && res.textContent.includes(LN('так по правилам', 'так за правилами')) && S.casino.jackTip === 1 && validateSave(S).length === 0,
           `Игра 1.5: Мурджек у дилера — карта переворачивается, плашка, подсказка при первом разе (${txt})`);
         res.replaceChildren(); J.finish({ res: 'jack', pay: 25, stake: 10, p: ['ace:ginger', 'queen:tabby'], d: ['7:black', '9:calico'] }, true);
-        ok(/У тебя Мурджек! ×1,5/.test(J.banner.textContent) && !/так по правилам/.test(res.textContent) && J.pT.textContent === 'Ты: 21 (туз = 11)', 'Игра 1.5: Мурджек у игрока — «У тебя Мурджек! ×1,5», подсказка второй раз не показывается');
+        ok(J.banner.textContent.includes(Tr('У тебя Мурджек! ×1,5')) && !res.textContent.includes(LN('так по правилам', 'так за правилами')) && J.pT.textContent === LN('Ты: 21 (туз = 11)', 'Ти: 21 (туз = 11)'), 'Игра 1.5: Мурджек у игрока — «У тебя Мурджек! ×1,5», подсказка второй раз не показывается');
         const lines = Object.values(JACK_LINES).flat().join(' '), murs = (lines + ' ' + rules).match(/мур(?!джек)/gi) || [];
-        ok(!murs.length && /примерно в 9 раздачах из 100/.test(rules) && /туз — 1 или 11/.test(rules) && (S.casino.jackTip = 2, validateSave(S).length > 0), `Игра 1.5: в репликах и правилах нет лишних «мур» (${murs.join(',')}), правило о первой раздаче есть; поле jackTip строго проверяется`);
+        ok(!murs.length && rules.includes(LN('примерно в 9 раздачах из 100', 'приблизно в 9 роздачах зі 100')) && rules.includes(LN('туз — 1 или 11', 'туз — 1 або 11')) && (S.casino.jackTip = 2, validateSave(S).length > 0), `Игра 1.5: в репликах и правилах нет лишних «мур» (${murs.join(',')}), правило о первой раздаче есть; поле jackTip строго проверяется`);
       } finally { S = keep; Save.schedule = ss; UI.updateCoins = uc; UI._jack = null; } }
     { // Игра 2.1: жителей-прохожих нет — гуляют коты и барашки; голоса — мысли котов и окна; сценки с котами: 1–2 рядом со взглядом, сменяются; касание — мурчание и находка
       const keep = S, ss = Save.schedule, cur = UI.current, tp = UI.townPos, rnd = Math.random, ls = UI._sceneLast; S = newState(); S.flags.tutorial = TUTORIAL.done; Save.schedule = () => {};
@@ -1705,8 +1715,8 @@ Object.assign(Debug, {
         S.settings.dayMode = 'day'; DayClock.cur = null; UI.townPos = null; UI._sceneLast = null; UI.show('home'); UI.show('town');
         const m = document.querySelector('#scr-town .townmap'), sc = m.querySelector('.tscroll'), stack = m.querySelector('.tstack'), ids = Object.keys(TOWN_EAST.SCENES);
         const rw = [...m.querySelectorAll('.rwalk')];
-        ok(rw.length >= 1 && rw.length <= 2 && rw.every(n => TOWN_EAST.WALK[+n.dataset.f].kind === 'sheep') && m.querySelectorAll('.walker').length >= 1 && ids.length >= 4 && ids.length <= 6 && ids.every(k => TOWN_EAST.SCENES[k].text && (TOWN_EAST.SCENES[k].cats || TOWN_EAST.SCENES[k].kits)),
-          `Игра 2.1: по городу гуляют коты и барашки (${rw.length}), жителей-прохожих нет; сценок с котами ${ids.length}`);
+        ok(rw.length === 0 && m.querySelectorAll('.walker').length >= 1 && ids.length >= 4 && ids.length <= 6 && ids.every(k => TOWN_EAST.SCENES[k].text && (TOWN_EAST.SCENES[k].cats || TOWN_EAST.SCENES[k].kits)),
+          `Игра 2.1: по городу гуляют только коты (барашков ${rw.length}), жителей-прохожих нет; сценок с котами ${ids.length}`);
         const look = (x, y) => { sc.scrollLeft = x - sc.clientWidth / 2; sc.scrollTop = y - sc.clientHeight / 2; }, bub = () => { const b = stack.querySelectorAll('.tbub'); return b.length ? b[b.length - 1].textContent : ''; };
         look(360, 300); const cx = sc.scrollLeft + sc.clientWidth / 2, cy = sc.scrollTop + sc.clientHeight / 2, fake = [{ x: cx, y: cy, wait: 0, node: el('div'), folk: null }];
         Math.random = () => .1; const t1 = UI.townChatter(fake, sc, stack), b1 = bub(); Math.random = () => .7; const t2 = UI.townChatter([], sc, stack), b2 = bub(); Math.random = rnd;
@@ -1725,7 +1735,7 @@ Object.assign(Debug, {
         S.settings.dayMode = 'night'; DayClock.cur = null; UI.show('home'); UI.show('town'); const mN = document.querySelector('#scr-town .townmap'), scN = mN.querySelector('.tscroll');
         scN.scrollLeft = bx - scN.clientWidth / 2; scN.scrollTop = by - scN.clientHeight / 2; UI.townScenes(mN); const noBf = !mN.querySelector('.scene');
         const [nx, ny] = TOWN_EAST.SCENES.nap.at; scN.scrollLeft = nx - scN.clientWidth / 2; scN.scrollTop = ny - scN.clientHeight / 2; UI.townScenes(mN);
-        ok(noBf && mN.querySelector('.scene[data-s="nap"]') && mN.querySelectorAll('.rwalk').length === 1, 'Игра 2.1: ночью бабочек нет — кот спит на скамейке; гуляет один барашек');
+        ok(noBf && mN.querySelector('.scene[data-s="nap"]') && mN.querySelectorAll('.rwalk').length === 0, 'Игра 2.1: ночью бабочек нет — кот спит на скамейке; барашки не гуляют');
       } finally { Math.random = rnd; S = keep; Save.schedule = ss; DayClock.cur = null; UI.townPos = tp; UI._sceneLast = ls; UI.show(cur || 'home'); } }
     { // Игра 3.2: свет в комнате мягче; выключатель «💡 Свет» вечером и ночью, состояние по комнатам в S.lights (строгая проверка)
       const keep = S, ss = Save.schedule, cur = UI.current, room0 = UI.room, hv = UI.houseView, toast = UI.toast; S = newState(); S.flags.tutorial = TUTORIAL.done; Save.schedule = () => {}; UI.toast = () => {};
@@ -1758,11 +1768,11 @@ Object.assign(Debug, {
         const h = LEND_HOSTS.find(x => x.days === 2), cat = Cats.make({ g: Debug.geno({ fluffy:'fluffy', swim:'swim', strong:'strong' }), name: 'Гость', seed: 7 }); cat.grownAt = 0; Cats.add(cat);
         const now = Date.now(), lc = Longplay.lendCats; Longplay.lendCats = () => [cat]; const r1 = Longplay.lendStart(h.id, cat.id, now); Longplay.lendCats = lc;
         ok(r1.ok && S.lend.until - now === 16 * 36e5 && Longplay.valid(S), 'Игра 4.1: «Котик в гости» на «два дня» — 16 ч, поле проходит проверку'); delete S.lend;
-        const O = Casino.slotOdds(); ok(O.coinReturn >= .92 && O.coinReturn <= .94 && BALANCE.casino.crash.rtp === .97 && BALANCE.casino.wheel.find(x => x.id === 'legendary').w === 1.5 && BALANCE.casino.legDays === 7,
-          `Игра 4.2: слот возвращает ${(O.coinReturn * 100).toFixed(1)}% (точно), «Кот на шкафу» ${BALANCE.casino.crash.rtp * 100}%, легенда 1,5% и раз в 7 дней — как было`);
+        const O = Casino.slotOdds(); ok(O.coinReturn >= .95 && O.coinReturn <= .97 && BALANCE.casino.crash.rtp === .97 && BALANCE.casino.wheel.find(x => x.id === 'legendary').w === 1.5 && BALANCE.casino.legDays === 7,
+          `Игра 4.2: слот возвращает ${(O.coinReturn * 100).toFixed(1)}% (точно), «Кот на шкафу» ${BALANCE.casino.crash.rtp * 100}%, легенда 1,5% и раз в 7 дней — как было (слот: «Новые игры» — 96%)`);
         const relax = sc => Match3.finish({ mode: 'relax', score: sc, over: 'out' }, () => .99); let got = 0, raw = 0, last = null;
         for (let i = 0; i < 12; i++){ last = relax(MATCH.relaxPer * MATCH.relaxMax); got += last.coins; raw += last.full || last.coins; }
-        ok(raw > BALANCE.daycap.full && got < raw && DayCap.used('match') === raw && last.cut > 0 && /Сегодня по полной цене: 150 из 150/.test(DayCap.text('match')) && DayCap.valid(S.daycap) && !validateSave(S).length,
+        ok(raw > BALANCE.daycap.full && got < raw && DayCap.used('match') === raw && last.cut > 0 && /Сегодня по полной цене: 150 из 150|Сьогодні за повну ціну: 150 з 150/.test(DayCap.text('match')) && DayCap.valid(S.daycap) && !validateSave(S).length,
           `Игра 4.3: «Сокровища» — за день ${raw} монет по счёту, выплачено ${got} (сверх ${BALANCE.daycap.full} — четверть); ${DayCap.text('match')}`);
         const c0 = S.coins, w1 = Match3.finish({ mode: 'level', level: 0, score: 999, over: 'win' }, () => .99);
         ok(w1.coins === MATCH.levels[0].coins && !w1.cut && S.coins === c0 + w1.coins && !DayCap.valid({ d: 'x', g: { matchx: 1 } }), 'Игра 4.3: первый проход уровня не урезается; чужие ключи в S.daycap отклоняются');
@@ -1816,7 +1826,7 @@ Object.assign(Debug, {
       ok(groups === 4 && bulbs === 28 && rule, `Полировка F: на ободе колеса 28 огоньков в 4 группах (${groups}); пока открыто окно — анимации экрана под ним стоят`); }
     { // Полировка G: общий экран итогов мини-игр с дневной строкой; фон рыбалки в стиле игры (поплавок и волна на месте)
       let called = 0; const sh = UI.resultSheet({ icon: '🏆', title: 'Проверка', main: 'Очки: 5.', gains: ['+3 монет', ''], notes: ['', 'Заметка'], cap: DayCap.text('drop') + ' (эта игра)', buttons: [['Ещё раз', () => called++]] });
-      const box = sh.sh, gains = box.querySelectorAll('.resgain span').length, capOk = /Сегодня по полной цене: \d+ из \d+/.test((box.querySelector('.rescap') || {}).textContent || '');
+      const box = sh.sh, gains = box.querySelectorAll('.resgain span').length, capOk = /Сегодня по полной цене: \d+ из \d+|Сьогодні за повну ціну: \d+ з \d+/.test((box.querySelector('.rescap') || {}).textContent || '');
       box.querySelector('.row .btn').click();
       ok(box.classList.contains('ressheet') && gains === 1 && capOk && box.querySelectorAll('.resnote').length === 1 && called === 1 && !sh.bg.isConnected, 'Полировка G: единый экран итогов — медальон, награды плашками, строка «Сегодня по полной цене…», кнопка закрывает окно и запускает действие');
       const sv = ['port', 'park', 'cape'].map(p => UI.fishSceneSvg(p));
@@ -1824,6 +1834,75 @@ Object.assign(Debug, {
     { // Полировка H: пустые состояния — спящий котик и подсказка; подсказка выводится как текст
       const e = UI.emptyState('<b>проверка</b>', 'bempty'), sv = e.querySelector('.emptyart svg');
       ok(e.classList.contains('empty') && e.classList.contains('bempty') && !!sv && !/NaN|undefined|filter/.test(sv.outerHTML) && sv.querySelectorAll('*').length < 30 && e.querySelector('p').textContent === '<b>проверка</b>' && !e.querySelector('p b'), 'Полировка H: пустое состояние — спящий котик (меньше 30 узлов) и подсказка только текстом'); }
+    { // Новые игры 2026-12: «Котолёт» — физика по времени, проходимые проёмы, награда через Play.finish и DayCap
+      const run = (dt, seed = 42) => { const G = Play.flyNew(seed); Play.flyFlap(G); let t = 0, fi = 0; const at = [.5, 1, 1.5, 2, 2.5];
+        while (t < 3 - 1e-9){ if (fi < at.length && t >= at[fi] - 1e-9){ Play.flyFlap(G); fi++; } Play.flyStep(G, dt); t += dt; } return G; };
+      const ref = run(1 / 60), same = [1 / 120, 1 / 30, 1 / 144, 1 / 240].map(dt => run(dt)).every(G => Math.abs(G.y - ref.y) < 1e-6 && Math.abs(G.x - ref.x) < 1e-6 && Math.abs(G.vy - ref.vy) < 1e-6 && G.over === ref.over);
+      const gc = Play.flyNew(5); Play.flyFlap(gc); const t0 = gc.t; Play.flyStep(gc, 5); // после долгой паузы — не больше 50 мс
+      ok(same && Math.abs(gc.t - t0 - .05) < 1e-9, `Новые игры: «Котолёт» — шаги 1/60, 1/120, 1/30, 1/144, 1/240 с дают одну траекторию (y ${ref.y.toFixed(3)}), длинный кадр зажат до 50 мс`);
+      let bad = 0, cnt = 0; for (let s = 1; s <= 20; s++){ const G = Play.flyNew(s); let lastX = -1e9, prev = null;
+        for (let x = 0; cnt < s * 60; x += 100){ G.x = x; Play.flyGen(G); for (const o of G.obs) if (o.x > lastX){ cnt++; lastX = o.x; const c = (o.gt + o.gb) / 2;
+          if (o.gb - o.gt < FLY.gapMin - 1e-9 || o.gt < FLY.top + 8 - 1e-9 || o.gb > FLY.ground - 10 + 1e-9 || (prev && (Math.abs(c - (prev.gt + prev.gb) / 2) > FLY.dMax + 1e-9 || Math.abs(o.x - prev.x - FLY.space) > 1e-9))) bad++; prev = o; } } }
+      ok(!bad && cnt >= 1200, `Новые игры: «Котолёт» — ${cnt} проёмов на 20 зёрнах: не уже ${FLY.gapMin}, в пределах неба и крыш, центр сдвигается не больше ${FLY.dMax}`);
+      const bot = seed => { const G = Play.flyNew(seed); Play.flyFlap(G); for (let i = 0; i < 60 * 90 && !G.over && G.passed < 40; i++){ const wx = G.x + FLY.cx, o = G.obs.find(q => q.x + q.w > wx - 16);
+          if (o && G.y > (o.gt + o.gb) / 2 + 33 && G.vy > -60) Play.flyFlap(G); Play.flyStep(G, 1 / 60); } return G; };
+      const bots = [3, 7, 11].map(bot);
+      ok(bots.every(G => !G.over && G.passed >= 40), `Новые игры: «Котолёт» — автопилот пролетает 40 проёмов на трёх зёрнах (${bots.map(G => G.passed + (G.over ? '✗' : '✓')).join(', ')}): проёмы проходимы`);
+      const keep = S; S = newState(); S.flags.tutorial = TUTORIAL.done; const c0 = S.coins; Play.st().task = { d: Casino.today(), done: 1 }; S.daycap = { d: Casino.today(), g: { fly: 140 }, fish: 0 };
+      const fr = Play.finish('fly', 60);
+      ok(fr.base === 30 && fr.coins === 15 && fr.cut === 15 && S.coins - c0 === 15 && S.play.best.fly === 60 && validateSave(S).length === 0 && DayCap.used('fly') === 170,
+        `Новые игры: «Котолёт» — награда через Play.finish: 60 очков → 30 монет по таблице, дневной предел оставил ${fr.coins}; рекорд сохранён, сохранение проходит проверку`);
+      S = keep;
+      UI.playGame('fly'); const fsh = document.querySelector('.flycv'), F0 = UI._fly;
+      const arts = [FlyArt.sky('night'), FlyArt.town('day', true), FlyArt.kit('day', true), FlyArt.bottom(1, 'night'), FlyArt.top(0, 'day'), FlyArt.top(1, 'day'), FlyArt.top(2, 'day')];
+      ok(!!fsh && !!F0 && !F0.done && !F0.ac.signal.aborted && PLAY_GAMES.fly && arts.every(s => s.startsWith('<svg') && !/NaN|undefined|filter|url\(#a/.test(s)),
+        'Новые игры: «Котолёт» открывается (холст, обработчики под AbortController); картинки — свои SVG без фильтров и без ссылок на общие градиенты');
+      UI.closeSheets(); }
+    { // Новые игры 2026-12: «Мокрые лапки» — множители, честный возврат 99%, выигрыш на последнем камне, незаконченная партия
+      const B = CONFIG.casino.brook, no = () => .99, yes = () => 0;
+      ok(Casino.wheelReturn() >= .92 && Casino.wheelReturn() <= .94 && Casino.slotOdds().coinReturn >= .95 && Casino.slotOdds().coinReturn <= .97 && BALANCE.casino.crash.rtp === .97 && BALANCE.casino.jack.bjPay === 1.5 && BALANCE.casino.wheel.find(x => x.id === 'legendary').w === 1.5 && BALANCE.casino.legDays === 7,
+        `Новые игры: проценты казино — колесо ${(Casino.wheelReturn() * 100).toFixed(1)}%, слот ${(Casino.slotOdds().coinReturn * 100).toFixed(1)}%, «Кот на шкафу» 97%, Мурджек без изменений; легенда 1,5% и раз в 7 дней`);
+      ok(B.modes.length === 3 && B.rtp === .99 && B.modes.every((M, d) => Casino.brookMul(d, M.n) <= 50 && Math.abs(Casino.brookMul(d, 0) - .99) < 1e-12 && Casino.brookMul(d, 2) > Casino.brookMul(d, 1)),
+        `Новые игры: «Мокрые лапки» — сложности ${B.modes.map((M, d) => `${Math.round(M.p * 100)}%/${M.n} → до ×${Casino.brookMul(d, M.n).toFixed(2)}`).join(', ')} (не больше ×50)`);
+      ok(B.modes.every((M, d) => Array.from({ length: M.n }, (_, j) => j + 1).every(j => Math.abs(Math.pow(1 - M.p, j) * Casino.brookMul(d, j) - B.rtp) < 1e-9)),
+        'Новые игры: «Мокрые лапки» — точный возврат 99% при любой тактике (шанс дойти × множитель = 0,99 на каждом камушке)');
+      ok(Casino.brookPay(10, 1.03125, () => .2) === 11 && Casino.brookPay(10, 1.03125, () => .5) === 10 && Casino.brookPay(20, 1.5, () => .9) === 30, 'Новые игры: дробный выигрыш округляется честно (10,3 → 11 с шансом 30%)');
+      const keep = S; S = newState(); S.flags.tutorial = TUTORIAL.done; S.coins = 100;
+      const s1 = Casino.brookStart(10, 2, no), j1 = Casino.brookJump(no), k1 = S.casino.brook.k, c1 = Casino.brookCash(no);
+      ok(!s1.error && j1.k === 1 && k1 === 1 && c1.pay === 11 && S.coins === 101 && !S.casino.brook, 'Новые игры: «Мокрые лапки» — ставка, прыжок, «Забрать ×1.18» → 11 монет');
+      Casino.brookStart(10, 0, no); const sp = Casino.brookJump(yes);
+      ok(sp.splash && !S.casino.brook && S.coins === 91 && Casino.brookCash().error, 'Новые игры: «Плюх!» — ставка проиграна, партия закончена');
+      Casino.brookStart(10, 0, no); let last = null; for (let i = 0; i < B.modes[0].n; i++) last = Casino.brookJump(no);
+      ok(last.shore && last.end.pay === 26 && !S.casino.brook && S.coins === 107, `Новые игры: дошёл до другого берега (${B.modes[0].n} камушков) — выигрыш забирается сам: ${last.end && last.end.pay} монет`);
+      S.casino.brook = { bet: 20, d: 1, k: 3 }; const v1 = validateSave(S).length === 0, c2 = S.coins, p1 = Casino.settlePending(no);
+      S.casino.brook = { bet: 20, d: 1, k: 0 }; const c3 = S.coins, p2 = Casino.settlePending(no);
+      ok(v1 && p1.brook.pay === 26 && c3 - c2 === 26 && p2.brook.refund === 20 && S.coins === c3 + 20 && !S.casino.brook, 'Новые игры: закрыли страницу посреди ручья — выигрыш с последнего камушка выплачен сам; без прыжков — ставка назад');
+      const badS = [{ bet: 15, d: 0, k: 1 }, { bet: 10, d: 3, k: 1 }, { bet: 10, d: 0, k: 24 }, { bet: 10, d: 0, k: -1 }, 'x'].map(b => { S.casino.brook = b; return validateSave(S).includes('казино: ручей'); });
+      delete S.casino.brook; ok(badS.every(Boolean) && validateSave(S).length === 0, 'Новые игры: повреждённая партия ручья не проходит проверку сохранения (ставка, сложность, номер камушка)');
+      S = keep; const z = Debug.casinoSim(2000, 7, 4000), rs = z.brook.map(m => m.take);
+      ok(z.brook.length === 3 && rs.every(t => Object.keys(t).join() === '1,3,5,10,end' && t[1] > .95 && t[1] < 1.03 && t[3] > .94 && t[3] < 1.04),
+        `Новые игры: casinoSim считает «Мокрые лапки» — 3 сложности × 5 тактик (после 1 прыжка: ${rs.map(t => (t[1] * 100).toFixed(1) + '%').join(', ')})`);
+      UI.casinoTab = 'brook'; UI.openCasino(); const bs = document.querySelector('.sheet.casino .brooksvg');
+      ok(!!bs && bs.querySelectorAll('.bst').length === B.modes[UI._brookD || 0].n && !/NaN|undefined|filter/.test(bs.outerHTML) && bs.querySelectorAll('*').length < 700 && bs.querySelectorAll('.bdrop').length <= 40,
+        `Новые игры: вкладка «Мокрые лапки» в казино — ручей, камушки с множителями, брызг не больше 40 (элементов: ${bs ? bs.querySelectorAll('*').length : 0})`);
+      UI.closeSheets(); UI.casinoTab = 'wheel'; }
+    { // Жители 2026-12: на востоке пятеро жителей, у шести — почтовые ящики; Крот Копуша стал Медведем Медоком под тем же номером
+      const idx = n => RESIDENTS.findIndex(r => r.name === n), posts = RESIDENTS.filter(r => r.post).map(r => r.name);
+      ok(RESIDENTS.length === 26 && idx(Tr('Медведь Медок')) === 23 && RESIDENTS[23].kind === 'bear' && RESIDENTS[23].b === 'hill' && idx(Tr('Барашек Кудряш')) === 22 && idx(Tr('Гусыня Гагуша')) === 24 &&
+        posts.join() === ['Ласточка Чирик', 'Утка Кряк-Кряк', 'Тюлень Бульк', 'Выдра Плюх', 'Барашек Кудряш', 'Гусыня Гагуша'].map(n => Tr(n)).join() && !ORDERS.some(o => o.from === 'Крот Копуша') && posts.every(n => TOWN_EAST.POST[n]),
+        'Жители: Медведь Медок на месте Крота (номер 23), шесть жителей без фигурок — с почтовыми ящиками');
+      const E = TOWN_EAST.build(() => true), all = E.sheets.map(h => h.base + h.live).join('');
+      ok((all.match(/class="tobj res post"/g) || []).length === 6 && (all.match(/class="tobj res"/g) || []).length === 5 && ['bear', 'squirrel', 'raccoon'].every(k => !/NaN|undefined/.test(TOWN_EAST.figure(k, 0, 0))),
+        'Жители: на карте пятеро жителей (хомяк, белка, енот, медведь, бобр) и шесть ящиков, рисунки без ошибок');
+      // старое сохранение: заказ генератора от Крота (номер 23) и от Барашка (22), выполненный заказ Крота — всё на месте
+      const keep = JSON.parse(JSON.stringify({ gen: S.gen, orders: S.orders, tut: S.flags.tutorial }));
+      try { S.flags.tutorial = TUTORIAL.done; S.orders.d_hill_ears = { at: Date.now() - 864e5 }; S.gen.list = [{ id: 'gen_901', type: 'breed', need: { quiet: 'quiet' }, who: 23, reward: 12 }, { id: 'gen_902', type: 'breed', need: { loud: 'loud' }, who: 22, reward: 12 }];
+        const st = migrate(JSON.parse(JSON.stringify(S))), errs = validateSave(st), c1 = Orders.card(st.gen.list[0]), c2 = Orders.card(st.gen.list[1]);
+        const vis = Orders.visible().map(o => Orders.card(o).from), postOs = UI.resOrders(RESIDENTS[22]);
+        ok(!errs.length && st.orders.d_hill_ears && c1.from === Tr('Медведь Медок') && c1.building === Tr('Холм') && c2.from === Tr('Барашек Кудряш') && vis.includes(Tr('Барашек Кудряш')) && postOs.some(o => o.id === 'gen_902') && Orders.done('d_hill_ears'),
+          'Жители: в старом сохранении начатые заказы Крота и Барашка остались (подписаны Медведем Медоком и Барашком — в почтовом ящике), выполненный заказ остался выполненным' + (errs.length ? ': ' + errs.join(',') : ''));
+        const sh = UI.openPost(RESIDENTS[22]); ok(sh.sh.querySelectorAll('.order').length >= 1 && sh.sh.textContent.includes(Tr('Барашек Кудряш')), 'Жители: почтовый ящик открывает заказ, подписанный именем жителя'); sh.close();
+      } finally { S.gen = keep.gen; S.orders = keep.orders; S.flags.tutorial = keep.tut; } }
     { // Игра 6: настоящие сохранения старых сборок (test-saves.js: основная игра, версии 1–8, и опубликованные беты) — переход без потерь
       const T = typeof TEST_SAVES !== 'undefined' ? TEST_SAVES : null, J = x => JSON.stringify(x);
       ok(!!T && Object.keys(T.saves).length >= 12, 'Игра 6: образцы старых сохранений загружены (' + (T ? Object.keys(T.saves).join(', ') : 'нет файла test-saves.js') + ')');
@@ -1845,7 +1924,60 @@ Object.assign(Debug, {
         ok(code.startsWith('MURSAVE1.') && !!st && J(Object.keys(st.cats).sort()) === J(Object.keys(T.saves[k].cats).sort()), `Игра 6: код сохранения ${k} из старой сборки загружается`); }
       for (const c of (T ? T.cats : [])){ let p = null; try { p = CatCode.decode(c.code); } catch (e) {}
         ok(!!p && p.name === c.name && Object.entries(c.g).every(([g, a]) => J(p.g[g]) === J(a)), `Игра 6: код кота «${c.name}» из сборки ${c.from} принят, гены прежние`); }
+      // Исправление импорта: после загрузки кода и «Вернуть» копию запись старого состояния из памяти (уход со страницы, Save.schedule) не затирает загруженное
+      if (T){ const keys = [KEYS.save, KEYS.backup1, KEYS.backup2], kept = keys.map(k => localStorage.getItem(k)), keepS = S, keepR = Save.repaired, ids = o => J(Object.keys(o.cats).sort());
+        const v8 = ids(T.saves.v8), mine = ids(S), who = () => { try { const x = ids(JSON.parse(localStorage.getItem(KEYS.save))); return x === v8 ? 'v8' : x === mine ? 'mine' : 'other'; } catch (e) { return 'error'; } };
+        const got = [];
+        try { // S в памяти всё время — прежняя игра (mine): без исправления Save.write() вернул бы её в хранилище
+          Save.broken = false; Save.write(); Save.importRaw(deobfuscate(T.codes.v8.slice(9), SAVE_KEY)); got.push(who()); Save.schedule(); Save.write(); got.push(who());
+          Save.broken = false; Save.restoreBackup(Save.readBackups().find(x => x.reason === 'перед импортом')); Save.write(); got.push(who()); // вернули прежнюю (v8 ушла в копию «перед восстановлением»)
+          Save.broken = false; Save.restoreBackup(Save.readBackups().find(x => x.reason === 'перед восстановлением')); Save.schedule(); Save.write(); got.push(who()); // вернули v8 — память её не затирает
+        } catch (e) { got.push('ошибка: ' + e.message); }
+        finally { clearTimeout(Save._t); keys.forEach((k, i) => kept[i] === null ? localStorage.removeItem(k) : localStorage.setItem(k, kept[i])); S = keepS; Save.repaired = keepR; Save.broken = false; }
+        ok(Object.keys(T.saves.v8.cats).length === 13 && v8 !== mine && J(got) === J(['v8', 'v8', 'mine', 'v8']),
+          `Исправление импорта: importRaw(код v8) и restoreBackup() — после Save.write() в хранилище остаётся загруженное, а не игра из памяти (${got.join(' → ')})`); }
     }
+    { // Перевод, этап 5: Tr, склонения по числу и полу, альбом «ключ + параметры», язык в сохранении
+      const D0 = I18N.dict, keep = S, ss = Save.schedule; Save.schedule = () => {};
+      try {
+        I18N.dict = null;
+        ok(Tr('Котята подрастут через {n} минут', { n: 5 }) === 'Котята подрастут через 5 минут' && Tr('Без подстановок') === 'Без подстановок' && Tr('{a} и {b}', { a: 'x' }) === 'x и {b}',
+          'Перевод: Tr подставляет {имя}; без словаря — русский текст');
+        I18N.dict = null; I18N.add({ 'Привет, {name}!': 'Вітаю, {name}!', 'монета|монеты|монет': 'монета|монети|монет', 'родился|родилась': 'народився|народилася', 'Дом': 'Дім' });
+        const kot = { name: 'Пушинка' }, kit = { name: 'Барсик' };
+        ok(Tr('Привет, {name}!', { name: 'Юла' }) === 'Вітаю, Юла!' && Tr(' Дом ') === ' Дім ' && Tr('Нет в словаре') === 'Нет в словаре',
+          'Перевод: фраза из словаря с подстановкой, пробелы по краям сохраняются, нет фразы — русский текст');
+        ok([1, 2, 5, 11, 21, 22, 25, 111].map(n => nw(n, 'монета', 'монеты', 'монет')).join() === '1 монета,2 монети,5 монет,11 монет,21 монета,22 монети,25 монет,111 монет',
+          'Перевод: T.plural — 1 / 2–4 / 5+ по словарю (украинские формы)');
+        ok(catG(kot, 'родился', 'родилась') === 'народилася' && catG(kit, 'родился', 'родилась') === 'народився' && Tr.g(kit, 'родился', 'родилась') === 'народився', 'Перевод: форма по полу кота — из словаря');
+        I18N.dict = null;
+        S = newState(); const R = mulberry32(5), c = Cats.make({ g: Genetics.wildGenotype(R), name: 'Юла', seed: 7 }); S.cats[c.id] = c;
+        Album.add('home', c, Tr('{name} {a} в кошатник.', { name: c.name, a: catG(c, 'заселился', 'заселилась') })); const e = S.album[S.album.length - 1];
+        Album.add('groom', c, 'щётка'); const g = S.album[S.album.length - 1];
+        I18N.add({ '{name} {a} в кошатник.': '{name} {a} до котячого дому.' });
+        ok(e.nk === '{name} {a} в кошатник.' && e.np.name === 'Юла' && Album.text(e) === 'Юла заселилась до котячого дому.' && e.note === 'Юла заселилась в кошатник.' && !g.nk && Album.text(g) === 'щётка' && validAlbumEntry(e) && validAlbumEntry(g),
+          'Перевод: новая запись альбома хранит ключ и параметры — показывается на текущем языке; простая запись — как была');
+        I18N.add({ 'заселился|заселилась': 'заселився|заселилася', 'Рынок': 'Ринок' });
+        ok(Album.text(e) === 'Юла заселилася до котячого дому.' && I18N.param('Рынок') === 'Ринок' && I18N.param('Юла') === 'Юла' && I18N.param(7) === 7,
+          'Перевод: слова-параметры старой записи (формы «а|б», названия) тоже переводятся, имена — нет');
+        const bad = [{ nk: 5, np: {} }, { nk: 'x', np: JSON.parse('{"__proto__":"a"}') }, { nk: 'x', np: { a: { b: 1 } } }, { nk: 'x' }, { np: { a: 'b' } }, { nk: 'x'.repeat(201), np: {} }, { nk: 'x', np: { a: 'y'.repeat(81) } }];
+        ok(bad.every(b => { const x = Object.assign({}, e); delete x.nk; delete x.np; Object.assign(x, b); return !validAlbumEntry(x); }), 'Перевод: испорченные ключ и параметры записи альбома отклоняются');
+        I18N.dict = null; const st = newState(); st.settings.lang = 'uk'; const st2 = newState(); st2.settings.lang = 'en'; const st3 = newState(); st3.settings.lang = '__proto__';
+        ok(!validateSave(st).length && validateSave(st2).includes('язык') && validateSave(st3).includes('язык') && (repairSave(st2), !validateSave(st2).length && st2.settings.lang === undefined),
+          'Перевод: S.settings.lang — только uk или ru; чужое значение убирается починкой, остальное сохранение цело');
+        ok(LANGS.uk === 'Українська' && LANGS.ru === 'Русский' && ['uk', 'ru'].includes(I18N.lang) && I18N.skey === KEY_PREFIX + 'lang' && ['uk-UA', 'ru-RU'].includes(I18N.locale()), 'Перевод: два языка, ключ устройства с префиксом этой версии');
+        const code = CatCode.encode(c); I18N.add({ 'Тень': 'Тінь' }); const code2 = CatCode.encode(c);
+        ok(code === code2, 'Перевод: код кота не зависит от языка');
+        { // этап 7: таблички и тесные подписи — на русском как задумано, на другом языке не уже текста; ключ титула — обратно в русский
+          const lg = I18N.lang, long = 'Дуже довга українська вивіска'; I18N.lang = 'ru'; const ru = [I18N.fitW(long, 10, 40), I18N.fitText(long, 7, 20)];
+          I18N.lang = 'uk'; const w = I18N.fitW(long, 10, 40), w2 = I18N.fitW('Ок', 10, 40), ft = I18N.fitText(long, 7, 20), ft2 = I18N.fitText('Ок', 7, 20); I18N.lang = lg;
+          I18N.add({ 'Призёр': 'Призер' });
+          ok(ru[0] === 40 && ru[1] === 'font-size="7"' && w > 100 && w2 === 40 && /textLength="20"/.test(ft) && ft2 === 'font-size="7"' && I18N.key('Призер') === 'Призёр' && I18N.key('нет такого') === 'нет такого', 'Перевод, этап 7: ширина табличек (fitW/fitText) и обратный ключ (I18N.key)'); }
+        if (UK){ // словарь правят руками (beta/js/lang/uk.js): подстановки {…} и число форм — как в русской фразе, букв ы/э/ё/ъ нет
+          const ph = s => (s.match(/\{\w+\}/g) || []).sort().join(), bad = Object.entries(D0 || {}).filter(([k, v]) => typeof v !== 'string' || !v || ph(k) !== ph(v) || k.split('|').length !== v.split('|').length || /[ыэёъЫЭЁЪ]/.test(v.replace(/Мова \/ Язык|Язык \/ Мова|Мова · Язык|Русский/g, '')));
+          ok(Object.keys(D0 || {}).length > 3500 && !bad.length, 'Перевод: украинский словарь без ошибок правки' + (bad.length ? ' — ' + bad.slice(0, 3).map(([k]) => k.slice(0, 40)).join(' | ') : '')); }
+      } catch (er) { ok(false, 'Перевод: ошибка проверки — ' + er.message); }
+      finally { I18N.dict = D0; S = keep; Save.schedule = ss; } }
     const fails = out.filter(x => x.startsWith('FAIL')).length;
     out.unshift(`Итого: ${out.length} проверок, ошибок: ${fails}`);
     return out;
@@ -1887,6 +2019,50 @@ Object.assign(Debug, {
         ok(far.length >= 1 && m.querySelector('.scene[data-s="nap"]').classList.contains('far') && !run.length, `Игра 2.1: за краем карты на паузе ${far.length} спрайтов, крутящихся анимаций у них нет (${run.length})`);
       } catch (e) { ok(false, 'Игра 2.1: ошибка проверки паузы — ' + e.message); }
       finally { S = keep; Save.schedule = ss; DayClock.cur = null; UI.townPos = tp; UI.show(cur || 'home'); } }
+    { // Перевод, этап 5: сторож — все русские фразы игрока идут через Tr() (кроме комментариев, самопроверок и кода разработчика)
+      const files = [...document.scripts].map(s => s.getAttribute('src')).filter(s => s && /^js\//.test(s) && !/(^|\/)(tests|test-saves|debug|dev|i18n)\.js(\?|$)|\/lang\//.test(s)); // «?v=…» — метка выпуска
+      let found = [], skipped = false;
+      try { for (const f of files){ const r = await fetch(f, { cache: 'no-store' }); if (!r.ok) throw new Error(f); const src = await r.text(); for (const x of this.i18nGuard(src)) found.push(f.split('/').pop() + ':' + x.line + ' ' + x.text); } }
+      catch (e) { skipped = location.protocol === 'file:'; if (!skipped) found.push('не прочитан ' + e.message); }
+      ok(skipped || (files.length > 80 && !found.length), skipped ? 'Перевод: сторож пропущен — игра открыта файлом, без сервера' : `Перевод: сторож — во всех ${files.length} файлах русские фразы обёрнуты в Tr()${found.length ? ', найдено ' + found.length + ': ' + found.slice(0, 6).join(' | ') : ''}`);
+      ok(this.i18nGuard("const a = 'Привет', b = Tr('Пока'), c = { 'Ключ': 1 }, d = nw(2, 'кот', 'кота', 'котов'), e = /*ru*/'Тест'; // 'коммент'\n/* 'тоже' */ const f = `Т ${Tr('x')}`, g = Tr(`Т {a}`, { a: 'Внутри' });").map(x => x.text).join('|') === "'Привет'|`Т ${Tr('x')}`|'Внутри'",
+        'Перевод: сторож находит необёрнутые строки и шаблоны, пропускает Tr, ключи, nw, /*ru*/ и комментарии'); }
     return out;
   },
+  /** Перевод, этап 5: русские строки кода вне Tr() (тот же разбор, что tools/i18n-wrap.ps1). Возвращает [{ line, text }]. */
+  i18nGuard(src){
+    const out = [], n = src.length, cyr = /[Ѐ-ӿ]/, idc = /[\w$]/, KW = new Set(['return', 'typeof', 'case', 'in', 'of', 'new', 'delete', 'void', 'throw', 'else', 'do', 'instanceof', 'yield', 'await']);
+    const OWN = new Set(['nw', 'plural', 'catG', 'Tr.plural', 'Tr.g']), st = []; let i = 0, prev = 'op', chain = '';
+    const line = p => src.slice(0, p).split('\n').length;
+    const allowed = s => { if (src.lastIndexOf('/*i18n-off*/', s) > src.lastIndexOf('/*i18n-on*/', s)) return true;
+      if (/\/\*ru\*\/\s*$/.test(src.slice(Math.max(0, s - 16), s))) return true;
+      const f = st[st.length - 1]; return !!f && f.ch === '(' && (f.callee === 'Tr' && f.commas === 0 || OWN.has(f.callee)); };
+    const isKey = (s, e) => { let a = s - 1, b = e; while (a >= 0 && /\s/.test(src[a])) a--; while (b < n && /\s/.test(src[b])) b++; return src[b] === ':' && (src[a] === '{' || src[a] === ','); };
+    const tpl = () => { const f = st[st.length - 1]; let cs = i;
+      while (i < n){ const c = src[i];
+        if (c === '\\'){ i += 2; continue; }
+        if (c === '`'){ if (cyr.test(src.slice(cs, i))) f.cyr = true; i++; st.pop(); if (f.cyr && !f.ok) out.push({ line: line(f.s), text: src.slice(f.s, i).slice(0, 90) }); prev = 'str'; chain = ''; return; }
+        if (c === '$' && src[i + 1] === '{'){ if (cyr.test(src.slice(cs, i))) f.cyr = true; i += 2; st.push({ ch: '${' }); prev = 'op'; chain = ''; return; }
+        i++; } };
+    while (i < n){ const c = src[i];
+      if (c === '/' && src[i + 1] === '/'){ const e = src.indexOf('\n', i); i = e < 0 ? n : e; continue; }
+      if (c === '/' && src[i + 1] === '*'){ const e = src.indexOf('*/', i + 2); i = e < 0 ? n : e + 2; continue; }
+      if (/\s/.test(c)){ i++; continue; }
+      if (c === "'" || c === '"'){ const s = i; i++; while (i < n && src[i] !== c && src[i] !== '\n'){ if (src[i] === '\\') i++; i++; } i++;
+        if (cyr.test(src.slice(s + 1, i - 1)) && !allowed(s) && !isKey(s, i)) out.push({ line: line(s), text: src.slice(s, i).slice(0, 90) }); prev = 'str'; chain = ''; continue; }
+      if (c === '`'){ const s = i; i++; st.push({ ch: '`', s, ok: allowed(s) }); tpl(); continue; }
+      if (c === '/'){ if (['id', 'num', ')', ']', '}', 'str'].includes(prev)){ i++; prev = 'op'; chain = ''; continue; }
+        i++; let cls = false; while (i < n){ const d = src[i]; if (d === '\\'){ i += 2; continue; } if (d === '[') cls = true; else if (d === ']') cls = false; else if (d === '/' && !cls){ i++; break; } else if (d === '\n') break; i++; }
+        while (i < n && idc.test(src[i])) i++; prev = 're'; chain = ''; continue; }
+      if (idc.test(c)){ const s = i; while (i < n && idc.test(src[i])) i++; const w = src.slice(s, i); const t = KW.has(w) ? 'kw' : /^\d/.test(w) ? 'num' : 'id';
+        chain = t === 'id' ? (prev === 'dot' ? chain + w : w) : ''; prev = t; continue; }
+      i++;
+      if (c === '.'){ if (prev === 'id'){ chain += '.'; prev = 'dot'; } else { prev = 'op'; chain = ''; } continue; }
+      if (c === '('){ st.push({ ch: '(', callee: prev === 'id' ? chain : '', commas: 0 }); prev = 'op'; chain = ''; continue; }
+      if (c === '[' || c === '{'){ st.push({ ch: c }); prev = 'op'; chain = ''; continue; }
+      if (c === ')' || c === ']'){ if (st.length && st[st.length - 1].ch !== '`' && st[st.length - 1].ch !== '${') st.pop(); prev = c; chain = ''; continue; }
+      if (c === '}'){ const f = st[st.length - 1]; if (f && f.ch === '${'){ st.pop(); tpl(); continue; } if (f && f.ch !== '`') st.pop(); prev = '}'; chain = ''; continue; }
+      if (c === ','){ const f = st[st.length - 1]; if (f && f.commas !== undefined) f.commas++; }
+      prev = 'op'; chain = ''; }
+    return out; },
 });

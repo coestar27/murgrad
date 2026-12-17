@@ -1,17 +1,17 @@
 /* Престиж «Новая династия». Пункт 19: вынесено из systems/wave6.js без изменений поведения. */
 /* Титулы за «Новую династию» — только у тех, кто прошёл все 50 уровней хотя бы раз */
-const PRESTIGE_TITLES = ['Основатель новой династии', 'Хранитель двух династий', 'Вечный род'];
+const PRESTIGE_TITLES = [Tr('Основатель новой династии'), Tr('Хранитель двух династий'), Tr('Вечный род')];
 /* ---------- Престиж «Новая династия» ---------- */
 const Prestige = {
   can(){ return Dynasty.level() >= Dynasty.maxLevel(); },
   count(){ return (S && S.dyn && isInt(S.dyn.pr, 0, 99)) ? S.dyn.pr : 0; },
   /** Начать новую династию: опыт → 0 (уровень 1), награды за уровни можно получить снова. Коты, монеты, предметы, мифические коты,
       знания, город и достижения остаются. Перед этим — резервная копия. Летопись получает запись о смене поколения. */
-  start(){ if (!this.can()) return { error:'Новая династия открывается на 50-м уровне.' };
-    try { Save.pushBackup(JSON.stringify(S), 'перед «Новой династией»'); } catch (e) {}
+  start(){ if (!this.can()) return { error:Tr('Новая династия открывается на 50-м уровне.') };
+    try { Save.pushBackup(JSON.stringify(S), Tr('перед «Новой династией»')); } catch (e) {}
     S.dyn.pr = this.count() + 1; S.dyn.xp = 0; S.dyn.rw = 0; S.dyn.prAt = Date.now();
     const head = Cats.list().filter(c => c.home !== 'guest' && !c.myth).sort((a, b) => (b.gen || 0) - (a.gen || 0))[0] || Cats.list()[0];
-    if (head && typeof Album !== 'undefined') Album.add('level', head, `Началась новая династия №${S.dyn.pr + 1}. Старшее поколение передаёт кошатник младшим — все коты остаются дома.`);
+    if (head && typeof Album !== 'undefined') Album.add('level', head, Tr(`Началась новая династия №{a}. Старшее поколение передаёт кошатник младшим — все коты остаются дома.`, { a: S.dyn.pr + 1 }));
     Save.schedule(); return { ok: true, n: S.dyn.pr }; },
   /** Герб династии: SVG, растёт с каждой новой династией (лучи, звёзды, корона). */
   crest(n = this.count(), size = 64){ const O = THEME.outline, cols = ['#8FC9E8', '#C9B8F0', '#F5C04A', '#E86A86'], c = cols[Math.min(n, 3)];

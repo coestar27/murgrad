@@ -9,9 +9,9 @@ const CasinoArt = {
     return `M${f(x - r * .62)} ${f(y + r * .35)} q0 ${f(-r * .62)} ${f(r * .62)} ${f(-r * .62)} q${f(r * .62)} 0 ${f(r * .62)} ${f(r * .62)} q0 ${f(r * .45)} ${f(-r * .62)} ${f(r * .45)} q${f(-r * .62)} 0 ${f(-r * .62)} ${f(-r * .45)}Z ` +
       c(x - r * .78, y - r * .32, r * .24) + c(x - r * .3, y - r * .72, r * .26) + c(x + r * .3, y - r * .72, r * .26) + c(x + r * .78, y - r * .32, r * .24); },
   /** Игра 1.5: обычная колода. Внутренние id мастей и значений (JACK_SUITS, JACK_RANKS) прежние — меняется только вид и название. */
-  SUIT: { ginger:{ s:'♥', name:'черви', red:true }, calico:{ s:'♦', name:'бубны', red:true }, tabby:{ s:'♣', name:'трефы', red:false }, black:{ s:'♠', name:'пики', red:false } },
-  RANK: { kit:'В', queen:'Д', king:'К', ace:'Т' },
-  RANK_NAME: { kit:'валет', queen:'дама', king:'король', ace:'туз' },
+  SUIT: { ginger:{ s:'♥', name:Tr('черви'), red:true }, calico:{ s:'♦', name:Tr('бубны'), red:true }, tabby:{ s:'♣', name:Tr('трефы'), red:false }, black:{ s:'♠', name:Tr('пики'), red:false } },
+  RANK: { kit:Tr('В'), queen:Tr('Д'), king:Tr('К'), ace:Tr('Т') },
+  RANK_NAME: { kit:Tr('валет'), queen:Tr('дама'), king:Tr('король'), ace:Tr('туз') },
   RED: '#E2453C', INK: '#2E2340',
   suitCol(sid){ const S0 = this.SUIT[sid]; return S0 && !S0.red ? this.INK : this.RED; },
   /** Название карты для игрока: «туз ♠», «7 ♥». */
@@ -79,8 +79,8 @@ const CasinoArt = {
       `<text x="32" y="${Math.max(10, 30 - stack.length * 5)}" font-size="9" font-weight="900" text-anchor="middle" fill="#FFF6D6" stroke="${O}" stroke-width=".4">${bet}</text></svg>`; },
   /** Надписи дугой на сукне. */
   arcs(){ return `<svg viewBox="0 0 300 70" class="jarcs" xmlns="http://www.w3.org/2000/svg"><defs><path id="jA1" d="M20 14 Q150 62 280 14"/><path id="jA2" d="M46 34 Q150 72 254 34"/></defs>` +
-    `<text font-size="15" font-weight="900" fill="#F5E7B8" letter-spacing="1"><textPath href="#jA1" startOffset="50%" text-anchor="middle">МУРДЖЕК ПЛАТИТ 3 К 2</textPath></text>` +
-    `<text font-size="11" font-weight="800" fill="#CFEBDD" opacity=".9" letter-spacing=".5"><textPath href="#jA2" startOffset="50%" text-anchor="middle">Дилер берёт до 17</textPath></text></svg>`; },  /** Дилер — толстый кот в бабочке. Лапа (класс paw) смахивает карту, глаза моргают. */
+    `<text font-size="15" font-weight="900" fill="#F5E7B8" letter-spacing="1"><textPath href="#jA1" startOffset="50%" text-anchor="middle">${Tr(`МУРДЖЕК ПЛАТИТ 3 К 2`)}</textPath></text>` +
+    `<text font-size="11" font-weight="800" fill="#CFEBDD" opacity=".9" letter-spacing=".5"><textPath href="#jA2" startOffset="50%" text-anchor="middle">${Tr(`Дилер берёт до 17`)}</textPath></text></svg>`; },  /** Дилер — толстый кот в бабочке. Лапа (класс paw) смахивает карту, глаза моргают. */
   dealer(){ const O = this.O(); return `<svg viewBox="0 0 160 110" class="dealer" xmlns="http://www.w3.org/2000/svg">` +
       `<ellipse cx="80" cy="104" rx="60" ry="7" fill="#2B1F35" opacity=".18"/><path d="M28 104 Q24 52 80 50 Q136 52 132 104 Z" fill="#8C8496" stroke="${O}" stroke-width="3"/><path d="M50 104 Q50 70 80 68 Q110 70 110 104 Z" fill="#E6E0EC"/>` +
       `<path d="M40 30 L46 6 L62 22 Z M120 30 L114 6 L98 22 Z" fill="#8C8496" stroke="${O}" stroke-width="3" stroke-linejoin="round"/><path d="M45 24 L48 12 L56 20 Z M115 24 L112 12 L104 20 Z" fill="#F2A3B5"/>` +
@@ -95,7 +95,7 @@ const CasinoArt = {
       Кот — группа .ccat (положение через transform), внутри .cpose (позы — CSS: лезет, балансирует, падает, приземляется) и .cwow («!» при падении). */
   wardrobe(cat){ const O = this.O(); let books = ''; const C = ['#E2453C', '#5B4BC4', '#3FA885', '#F5C04A', '#8FC9E8', '#E86A86'];
     for (const [y, n] of [[66, 6], [126, 5], [186, 6]]) for (let i = 0; i < n; i++){ const h = 18 + ((i * 7 + y) % 9), x = 64 + i * 13; books += `<rect class="book b${y}${i}" x="${x}" y="${y - h}" width="11" height="${h}" rx="1.5" fill="${C[(i + y) % 6]}" stroke="${O}" stroke-width="1.6"/><path d="M${x + 2.5} ${y - h + 3} v${h - 6}" stroke="#fff" stroke-width="1.4" opacity=".35"/>`; }
-    const who = cat || this._demoCat || (this._demoCat = Cats.make({ g: Genetics.wildGenotype(mulberry32(31)), name: 'Рыжик', char: 'goof' }));
+    const who = cat || this._demoCat || (this._demoCat = Cats.make({ g: Genetics.wildGenotype(mulberry32(31)), name: Tr('Рыжик'), char: 'goof' }));
     const sprite = catSprite(who, 0, 0, 56, '', false, 'casino');
     return `<svg viewBox="0 0 220 300" class="crashsvg" xmlns="http://www.w3.org/2000/svg"><defs>` +
       `<pattern id="cGrain" width="20" height="12" patternUnits="userSpaceOnUse"><path d="M0 6 q5 -3 10 0 t10 0" fill="none" stroke="#8A5A2E" stroke-width="1" opacity=".35"/></pattern>` +
@@ -125,11 +125,11 @@ const CasinoArt = {
 };
 
 // игра 1.5: очки — просто числом, «мур» только в названии игры и комбинации; на экране не больше одной кошачьей шутки (одна реплика дилера)
-const JACK_LINES = { hello:['Делайте ставки.', 'Карты свежие, лапы чистые.', 'Сегодня колода в хорошем настроении.'],
-  burn:['Ой, лапа соскользнула. Эта карта не считается.', 'Верхнюю — на пол. Традиция!', 'Карта сама упала, я ни при чём.'],
-  win:['Поздравляю! Прекрасная рука.', 'Ваша взяла. Сметану не предлагаю — я на работе.'], lose:['Не повезло. Хвост пистолетом!', 'Бывает. Ещё партию?'],
-  push:['Ничья. Ставка возвращается домой.'], jack:['Мурджек! Двадцать один с двух карт — браво!'], bust:['Перебор! Двадцать два — уже слишком.'],
-  djack:['Простите, у меня Мурджек. Так легла колода.', 'У меня двадцать один с двух карт. Партия окончена сразу.'], deal:'Раздаю.' };
+const JACK_LINES = { hello:[Tr('Делайте ставки.'), Tr('Карты свежие, лапы чистые.'), Tr('Сегодня колода в хорошем настроении.')],
+  burn:[Tr('Ой, лапа соскользнула. Эта карта не считается.'), Tr('Верхнюю — на пол. Традиция!'), Tr('Карта сама упала, я ни при чём.')],
+  win:[Tr('Поздравляю! Прекрасная рука.'), Tr('Ваша взяла. Сметану не предлагаю — я на работе.')], lose:[Tr('Не повезло. Хвост пистолетом!'), Tr('Бывает. Ещё партию?')],
+  push:[Tr('Ничья. Ставка возвращается домой.')], jack:[Tr('Мурджек! Двадцать один с двух карт — браво!')], bust:[Tr('Перебор! Двадцать два — уже слишком.')],
+  djack:[Tr('Простите, у меня Мурджек. Так легла колода.'), Tr('У меня двадцать один с двух карт. Партия окончена сразу.')], deal:Tr('Раздаю.') };
 
 Object.assign(UI, {
   /** Вкладка «Мурджек». body — куда рисовать, res — строка результата, upd — обновить монеты. */
@@ -145,22 +145,22 @@ Object.assign(UI, {
         const n = cardEl(c, back, k++); if (old) old.replaceWith(n); else row.append(n); });
       for (let i = cards.length; i < kids.length; i++) kids[i].remove(); };
     const draw = (r, hide) => { sync(dRow, r.d, hide ? 1 : -1); sync(pRow, r.p, -1);
-      dT.textContent = hide ? `Дилер: ${Jack.val(r.d[0])} + ?` : `Дилер: ${Jack.total(r.d)}`; pT.textContent = `Ты: ${Jack.total(r.p)}${Jack.soft(r.p) ? ' (туз = 11)' : ''}`; };
+      dT.textContent = hide ? Tr(`Дилер: {a} + ?`, { a: Jack.val(r.d[0]) }) : Tr(`Дилер: {a}`, { a: Jack.total(r.d) }); pT.textContent = Tr(`Ты: {a}{b}`, { a: Jack.total(r.p), b: Jack.soft(r.p) ? Tr(' (туз = 11)') : '' }); };
     const banner = el('div', { class: 'jbanner' }), showBanner = (text, good) => { banner.textContent = text; banner.className = 'jbanner'; void banner.offsetWidth; banner.className = 'jbanner on' + (good ? ' good' : ''); };
     const betRow = el('div', { class: 'row' }), act = el('div', { class: 'row' });
     const chipBox = el('div', { class: 'jchipbox' }), showChips = v => { chipBox.innerHTML = CasinoArt.chips(v); };
-    const fillBet = () => { showChips(bet); betRow.replaceChildren(...J.bets.map(b => el('button', { class: 'btn small' + (b === bet ? '' : ' alt'), text: `Ставка ${b}`, onclick: () => { bet = b; fillBet(); } }))); };
+    const fillBet = () => { showChips(bet); betRow.replaceChildren(...J.bets.map(b => el('button', { class: 'btn small' + (b === bet ? '' : ' alt'), text: Tr(`Ставка {b}`, { b }), onclick: () => { bet = b; fillBet(); } }))); };
     // nat — партия кончилась на первой раздаче (Мурджек у кого-то): дилер открывает карту, крупная плашка, реплика, при первом разе — подсказка
     const finish = (end, nat = false) => { draw(end, false); const t = end.res, pj = nat && Jack.isJack(end.p), dj = nat && Jack.isJack(end.d);
-      const msg = { win:`Победа! +${end.pay} монет`, jack:`Мурджек! +${end.pay} монет`, push: pj && dj ? `Мурджек у обоих — ничья, ${end.pay} монет назад` : `Ничья — ${end.pay} монет назад`, lose: dj ? 'У дилера Мурджек — дилер выиграл' : 'Дилер выиграл', bust:'Перебор' }[t];
+      const msg = { win:Tr(`Победа! +{a}`, { a: nw(end.pay, 'монета', 'монеты', 'монет') }), jack:Tr(`Мурджек! +{a}`, { a: nw(end.pay, 'монета', 'монеты', 'монет') }), push: pj && dj ? Tr(`Мурджек у обоих — ничья, {a} назад`, { a: nw(end.pay, 'монета', 'монеты', 'монет') }) : Tr(`Ничья — {a} назад`, { a: nw(end.pay, 'монета', 'монеты', 'монет') }), lose: dj ? Tr('У дилера Мурджек — дилер выиграл') : Tr('Дилер выиграл'), bust:Tr('Перебор') }[t];
       say.textContent = pick(dj && !pj ? JACK_LINES.djack : JACK_LINES[t] || JACK_LINES.lose); res.replaceChildren(el('p', { style: 'font-weight:900;text-align:center', text: msg }));
-      if (nat){ showBanner(pj && dj ? 'Мурджек у обоих — ничья' : pj ? 'У тебя Мурджек! ×1,5' : 'У дилера Мурджек — 21 с двух карт!', pj && !dj);
-        if (!S.casino.jackTip){ S.casino.jackTip = 1; Save.schedule(); res.append(el('p', { class: 'muted jtip', style: 'text-align:center', text: 'Если у кого-то 21 с первых двух карт, партия заканчивается сразу — так по правилам.' })); } }
+      if (nat){ showBanner(pj && dj ? Tr('Мурджек у обоих — ничья') : pj ? Tr('У тебя Мурджек! ×1,5') : Tr('У дилера Мурджек — 21 с двух карт!'), pj && !dj);
+        if (!S.casino.jackTip){ S.casino.jackTip = 1; Save.schedule(); res.append(el('p', { class: 'muted jtip', style: 'text-align:center', text: Tr('Если у кого-то 21 с первых двух карт, партия заканчивается сразу — так по правилам.') })); } }
       if (end.pay > end.stake){ Sound.play('fanfare'); FX.burst(innerWidth / 2, innerHeight / 2.6, t === 'jack' ? 24 : 12); } else Sound.play(end.pay ? 'pop' : 'soft');
       upd(); this.refresh(); idle(); };
-    const idle = () => { busy = false; fillBet(); act.replaceChildren(el('button', { class: 'btn', text: 'Раздать', onclick: deal })); };
-    const play = () => { const r = S.casino.jack; showChips(r.bet); act.replaceChildren(el('button', { class: 'btn', text: 'Взять', onclick: () => step(Casino.jackHit()) }), el('button', { class: 'btn alt', text: 'Хватит', onclick: () => step(Casino.jackStand()) }),
-      ...(r.p.length === 2 && S.coins >= r.bet ? [el('button', { class: 'btn alt', text: `Удвоить (+${r.bet})`, onclick: () => step(Casino.jackDouble()) })] : [])); };
+    const idle = () => { busy = false; fillBet(); act.replaceChildren(el('button', { class: 'btn', text: Tr('Раздать'), onclick: deal })); };
+    const play = () => { const r = S.casino.jack; showChips(r.bet); act.replaceChildren(el('button', { class: 'btn', text: Tr('Взять'), onclick: () => step(Casino.jackHit()) }), el('button', { class: 'btn alt', text: Tr('Хватит'), onclick: () => step(Casino.jackStand()) }),
+      ...(r.p.length === 2 && S.coins >= r.bet ? [el('button', { class: 'btn alt', text: Tr(`Удвоить (+{bet})`, { bet: r.bet }), onclick: () => step(Casino.jackDouble()) })] : [])); };
     const step = x => { if (x.error) return this.toast(x.error); Sound.play('pop'); if (x.end) finish(x.end); else { draw(x.round, true); play(); } };
     const deal = () => { if (busy) return; const st = Casino.jackStart(bet); if (st.error){ Sound.play('soft'); return this.toast(st.error); } busy = true; upd(); res.replaceChildren(); betRow.replaceChildren(); act.replaceChildren();
       banner.className = 'jbanner'; dRow.replaceChildren(); pRow.replaceChildren(); dT.textContent = ''; pT.textContent = '';
@@ -170,13 +170,13 @@ Object.assign(UI, {
         say.textContent = pick(JACK_LINES.burn); dealer.classList.remove('swipe'); void dealer.offsetWidth; dealer.classList.add('swipe');
         burnBox.innerHTML = CasinoArt.card(st.burn, true); burnBox.classList.remove('fly'); void burnBox.offsetWidth; burnBox.classList.add('fly'); setTimeout(go, 750); }
       else { say.textContent = JACK_LINES.deal; setTimeout(go, 250); } };
-    const odds = el('details', { class: 'odds' }, el('summary', { text: 'Правила и честность' }),
-      el('div', { text: 'Цель — набрать 21 или ближе к 21, чем дилер, но не больше. Карты 2–10 — по своему числу, валет, дама и король — по 10, туз — 1 или 11. Масти: ♥ ♦ ♣ ♠.' }),
-      el('div', { text: '«Взять» — ещё карта, «Хватит» — ход дилера, «Удвоить» — ставка ×2 и ровно одна карта. Дилер берёт, пока у него меньше 17.' }),
-      el('div', { text: `Мурджек (21 с двух карт) платит 3:2, победа — 1:1, ничья — ставка назад. ${J.decks} колод, перемешиваются перед каждой раздачей.` }),
-      el('div', { text: 'Мурджек у тебя или у дилера сразу на первой раздаче — партия заканчивается: дилер открывает карту, брать уже нечего. Так бывает примерно в 9 раздачах из 100.' }),
-      el('div', { text: 'Иногда дилер смахивает лапой верхнюю карту — это только шутка: колода уже перемешана, шансы те же.' }),
-      el('div', { text: 'При хорошей игре казино возвращает около 98–99% ставок — в плюс оно не играет. Закрыли игру посреди партии — она доиграется сама («Хватит»), монеты не пропадут.' }));
+    const odds = el('details', { class: 'odds' }, el('summary', { text: Tr('Правила и честность') }),
+      el('div', { text: Tr('Цель — набрать 21 или ближе к 21, чем дилер, но не больше. Карты 2–10 — по своему числу, валет, дама и король — по 10, туз — 1 или 11. Масти: ♥ ♦ ♣ ♠.') }),
+      el('div', { text: Tr('«Взять» — ещё карта, «Хватит» — ход дилера, «Удвоить» — ставка ×2 и ровно одна карта. Дилер берёт, пока у него меньше 17.') }),
+      el('div', { text: Tr(`Мурджек (21 с двух карт) платит 3:2, победа — 1:1, ничья — ставка назад. {decks} колод, перемешиваются перед каждой раздачей.`, { decks: J.decks }) }),
+      el('div', { text: Tr('Мурджек у тебя или у дилера сразу на первой раздаче — партия заканчивается: дилер открывает карту, брать уже нечего. Так бывает примерно в 9 раздачах из 100.') }),
+      el('div', { text: Tr('Иногда дилер смахивает лапой верхнюю карту — это только шутка: колода уже перемешана, шансы те же.') }),
+      el('div', { text: Tr('При хорошей игре казино возвращает около 98–99% ставок — в плюс оно не играет. Закрыли игру посреди партии — она доиграется сама («Хватит»), монеты не пропадут.') }));
     const shoe = el('div', { class: 'jshoebox' }), arcs = el('div', { class: 'jarcbox' }); shoe.innerHTML = CasinoArt.shoe(); arcs.innerHTML = CasinoArt.arcs();
     body.replaceChildren(el('div', { class: 'jtable v2' }, el('div', { class: 'jfelt' }, dealer, shoe, say, burnBox, dT, dRow, pRow, el('div', { class: 'jbottom' }, pT, chipBox), arcs, banner)), betRow, act, odds);
     this._jack = { finish, draw, banner, dRow, pRow, dT, pT, say }; // для самопроверки
@@ -187,32 +187,32 @@ Object.assign(UI, {
     const scene = el('div', { class: 'crashbox' }); let cat;
     const climbers = Cats.list().filter(c => c.home === 'house' || c.home === 'town'), pickCat = () => Cats.get(this._crashCat) || null;
     const paint = () => { scene.innerHTML = CasinoArt.wardrobe(pickCat()); cat = scene.querySelector('.ccat'); place(1); }; // выбор кота — только для красоты
-    const chooser = climbers.length ? el('select', { class: 'catpick', 'aria-label': 'Кто полезет на шкаф', onchange: e => { this._crashCat = e.target.value || null; if (!run) paint(); } },
-      el('option', { value: '', text: 'Лезет: котик казино' }), ...climbers.slice(0, 60).map(c => { const o = el('option', { value: c.id, text: 'Лезет: ' + c.name }); if (c.id === this._crashCat) o.selected = true; return o; })) : null;
+    const chooser = climbers.length ? el('select', { class: 'catpick', 'aria-label': Tr('Кто полезет на шкаф'), onchange: e => { this._crashCat = e.target.value || null; if (!run) paint(); } },
+      el('option', { value: '', text: Tr('Лезет: котик казино') }), ...climbers.slice(0, 60).map(c => { const o = el('option', { value: c.id, text: Tr('Лезет: ') + c.name }); if (c.id === this._crashCat) o.selected = true; return o; })) : null;
     const mul = el('div', { class: 'cmul', text: '×1.00' }), hist = el('div', { class: 'chist' }), betRow = el('div', { class: 'row' }), act = el('div', { class: 'row' });
     const H0 = 250, H1 = 14, place = m => { if (!cat) return; const k = Math.min(1, Math.log(m) / Math.log(C.max)), y = H0 - (H0 - H1) * k, x = 110 + Math.sin(k * 9) * 22; cat.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; scene.classList.toggle('high', m >= 2.5); };
-    const showHist = () => hist.replaceChildren(el('span', { class: 'muted', text: 'Последние раунды: ' }), ...(S.casino.crashHist || []).map(x => el('span', { class: 'chip' + (x >= 2 ? ' hi' : ''), text: `×${x.toFixed(2)}` })));
-    const fillBet = () => betRow.replaceChildren(...C.bets.map(b => el('button', { class: 'btn small' + (b === bet ? '' : ' alt'), text: `Ставка ${b}`, onclick: () => { bet = b; fillBet(); } })));
-    const idle = () => { run = false; cancelAnimationFrame(raf); fillBet(); if (chooser) chooser.disabled = false; act.replaceChildren(el('button', { class: 'btn', text: 'Лезь, котик!', onclick: start })); showHist(); };
+    const showHist = () => hist.replaceChildren(el('span', { class: 'muted', text: Tr('Последние раунды: ') }), ...(S.casino.crashHist || []).map(x => el('span', { class: 'chip' + (x >= 2 ? ' hi' : ''), text: `×${x.toFixed(2)}` })));
+    const fillBet = () => betRow.replaceChildren(...C.bets.map(b => el('button', { class: 'btn small' + (b === bet ? '' : ' alt'), text: Tr(`Ставка {b}`, { b }), onclick: () => { bet = b; fillBet(); } })));
+    const idle = () => { run = false; cancelAnimationFrame(raf); fillBet(); if (chooser) chooser.disabled = false; act.replaceChildren(el('button', { class: 'btn', text: Tr('Лезь, котик!'), onclick: start })); showHist(); };
     const stopAll = () => { run = false; cancelAnimationFrame(raf); };
-    const fall = at => { stopAll(); Casino.crashFall(); mul.textContent = `Упал на ×${at.toFixed(2)}`; scene.classList.add('fall'); Sound.play('soft');
-      res.replaceChildren(el('p', { style: 'font-weight:900;text-align:center', text: `${pickCat() ? pickCat().name : 'Кот'} свалился на мягкую подушку. Не больно — только немного стыдно.` })); upd(); setTimeout(() => { scene.classList.remove('fall', 'climb', 'high'); place(1); }, 1900); idle(); };
+    const fall = at => { stopAll(); Casino.crashFall(); mul.textContent = Tr(`Упал на ×{a}`, { a: at.toFixed(2) }); scene.classList.add('fall'); Sound.play('soft');
+      res.replaceChildren(el('p', { style: 'font-weight:900;text-align:center', text: Tr(`{a} свалился на мягкую подушку. Не больно — только немного стыдно.`, { a: pickCat() ? pickCat().name : Tr('Кот') }) })); upd(); setTimeout(() => { scene.classList.remove('fall', 'climb', 'high'); place(1); }, 1900); idle(); };
     const cash = () => { if (!run) return; const m = Casino.crashMul((performance.now() - t0) / 1000), r = Casino.crashCash(m); stopAll(); scene.classList.remove('climb');
-      if (r.ok){ Sound.play('fanfare'); FX.burst(innerWidth / 2, innerHeight / 2.6, 12); res.replaceChildren(el('p', { style: 'font-weight:900;text-align:center', text: `Забрали на ×${m.toFixed(2)}: +${r.pay} монет! (Кот продержался бы до ×${r.at.toFixed(2)})` })); }
-      else res.replaceChildren(el('p', { text: 'Не успели — кот уже падал.' })); mul.textContent = `×${m.toFixed(2)}`; upd(); this.refresh(); place(1); idle(); };
+      if (r.ok){ Sound.play('fanfare'); FX.burst(innerWidth / 2, innerHeight / 2.6, 12); res.replaceChildren(el('p', { style: 'font-weight:900;text-align:center', text: Tr(`Забрали на ×{a}: +{b}! (Кот продержался бы до ×{c})`, { a: m.toFixed(2), b: nw(r.pay, 'монета', 'монеты', 'монет'), c: r.at.toFixed(2) }) })); }
+      else res.replaceChildren(el('p', { text: Tr('Не успели — кот уже падал.') })); mul.textContent = `×${m.toFixed(2)}`; upd(); this.refresh(); place(1); idle(); };
     const start = () => { const r = Casino.crashStart(bet); if (r.error){ Sound.play('soft'); return this.toast(r.error); } upd(); res.replaceChildren(); betRow.replaceChildren(); Sound.play('coin');
-      if (chooser) chooser.disabled = true; act.replaceChildren(el('button', { class: 'btn', text: 'Забрать!', onclick: cash })); run = true; t0 = performance.now(); scene.classList.add('climb'); scene.querySelectorAll('.book.drop').forEach(b => b.classList.remove('drop'));
+      if (chooser) chooser.disabled = true; act.replaceChildren(el('button', { class: 'btn', text: Tr('Забрать!'), onclick: cash })); run = true; t0 = performance.now(); scene.classList.add('climb'); scene.querySelectorAll('.book.drop').forEach(b => b.classList.remove('drop'));
       let dropped = 0; const tick = () => { if (!run) return; if (!document.body.contains(scene)){ stopAll(); return; }
         const m = Casino.crashMul((performance.now() - t0) / 1000), at = S.casino.crash && S.casino.crash.at; if (!at) return stopAll();
         if (m >= at){ place(at); return fall(at); } mul.textContent = `×${m.toFixed(2)}`; place(m);
         const books = scene.querySelectorAll('.book'); const want = Math.min(books.length, Math.floor(Math.log(m) / Math.log(C.max) * books.length * 1.3)); // кот сбивает книжки
         while (dropped < want){ books[dropped].classList.add('drop'); dropped++; }
         if (m >= C.max) return cash(); raf = requestAnimationFrame(tick); }; raf = requestAnimationFrame(tick); };
-    const odds = el('details', { class: 'odds' }, el('summary', { text: 'Правила и честность' }),
-      el('div', { text: 'Кот лезет по шкафу, множитель растёт от ×1.00. Жми «Забрать», пока кот не свалился: получишь ставку × множитель.' }),
-      el('div', { text: `Где кот свалится, решается честно в начале раунда: дойти до ×2 — шанс ${(C.rtp / 2 * 100).toFixed(0)}%, до ×5 — ${(C.rtp / 5 * 100).toFixed(1)}%, до ×10 — ${(C.rtp / 10 * 100).toFixed(1)}%. Максимум ×${C.max}.` }),
-      el('div', { text: `В среднем игра возвращает около ${(C.rtp * 100).toFixed(0)}% ставок — в плюс она не играет. Падение не больно: внизу подушка.` }),
-      el('div', { text: 'Закрыли игру посреди раунда — кот аккуратно слезет, ставка вернётся.' }));
+    const odds = el('details', { class: 'odds' }, el('summary', { text: Tr('Правила и честность') }),
+      el('div', { text: Tr('Кот лезет по шкафу, множитель растёт от ×1.00. Жми «Забрать», пока кот не свалился: получишь ставку × множитель.') }),
+      el('div', { text: Tr(`Где кот свалится, решается честно в начале раунда: дойти до ×2 — шанс {a}%, до ×5 — {b}%, до ×10 — {c}%. Максимум ×{max}.`, { a: (C.rtp / 2 * 100).toFixed(0), b: (C.rtp / 5 * 100).toFixed(1), c: (C.rtp / 10 * 100).toFixed(1), max: C.max }) }),
+      el('div', { text: Tr(`В среднем игра возвращает около {a}% ставок — в плюс она не играет. Падение не больно: внизу подушка.`, { a: (C.rtp * 100).toFixed(0) }) }),
+      el('div', { text: Tr('Закрыли игру посреди раунда — кот аккуратно слезет, ставка вернётся.') }));
     paint(); body.replaceChildren(scene, mul, act, betRow, ...(chooser ? [chooser] : []), hist, odds); if (S.casino.crash){ Casino.settlePending(); upd(); } idle();
     // остановить анимацию, если окно казино закрыли
     const mo = new MutationObserver(() => { if (!document.body.contains(scene)){ if (run && S.casino.crash) cash(); stopAll(); mo.disconnect(); } }); mo.observe(document.body, { childList: true, subtree: true }); },

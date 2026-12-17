@@ -5,23 +5,23 @@ Object.assign(UI, {
   openCasino(){ const C = CONFIG.casino; let sh;
     const body = el('div'), res = el('div', { class: 'casres' }), coins = el('div', { class: 'muted', style: 'text-align:center' });
     const legLine = el('div', { class: 'muted casleg', style: 'text-align:center;font-weight:800' }); // правки 2.1: честная строка про легендарного кота
-    const upd = () => { coins.textContent = `Монет: ${S.coins} · бесплатных прокрутов колеса: ${Casino.freeLeft() + Casino.againLeft()} · угощений: ${Items.count('treat')}`; legLine.textContent = Casino.legText(); };
-    const tabs = el('div', { class: 'tabs' }); const show = t => { this.casinoTab = t; [...tabs.children].forEach(b => b.classList.toggle('alt', b.dataset.t !== t)); res.replaceChildren(); t === 'jack' && this.casinoJack ? this.casinoJack(body, res, upd) : t === 'crash' && this.casinoCrash ? this.casinoCrash(body, res, upd) : t === 'slot' ? (this.casinoSlot ? this.casinoSlot(body, res, upd, showPrize) : slot()) : (this.casinoWheel ? this.casinoWheel(body, res, upd, showPrize) : wheel()); };
-    [['wheel', 'Колесо'], ['slot', 'Слот'], ['jack', 'Мурджек'], ['crash', 'Кот на шкафу']].filter(([t]) => t === 'wheel' || t === 'slot' || (t === 'jack' ? this.casinoJack : this.casinoCrash)).forEach(([t, n]) => { const b = el('button', { class: 'btn small', text: n, onclick: () => show(t) }); b.dataset.t = t; tabs.append(b); });
+    const upd = () => { coins.textContent = Tr(`Монет: {coins} · бесплатных прокрутов колеса: {a} · угощений: {b}`, { coins: S.coins, a: Casino.freeLeft() + Casino.againLeft(), b: Items.count('treat') }); legLine.textContent = Casino.legText(); };
+    const tabs = el('div', { class: 'tabs' }); const show = t => { this.casinoTab = t; [...tabs.children].forEach(b => b.classList.toggle('alt', b.dataset.t !== t)); res.replaceChildren(); t === 'jack' && this.casinoJack ? this.casinoJack(body, res, upd) : t === 'crash' && this.casinoCrash ? this.casinoCrash(body, res, upd) : t === 'brook' && this.casinoBrook ? this.casinoBrook(body, res, upd) : t === 'slot' ? (this.casinoSlot ? this.casinoSlot(body, res, upd, showPrize) : slot()) : (this.casinoWheel ? this.casinoWheel(body, res, upd, showPrize) : wheel()); };
+    [['wheel', Tr('Колесо')], ['slot', Tr('Слот')], ['jack', Tr('Мурджек')], ['crash', Tr('Кот на шкафу')], ['brook', Tr('Мокрые лапки')]].filter(([t]) => t === 'wheel' || t === 'slot' || (t === 'jack' ? this.casinoJack : t === 'brook' ? this.casinoBrook : this.casinoCrash)).forEach(([t, n]) => { const b = el('button', { class: 'btn small', text: n, onclick: () => show(t) }); b.dataset.t = t; tabs.append(b); });
     /** Понятный текст приза — никогда не пустой и не «null». */
     const showPrize = (pr, title) => { res.replaceChildren(); const lines = [];
-      if (!pr || !(pr.coins || pr.decor || pr.cat || pr.treat || pr.again || pr.guest)){ res.append(el('p', { text: 'В этот раз мимо. Коты сочувственно моргают.' })); return; }
+      if (!pr || !(pr.coins || pr.decor || pr.cat || pr.treat || pr.again || pr.guest)){ res.append(el('p', { text: Tr('В этот раз мимо. Коты сочувственно моргают.') })); return; }
       if (title) res.append(el('h3', { text: title }));
-      if (pr.coins) lines.push(`+${pr.coins} монет${pr.decorFull ? ' (весь декор уже есть — монетами взамен)' : ''}`);
-      if (pr.decors && pr.decors.length > 1) lines.push('Декор: ' + pr.decors.map(d => `«${DECOR[d].name}»`).join(', ') + ' — уже в кладовке');
-      else if (pr.decor) lines.push(`Декор: «${DECOR[pr.decor].name}» — уже в кладовке`);
-      if (pr.treat) lines.push(`${ITEMS.treat.icon} Угощение ×${pr.treat}: угости любого кота в его карточке — он засияет «Ухоженным»`);
-      if (pr.again) lines.push('Бесплатный прокрут ещё раз! Жми «Ещё раз!»');
-      if (pr.guest) lines.push(`Редкий гость ${pr.guest.name} пришёл в город погостить. Загляни к бродягам в «Городе» — его можно приютить, если дома есть место.`);
-      if (pr.legSub){ const d = Casino.legDaysLeft(); lines.push(`Легендарный кот из казино уже был на этой неделе — вместо него этот приз. Снова можно через ${d} ${plural(d, 'день', 'дня', 'дней')}.`); }
+      if (pr.coins) lines.push(`+${nw(pr.coins, 'монета', 'монеты', 'монет')}${pr.decorFull ? Tr(' (весь декор уже есть — монетами взамен)') : ''}`);
+      if (pr.decors && pr.decors.length > 1) lines.push(Tr('Декор: ') + pr.decors.map(d => `«${DECOR[d].name}»`).join(', ') + Tr(' — уже в кладовке'));
+      else if (pr.decor) lines.push(Tr(`Декор: «{a}» — уже в кладовке`, { a: DECOR[pr.decor].name }));
+      if (pr.treat) lines.push(Tr(`{icon} Угощение ×{treat}: угости любого кота в его карточке — он засияет «Ухоженным»`, { icon: ITEMS.treat.icon, treat: pr.treat }));
+      if (pr.again) lines.push(Tr('Бесплатный прокрут ещё раз! Жми «Ещё раз!»'));
+      if (pr.guest) lines.push(Tr(`Редкий гость {name} {a} в город погостить. Загляни к бродягам в «Городе» — его можно приютить, если дома есть место.`, { name: pr.guest.name, a: catG(pr.guest, 'пришёл', 'пришла') }));
+      if (pr.legSub){ const d = Casino.legDaysLeft(); lines.push(Tr(`Легендарный кот из казино уже был на этой неделе — вместо него этот приз. Снова можно через {d} {a}.`, { d, a: plural(d, 'день', 'дня', 'дней') })); }
       lines.forEach(t => res.append(el('p', { style: 'font-weight:800', text: t })));
-      if (pr.cat){ const v = playerView(pr.cat); res.append(el('h3', { text: `${pr.cat.name} — ${v.rarity.name.toLowerCase()} кот!` }), this.catArt(pr.cat),
-        el('p', { class: 'muted', text: pr.where === 'wait' ? 'Дома нет свободного места — кот ждёт в гардеробе казино (у порога), пока место не появится.' : `${pr.cat.name} уже дома. Его скрытые гены — тайна, как у любого бродяги.` }));
+      if (pr.cat){ const v = playerView(pr.cat); res.append(el('h3', { text: Tr(`{name} — {a} кот!`, { name: pr.cat.name, a: v.rarity.name.toLowerCase() }) }), this.catArt(pr.cat),
+        el('p', { class: 'muted', text: pr.where === 'wait' ? Tr('Дома нет свободного места — кот ждёт в гардеробе казино (у порога), пока место не появится.') : Tr(`{name} уже дома. Его скрытые гены — тайна, как у любого бродяги.`, { name: pr.cat.name }) }));
         if (v.rarity.tier === 'legendary' || v.rarity.tier === 'rare') Sound.play(v.rarity.tier); }
       FX.burst(innerWidth / 2, innerHeight / 2.4, pr.cat ? 28 : 14); Sound.play('fanfare'); if (pr.cat) setTimeout(() => Sound.catMeow(pr.cat), 700); };
     const wheel = () => { const W = C.wheel, tot = W.reduce((n, x) => n + x.w, 0), vtot = W.reduce((n, x) => n + (x.vw || x.w), 0); let a = 0, svgs = '', top = '';
@@ -39,20 +39,20 @@ Object.assign(UI, {
         `<circle cx="150" cy="150" r="22" fill="#F5C04A" stroke="#2B1F35" stroke-width="3"/><circle cx="150" cy="150" r="15" fill="#FFE27A"/><path d="M140 143 a7 7 0 0 1 12 -5" stroke="#fff" stroke-width="2.4" fill="none" opacity=".8" stroke-linecap="round"/><path d="M150 160 m-5 0 a5 4 0 1 0 10 0 a5 4 0 1 0 -10 0 M143 152 h.01 M147 148 h.01 M153 148 h.01 M157 152 h.01" fill="#E86A86" stroke="#E86A86" stroke-width="3.4" stroke-linecap="round"/>` +
         `<path d="M138 2 h24 l-12 26 z" fill="#E86A86" stroke="#2B1F35" stroke-width="3" stroke-linejoin="round"/><path d="M143 6 h7 l-4 9 z" fill="#fff" opacity=".55"/></svg>`;
       const go = free => { const r = Casino.spinWheel(free); if (r.error){ Sound.play('soft'); return this.toast(r.error); }
-        Sound.play('coin'); btns.querySelectorAll('button').forEach(b => b.disabled = true); res.replaceChildren(el('p', { class: 'muted', text: 'Крутится…' }));
+        Sound.play('coin'); btns.querySelectorAll('button').forEach(b => b.disabled = true); res.replaceChildren(el('p', { class: 'muted', text: Tr('Крутится…') }));
         const [a0, a1] = r.sec._a, land = a0 + (a1 - a0) * (.2 + Math.random() * .6), base = Math.ceil(this.wheelRot / 360) * 360;
         this.wheelRot = base + 360 * 5 + (360 - land); const g = box.querySelector('.wheel'); g.style.transition = 'transform 4.2s cubic-bezier(.12,.75,.2,1)'; g.style.transform = `rotate(${this.wheelRot}deg)`;
         let k = 0; const tick = setInterval(() => { Sound.play('tick'); if (++k > 22) clearInterval(tick); }, 150);
         setTimeout(() => { clearInterval(tick); showPrize(r.prize, `${r.sec.name}!`); upd(); this.refresh(); btns.querySelectorAll('button').forEach(b => b.disabled = false); fill(); }, 4300); };
       const btns = el('div', { class: 'row' }); const fill = () => { const list = [];
-        if (Casino.againLeft()) list.push(el('button', { class: 'btn', text: `Ещё раз! (${Casino.againLeft()})`, onclick: () => go('again') }));
-        if (Casino.freeLeft()) list.push(el('button', { class: 'btn', text: 'Бесплатный прокрут', onclick: () => go(true) }));
-        list.push(el('button', { class: 'btn' + (list.length ? ' alt' : ''), text: `Крутить · ${C.wheelPrice}`, onclick: () => go(false) }));
+        if (Casino.againLeft()) list.push(el('button', { class: 'btn', text: Tr(`Ещё раз! ({a})`, { a: Casino.againLeft() }), onclick: () => go('again') }));
+        if (Casino.freeLeft()) list.push(el('button', { class: 'btn', text: Tr('Бесплатный прокрут'), onclick: () => go(true) }));
+        list.push(el('button', { class: 'btn' + (list.length ? ' alt' : ''), text: Tr(`Крутить · {wheelPrice}`, { wheelPrice: C.wheelPrice }), onclick: () => go(false) }));
         btns.replaceChildren(...list); }; // только настоящие кнопки — никаких пустых значений (раньше здесь появлялось «null»)
       fill();
-      const odds = el('details', { class: 'odds' }, el('summary', { text: 'Шансы колеса (честные)' }),
-        ...W.map(x => el('div', { text: `${x.name}: ${(x.w / tot * 100).toFixed(x.w / tot < .1 ? 1 : 0)}%${x.kind === 'cat' ? ' — сектор нарисован шире, но шанс ровно такой' : ''}` })),
-        el('div', { class: 'muted', text: 'Декор: если всё уже куплено — монеты взамен. «Ещё раз!» — бесплатный прокрут. Редкий гость приходит в город погостить, а не насовсем.' }));
+      const odds = el('details', { class: 'odds' }, el('summary', { text: Tr('Шансы колеса (честные)') }),
+        ...W.map(x => el('div', { text: `${x.name}: ${(x.w / tot * 100).toFixed(x.w / tot < .1 ? 1 : 0)}%${x.kind === 'cat' ? Tr(' — сектор нарисован шире, но шанс ровно такой') : ''}` })),
+        el('div', { class: 'muted', text: Tr('Декор: если всё уже куплено — монеты взамен. «Ещё раз!» — бесплатный прокрут. Редкий гость приходит в город погостить, а не насовсем.') }));
       body.replaceChildren(box, btns, odds); };
     const sym = k => { const d = el('div', { title: k }); if (typeof CasinoArt !== 'undefined') d.innerHTML = CasinoArt.slot(k); else d.textContent = SLOT_ICONS[k]; return d; }; // этап 2: символы слота нарисованы кодом
     const slot = () => { const icons = Object.keys(C.reel), CELL = 54, box = el('div', { class: 'slotbox s3' }), cols = [0, 1, 2].map(c => el('div', { class: 'reel' }, el('div', { class: 'strip' }, ...[0, 1, 2].map(r => sym(icons[(c + r * 2) % icons.length])))));
@@ -66,22 +66,22 @@ Object.assign(UI, {
           requestAnimationFrame(() => requestAnimationFrame(() => { st.style.transition = `transform ${1.1 + i * .5}s cubic-bezier(.2,.7,.25,1)`; st.style.transform = `translateY(-${n * CELL}px)`; }));
           setTimeout(() => Sound.play('pop'), 1150 + i * 500); });
         setTimeout(() => { spin.disabled = false; upd(); this.refresh(); const wins = Casino.slotLines(r.grid); drawLines(wins);
-          spinTxt(); if (r.prize && r.prize.free){ Sound.play('chime'); this.toast(`Три лапки! +${r.prize.free} бесплатных прокрута`); }
-          if (r.prize){ const jack = wins.some(w => w.k === 'crown'); showPrize(r.prize, jack ? 'Три короны! Джекпот!' : wins.length > 1 ? `Выигрышных линий: ${wins.length}!` : 'Линия!'); if (jack) FX.burst(innerWidth / 2, innerHeight / 3, 40); }
-          else res.replaceChildren(el('p', { text: 'Ничего. Барабаны мурлыкнули и затихли.' })); }, 2250); };
+          spinTxt(); if (r.prize && r.prize.free){ Sound.play('chime'); this.toast(Tr(`Три лапки! +{free} бесплатных прокрута`, { free: r.prize.free })); }
+          if (r.prize){ const jack = wins.some(w => w.k === 'crown'); showPrize(r.prize, jack ? Tr('Три короны! Джекпот!') : wins.length > 1 ? Tr(`Выигрышных линий: {n}!`, { n: wins.length }) : Tr('Линия!')); if (jack) FX.burst(innerWidth / 2, innerHeight / 3, 40); }
+          else res.replaceChildren(el('p', { text: Tr('Ничего. Барабаны мурлыкнули и затихли.') })); }, 2250); };
       const spin = el('button', { class: 'btn', text: '', onclick: go }), O = Casino.slotOdds();
-      const spinTxt = () => { const f = Casino.slotFreeLeft(); spin.textContent = f ? `Крутить бесплатно (${f})` : `Крутить · ${C.slotPrice}`; }; spinTxt();
-      const odds = el('details', { class: 'odds' }, el('summary', { text: 'Выигрыши и шансы' }),
-        el('div', { text: `Линии: 3 горизонтали и 2 диагонали. Платит каждая выигрышная линия.` }),
-        el('div', { text: `Выигрыш хотя бы на одной линии: ${(O.any * 100).toFixed(0)}% прокрутов` }),
-        el('div', { text: `👑👑👑 на любой линии — легендарный кот: ${(O.crown * 100).toFixed(1)}%` }),
-        el('div', { text: `🐾🐾🐾 — ${C.line.paw.free} бесплатных прокрута · 🧶🧶🧶 — ${C.line.yarn.coins} монет · 🐟🐟🐟 — ${C.line.fish.coins} монет · 🥣🥣🥣 — декор` }),
-        el('div', { text: `В среднем слот возвращает монетами ${(O.coinReturn * 100).toFixed(0)}% ставок (с бесплатными прокрутами) — в плюс он не играет.` }));
+      const spinTxt = () => { const f = Casino.slotFreeLeft(); spin.textContent = f ? Tr(`Крутить бесплатно ({f})`, { f }) : Tr(`Крутить · {slotPrice}`, { slotPrice: C.slotPrice }); }; spinTxt();
+      const odds = el('details', { class: 'odds' }, el('summary', { text: Tr('Выигрыши и шансы') }),
+        el('div', { text: Tr(`Линии: 3 горизонтали и 2 диагонали. Платит каждая выигрышная линия.`) }),
+        el('div', { text: Tr(`Выигрыш хотя бы на одной линии: {a}% прокрутов`, { a: (O.any * 100).toFixed(0) }) }),
+        el('div', { text: Tr(`👑👑👑 на любой линии — легендарный кот: {a}%`, { a: (O.crown * 100).toFixed(1) }) }),
+        el('div', { text: Tr(`🐾🐾🐾 — {free} бесплатных прокрута · 🧶🧶🧶 — {a} · 🐟🐟🐟 — {b} · 🥣🥣🥣 — декор`, { free: C.line.paw.free, a: nw(C.line.yarn.coins, 'монета', 'монеты', 'монет'), b: nw(C.line.fish.coins, 'монета', 'монеты', 'монет') }) }),
+        el('div', { text: Tr(`В среднем слот возвращает монетами {a}% ставок (с бесплатными прокрутами) — в плюс он не играет.`, { a: (O.coinReturn * 100).toFixed(0) }) }));
       body.replaceChildren(box, el('div', { class: 'row' }, spin), odds); };
     upd();
-    sh = this.sheet(el('div', { class: 'title', text: 'Казино «Мурлюкс»' }), el('div', { class: 'casnote', text: 'Игровые монеты, без настоящих денег.' }), coins, legLine, tabs, body, res,
-      el('p', { class: 'muted', text: 'Коты из казино честные: гены как у бродяг, скрытые аллели надо разгадывать. Если дома нет места — приз ждёт в гардеробе.' }),
-      el('div', { class: 'row' }, el('button', { class: 'btn alt', text: 'Выйти', onclick: () => sh.close() })));
+    sh = this.sheet(el('div', { class: 'title', text: Tr('Казино «Мурлюкс»') }), el('div', { class: 'casnote', text: Tr('Игровые монеты, без настоящих денег.') }), coins, legLine, tabs, body, res,
+      el('p', { class: 'muted', text: Tr('Коты из казино честные: гены как у бродяг, скрытые аллели надо разгадывать. Если дома нет места — приз ждёт в гардеробе.') }),
+      el('div', { class: 'row' }, el('button', { class: 'btn alt', text: Tr('Выйти'), onclick: () => sh.close() })));
     sh.sh.classList.add('casino'); show(this.casinoTab);
   },
   /** Полировка G: фон рыбалки в стиле Art — небо с солнцем и облаками, дальний берег, вода с градиентом и бликами, тени рыб,
@@ -109,15 +109,15 @@ Object.assign(UI, {
         `<path d="M300 66 H324 M300 90 H324" stroke="#E86A86" stroke-width="9"/><rect x="304" y="18" width="16" height="12" fill="#F5C04A" ${st(3)}/><path d="M302 18 l10 -8 l10 8 z" fill="#C9506C" ${st(2.5)}/>`;
       s += `<path d="M20 178 q4 4 0 8 M${pw / 2 - 5} 178 q4 4 0 8 M${pw - 30} 178 q4 4 0 8" stroke="#2E5E7E" stroke-width="7" stroke-linecap="round" opacity=".18" fill="none"/>` +
         `<path d="M20 112 V176 M${pw / 2 - 5} 112 V176 M${pw - 30} 112 V176" stroke="${O}" stroke-width="11"/><path d="M20 112 V176 M${pw / 2 - 5} 112 V176 M${pw - 30} 112 V176" stroke="#8C5E3A" stroke-width="7"/><path d="M18 112 V176 M${pw / 2 - 7} 112 V176 M${pw - 32} 112 V176" stroke="#B07A48" stroke-width="2"/>` +
-        A.contact(pw / 2, 114, pw / 2, 4, .5) + `<rect x="-4" y="96" width="${pw + 4}" height="16" fill="#C98F5A" ${st(4)}/><path d="M${Array.from({ length: Math.floor(pw / 22) }, (_, i) => `M${18 + i * 22} 98 V110`).join(' ')}" stroke="#8C5E3A" stroke-width="1.6" opacity=".7"/><path d="M0 99 H${pw - 2}" stroke="#F2D2A8" stroke-width="2" opacity=".8"/>` +
+        A.contact(pw / 2, 114, pw / 2, 4, .5) + `<rect x="-4" y="96" width="${pw + 4}" height="16" fill="#C98F5A" ${st(4)}/><path d="${Array.from({ length: Math.floor(pw / 22) }, (_, i) => `M${18 + i * 22} 98 V110`).join(' ')}" stroke="#8C5E3A" stroke-width="1.6" opacity=".7"/><path d="M0 99 H${pw - 2}" stroke="#F2D2A8" stroke-width="2" opacity=".8"/>` +
         `<g transform="translate(${pw - 18} 80)"><path d="M-8 2 h16 l-2 14 h-12 z" fill="#8FB7D9" ${st(2.4)}/><path d="M-7 2 q7 -9 14 0" fill="none" stroke="${O}" stroke-width="2"/><path d="M2 2 l4 -6 l3 6" fill="#F08A4B" ${st(1.6)}/><path d="M-6 6 h12" stroke="#FFFFFF" stroke-width="1.6" opacity=".6"/></g>`; }
     return s + `<path class="wave" d="M160 140 q15 -8 30 0 t30 0 t30 0 t30 0" fill="none" stroke="#fff" stroke-width="3" opacity=".7"/><path d="M118 70 Q220 10 262 128" fill="none" stroke="${O}" stroke-width="2"/><path d="M118 70 L60 104" stroke="#8C5E3A" stroke-width="5" stroke-linecap="round"/>` +
       `<g class="bob"><circle cx="262" cy="132" r="7" fill="#E86A86" ${st(3)}/><path d="M255 132 h14" stroke="#fff" stroke-width="3"/></g></svg>`; },
   /** Дополнение 2 (Б1): рыбалка на причале в порту или у пруда в парке. Без энергии и таймеров; сорвалась — просто пробуй снова. */
   openFishing(place = 'port', catId){ const cat = catId && Cats.get(catId);
     if (!cat){ const list = Cats.list().filter(c => (c.home === 'house' || c.home === 'town') && Cats.isGrown(c));
-      if (!list.length) return this.toast('Рыбачить можно взрослым котом.');
-      return this.pickCat(place === 'cape' ? 'Кто пойдёт рыбачить к маяку?' : place === 'park' ? 'Кто пойдёт рыбачить на пруд?' : 'Кто пойдёт рыбачить?', list.sort((a, b) => Fishing.bonus(b).why.length - Fishing.bonus(a).why.length), id => this.openFishing(place, id)); }
+      if (!list.length) return this.toast(Tr('Рыбачить можно взрослым котом.'));
+      return this.pickCat(place === 'cape' ? Tr('Кто пойдёт рыбачить к маяку?') : place === 'park' ? Tr('Кто пойдёт рыбачить на пруд?') : Tr('Кто пойдёт рыбачить?'), list.sort((a, b) => Fishing.bonus(b).why.length - Fishing.bonus(a).why.length), id => this.openFishing(place, id)); }
     this.closeSheets(); let sh, st = null, hold = false, last = 0, timer = 0, alive = true; const B = Fishing.bonus(cat);
     const pond = place === 'park', scene = el('div', { class: 'fishscene' + (pond ? ' pond' : '') }), art = this.catArt(cat), msg = el('div', { class: 'fishmsg', text: '' });
     scene.innerHTML = this.fishSceneSvg(place); // полировка G: сцена в стиле игры (небо, берег, вода с бликами, причал с объёмом); поплавок и леска — как раньше
@@ -125,53 +125,53 @@ Object.assign(UI, {
     const bar = el('div', { class: 'fishbar hidden' }), zone = el('div', { class: 'fzone' }), fishI = el('div', { class: 'ficon', text: '🐟' }), meter = el('div', { class: 'fmeter' }, el('i'));
     bar.append(el('div', { class: 'ftrack' }, zone, fishI), meter);
     const res = el('div', { class: 'casres' }), bag = el('div', { class: 'muted', style: 'text-align:center' });
-    const updBag = () => { bag.textContent = `В ведёрке: ${Fishing.count()} рыб · коллекция ${Fishing.collected()} из ${FISH_IDS.length}. Продать можно в рыбной лавке или на рынке.`; };
-    const btn = el('button', { class: 'btn', text: 'Закинуть удочку', onclick: () => cast() });
-    const cast = () => { res.replaceChildren(); btn.disabled = true; msg.textContent = 'Ждём поклёвку…'; scene.classList.add('waiting'); Sound.play('whoosh');
+    const updBag = () => { bag.textContent = Tr(`В ведёрке: {a} рыб · коллекция {b} из {n}. Продать можно в рыбной лавке или на рынке.`, { a: Fishing.count(), b: Fishing.collected(), n: FISH_IDS.length }); };
+    const btn = el('button', { class: 'btn', text: Tr('Закинуть удочку'), onclick: () => cast() });
+    const cast = () => { res.replaceChildren(); btn.disabled = true; msg.textContent = Tr('Ждём поклёвку…'); scene.classList.add('waiting'); Sound.play('whoosh');
       clearTimeout(timer); timer = setTimeout(bite, Fishing.biteDelay(Math.random, cat) * 1000); };
     const bite = () => { if (!alive) return; const id = Fishing.pick(Math.random, B.leg, place); st = Fishing.start(id, cat); scene.classList.remove('waiting'); scene.classList.add('biting');
-      msg.textContent = 'Клюёт! Держи палец на шкале, чтобы зона кота была на рыбе.'; Sound.play('pop'); bar.classList.remove('hidden'); last = performance.now();
+      msg.textContent = Tr('Клюёт! Держи палец на шкале, чтобы зона кота была на рыбе.'); Sound.play('pop'); bar.classList.remove('hidden'); last = performance.now();
       Anim.add(t => { if (!alive || !st) return false; const dt = (t - last) / 1000; last = t; const r = Fishing.step(st, dt, hold);
         zone.style.height = (st.zh * 100) + '%'; zone.style.bottom = (st.z * 100) + '%'; fishI.style.bottom = `calc(${st.f * 100}% - 14px)`; zone.classList.toggle('on', st.in);
         meter.firstChild.style.height = (st.p * 100) + '%'; if (r){ end(r); return false; } }); };
-    const end = r => { const id = st.id, F = FISH[id]; st = null; hold = false; bar.classList.add('hidden'); scene.classList.remove('biting'); btn.disabled = false; btn.textContent = 'Закинуть ещё';
-      if (r === 'caught'){ const c = Fishing.catch(id, cat); msg.textContent = `${cat.name} поймал рыбу!`;
+    const end = r => { const id = st.id, F = FISH[id]; st = null; hold = false; bar.classList.add('hidden'); scene.classList.remove('biting'); btn.disabled = false; btn.textContent = Tr('Закинуть ещё');
+      if (r === 'caught'){ const c = Fishing.catch(id, cat); msg.textContent = Tr(`{name} {a} рыбу!`, { name: cat.name, a: catG(cat, 'поймал', 'поймала') });
         const pic = el('div', { class: 'fishpic' }); pic.innerHTML = drawFish(id);
-        res.replaceChildren(pic, el('h3', { text: `${F.name}${c.first ? ' — новая!' : ''}` }), el('div', {}, el('span', { class: 'rar ' + F.tier, text: RARITY.tiers.find(t => t.id === F.tier).name })),
-          el('p', { class: 'muted', text: `${F.desc} Цена в лавке: ${F.price} мон.` }));
+        res.replaceChildren(pic, el('h3', { text: `${F.name}${c.first ? Tr(' — новая!') : ''}` }), el('div', {}, el('span', { class: 'rar ' + F.tier, text: RARITY.tiers.find(t => t.id === F.tier).name })),
+          el('p', { class: 'muted', text: Tr(`{desc} Цена в лавке: {price} мон.`, { desc: F.desc, price: F.price }) }));
         Sound.play(F.tier === 'legendary' ? 'legendary' : F.tier === 'rare' ? 'rare' : 'chime'); FX.burst(innerWidth / 2, innerHeight / 2.5, F.tier === 'legendary' ? 36 : 12); if (c.first) Sound.play('fanfare'); }
-      else { msg.textContent = 'Сорвалась! Ничего страшного — пробуй снова.'; res.replaceChildren(el('p', { text: 'Рыба махнула хвостом и уплыла рассказывать друзьям. Удочка цела, кот спокоен.' })); Sound.play('soft'); }
+      else { msg.textContent = Tr('Сорвалась! Ничего страшного — пробуй снова.'); res.replaceChildren(el('p', { text: Tr('Рыба махнула хвостом и уплыла рассказывать друзьям. Удочка цела, кот спокоен.') })); Sound.play('soft'); }
       updBag(); };
     const down = e => { if (!st) return; hold = true; e.preventDefault(); }, up = () => { hold = false; };
     bar.addEventListener('pointerdown', down); scene.addEventListener('pointerdown', down); const sig = { signal: this.winSignal() }; addEventListener('pointerup', up, sig); addEventListener('pointercancel', up, sig);
     const key = e => { if (e.code === 'Space'){ if (e.type === 'keydown') down(e); else up(); } }; addEventListener('keydown', key, sig); addEventListener('keyup', key, sig);
     updBag();
-    sh = this.sheet(el('div', { class: 'title', text: pond ? 'Рыбалка у пруда' : place === 'cape' ? 'Рыбалка у маяка' : 'Рыбалка на причале' }),
-      el('div', { class: 'sub', text: `${cat.name} с удочкой. ${B.why.length ? 'Помогает: ' + B.why.join(', ') + '.' : 'Особых рыбацких талантов нет — но терпения хоть отбавляй.'}${spotHint ? ' ' + spotHint : ''}` }),
+    sh = this.sheet(el('div', { class: 'title', text: pond ? Tr('Рыбалка у пруда') : place === 'cape' ? Tr('Рыбалка у маяка') : Tr('Рыбалка на причале') }),
+      el('div', { class: 'sub', text: Tr(`{name} с удочкой. {a}{b}`, { name: cat.name, a: B.why.length ? Tr('Помогает: ') + B.why.join(', ') + '.' : Tr('Особых рыбацких талантов нет — но терпения хоть отбавляй.'), b: spotHint ? ' ' + spotHint : '' }) }),
       scene, bar, el('div', { class: 'row' }, btn), res, bag,
-      el('details', { class: 'odds' }, el('summary', { text: 'Как ловить и кто клюёт' }),
-        el('div', { text: 'После поклёвки нажми и держи — зона кота поднимается, отпусти — опускается. Держи рыбу в зоне, пока не заполнится шкала улова.' }),
-        el('div', { text: '«Водоплавающий» — зона шире, «Тихий» — клюёт быстрее, «Ловкий» — рыба медленнее. Некоторые породы тоже помогают.' }),
-        el('div', { class: 'muted', text: 'Шансы прямо сейчас, здесь (часть рыб клюёт только ночью или в свой сезон):' }),
+      el('details', { class: 'odds' }, el('summary', { text: Tr('Как ловить и кто клюёт') }),
+        el('div', { text: Tr('После поклёвки нажми и держи — зона кота поднимается, отпусти — опускается. Держи рыбу в зоне, пока не заполнится шкала улова.') }),
+        el('div', { text: Tr('«Водоплавающий» — зона шире, «Тихий» — клюёт быстрее, «Ловкий» — рыба медленнее. Некоторые породы тоже помогают.') }),
+        el('div', { class: 'muted', text: Tr('Шансы прямо сейчас, здесь (часть рыб клюёт только ночью или в свой сезон):') }),
         ...FISH_IDS.filter(id => Fishing.can(id, place)).map(id => el('div', { text: `${S.fish.seen[id] ? FISH[id].name : '???'}: ${(Fishing.chance(id, place, B.leg) * 100).toFixed(1)}%` }))),
-      el('div', { class: 'row' }, el('button', { class: 'btn alt', text: 'Другой кот', onclick: () => { stop(); this.openFishing(place); } }), el('button', { class: 'btn alt', text: 'Уйти', onclick: () => { stop(); sh.close(); } })));
+      el('div', { class: 'row' }, el('button', { class: 'btn alt', text: Tr('Другой кот'), onclick: () => { stop(); this.openFishing(place); } }), el('button', { class: 'btn alt', text: Tr('Уйти'), onclick: () => { stop(); sh.close(); } })));
     const stop = () => { alive = false; clearTimeout(timer); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); removeEventListener('keydown', key); removeEventListener('keyup', key); };
     sh.bg.addEventListener('click', e => { if (e.target === sh.bg) stop(); });
     return sh; },
   /** Дополнение 2 (Б2): «Кошачьи сокровища» — выбор режима. */
   openMatch(){ let sh; const M = S.match, list = el('div');
     MATCH.levels.forEach((L, i) => { const open = Match3.levelOpen(i), done = M.lv[String(i)], g = L.goal;
-      const goal = g.score ? `набрать ${g.score} очков` : 'собрать: ' + Object.entries(g.collect).map(([c, n]) => `${MATCH.gems[c].name.toLowerCase()} ×${n}`).join(', ');
-      list.append(el('div', { class: 'lvrow' }, el('span', { style: 'flex:1', text: `${i + 1}. ${L.name}${done ? ' ✓' : ''} — ${goal} за ${L.moves} ходов · ${done ? Math.ceil(L.coins / 3) : L.coins} мон.` }),
-        el('button', { class: 'btn small' + (open ? '' : ' off'), text: open ? 'Играть' : '🔒', onclick: () => { if (!open) return this.toast('Сначала пройди предыдущий уровень.'); sh.close(); this.openMatchGame('level', i); } }))); });
-    sh = this.sheet(el('div', { class: 'title', text: 'Кошачьи сокровища' }),
-      el('div', { class: 'sub', text: `Три в ряд в кафе «Сливки». Меняй соседние фишки местами. Лучший счёт: ${M.best || 0}.` }),
-      el('p', { class: 'muted', style: 'text-align:center', text: DayCap.text('match') + '. Первый проход уровня — всегда полностью.' }), // игра 4.3
-      el('div', { class: 'row' }, el('button', { class: 'btn', text: 'Расслабленный режим (без ходов)', onclick: () => { sh.close(); this.openMatchGame('relax', 0); } })),
-      el('h3', { text: 'Уровни с целью' }), list,
-      el('details', { class: 'odds' }, el('summary', { text: 'Особые фишки' }), el('div', { text: '4 в ряд — «молния»: сносит свой ряд.' }), el('div', { text: '5 в ряд — «клубок-бомба»: поменяй её с любой фишкой — исчезнут все фишки этого цвета.' }),
-        el('div', { text: 'Буквой Г или Т — «взрыв» 3×3.' }), el('div', { text: 'Цепочки (каскады) дают всё больше очков. Если ходов нет — поле перемешается само.' })),
-      el('div', { class: 'row' }, el('button', { class: 'btn alt', text: 'Закрыть', onclick: () => sh.close() }))); },
+      const goal = g.score ? Tr(`набрать {a}`, { a: nw(g.score, 'очко', 'очка', 'очков') }) : Tr('собрать: ') + Object.entries(g.collect).map(([c, n]) => `${MATCH.gems[c].name.toLowerCase()} ×${n}`).join(', ');
+      list.append(el('div', { class: 'lvrow' }, el('span', { style: 'flex:1', text: Tr(`{a}. {name}{b} — {goal} за {c} · {d} мон.`, { a: i + 1, name: L.name, b: done ? ' ✓' : '', goal, c: nw(L.moves, 'ход', 'хода', 'ходов'), d: done ? Math.ceil(L.coins / 3) : L.coins }) }),
+        el('button', { class: 'btn small' + (open ? '' : ' off'), text: open ? Tr('Играть') : '🔒', onclick: () => { if (!open) return this.toast(Tr('Сначала пройди предыдущий уровень.')); sh.close(); this.openMatchGame('level', i); } }))); });
+    sh = this.sheet(el('div', { class: 'title', text: Tr('Кошачьи сокровища') }),
+      el('div', { class: 'sub', text: Tr(`Три в ряд в кафе «Сливки». Меняй соседние фишки местами. Лучший счёт: {a}.`, { a: M.best || 0 }) }),
+      el('p', { class: 'muted', style: 'text-align:center', text: DayCap.text('match') + Tr('. Первый проход уровня — всегда полностью.') }), // игра 4.3
+      el('div', { class: 'row' }, el('button', { class: 'btn', text: Tr('Расслабленный режим (без ходов)'), onclick: () => { sh.close(); this.openMatchGame('relax', 0); } })),
+      el('h3', { text: Tr('Уровни с целью') }), list,
+      el('details', { class: 'odds' }, el('summary', { text: Tr('Особые фишки') }), el('div', { text: Tr('4 в ряд — «молния»: сносит свой ряд.') }), el('div', { text: Tr('5 в ряд — «клубок-бомба»: поменяй её с любой фишкой — исчезнут все фишки этого цвета.') }),
+        el('div', { text: Tr('Буквой Г или Т — «взрыв» 3×3.') }), el('div', { text: Tr('Цепочки (каскады) дают всё больше очков. Если ходов нет — поле перемешается само.') })),
+      el('div', { class: 'row' }, el('button', { class: 'btn alt', text: Tr('Закрыть'), onclick: () => sh.close() }))); },
   /** Игра «три в ряд»: свайп или два касания. */
   openMatchGame(mode, level = 0){ this.closeSheets(); let sh, busy = false, sel = -1, hintT = 0, alive = true;
     const st = Match3.create(Math.random, mode, level), L = mode === 'level' ? MATCH.levels[level] : null;
@@ -186,8 +186,8 @@ Object.assign(UI, {
         const key = g.c + ':' + (g.s || '') + (g.dir || ''); if (e.dataset.k !== key){ e.dataset.k = key; e.innerHTML = drawGem(g.c, g.s, g.dir); e.classList.toggle('sp', !!g.s); }
         e.dataset.i = i; pos(e, i); });
       for (const [id, e] of els) if (!seen.has(id)){ e.remove(); els.delete(id); } };
-    const goalText = () => { if (!L) return `Очки: ${st.score} · лучший: ${Math.max(S.match.best || 0, st.score)}`;
-      const left = Match3.goalLeft(st); return `Ходы: ${st.moves} · очки: ${st.score} · ` + (L.goal.score ? `цель: ${L.goal.score}` : 'осталось: ' + Object.entries(left).map(([c, n]) => `${MATCH.gems[c].name.toLowerCase()} ${n}`).join(', ')); };
+    const goalText = () => { if (!L) return Tr(`Очки: {score} · лучший: {a}`, { score: st.score, a: Math.max(S.match.best || 0, st.score) });
+      const left = Match3.goalLeft(st); return Tr(`Ходы: {moves} · очки: {score} · `, { moves: st.moves, score: st.score }) + (L.goal.score ? Tr(`цель: {score}`, { score: L.goal.score }) : Tr('осталось: ') + Object.entries(left).map(([c, n]) => `${MATCH.gems[c].name.toLowerCase()} ${n}`).join(', ')); };
     const upd = () => { hud.textContent = goalText(); };
     const wait = ms => new Promise(r => setTimeout(r, ms));
     const floatT = (t, big) => { const f = el('div', { class: 'm3f' + (big ? ' big' : ''), text: t }); floatBox.append(f); setTimeout(() => f.remove(), 900); };
@@ -200,20 +200,20 @@ Object.assign(UI, {
       for (const p of ph){ if (!alive) return;
         if (p.type === 'swap'){ render(p.board); Sound.play('whoosh'); await wait(190); }
         else if (p.type === 'clear'){ p.cleared.forEach(id => { const e = els.get(id); if (e) e.classList.add('pop'); });
-          Sound.play(p.combo > 2 ? 'chime' : 'pop'); floatT(`+${p.gain}${p.combo > 1 ? ` · каскад ×${p.combo}` : ''}`, p.combo > 2);
-          if (p.made && p.made.length) floatT(p.made.map(k => ({ line: 'Молния!', blast: 'Взрыв!', bomb: 'Клубок-бомба!' })[k]).join(' '), true);
+          Sound.play(p.combo > 2 ? 'chime' : 'pop'); floatT(`+${p.gain}${p.combo > 1 ? Tr(` · каскад ×{combo}`, { combo: p.combo }) : ''}`, p.combo > 2);
+          if (p.made && p.made.length) floatT(p.made.map(k => ({ line: Tr('Молния!'), blast: Tr('Взрыв!'), bomb: Tr('Клубок-бомба!') })[k]).join(' '), true);
           await wait(230); render(p.board, true); await wait(260); }
-        else if (p.type === 'shuffle'){ floatT('Ходов нет — перемешиваем!', true); Sound.play('whoosh'); render(p.board); await wait(420); } }
+        else if (p.type === 'shuffle'){ floatT(Tr('Ходов нет — перемешиваем!'), true); Sound.play('whoosh'); render(p.board); await wait(420); } }
       upd(); busy = false; hint();
       if (st.over) end(); };
     const end = () => { const r = Match3.finish(st); alive = false; clearTimeout(hintT);
-      const win = st.over === 'win' || mode === 'relax', txt = mode === 'relax' ? `Счёт: ${st.score}.` : st.over === 'win' ? `Уровень пройден! Счёт: ${st.score}.` : `Ходы закончились. Почти получилось! Попробуй ещё раз — без всяких штрафов.`;
+      const win = st.over === 'win' || mode === 'relax', txt = mode === 'relax' ? Tr(`Счёт: {score}.`, { score: st.score }) : st.over === 'win' ? Tr(`Уровень пройден! Счёт: {score}.`, { score: st.score }) : Tr(`Ходы закончились. Почти получилось! Попробуй ещё раз — без всяких штрафов.`);
       if (win){ FX.burst(innerWidth / 2, innerHeight / 3, 24); Sound.play('fanfare'); }
       // полировка G: общий экран итогов (тексты прежние; дневная строка — всегда)
-      sh.close(); this.resultSheet({ icon: win ? '💎' : '🐾', title: win ? 'Отлично!' : 'Почти!', main: txt, best: r.best ? 'Новый рекорд!' : '',
-        gains: [r.coins ? `+${r.coins} монет` : '', r.decor ? `Подарок: «${DECOR[r.decor].name}» — уже в кладовке.` : ''],
-        cap: DayCap.text('match') + (r.cut ? '. Дальше сегодня — четверть цены, завтра снова полная.' : '. Первый проход уровня — всегда полностью.'),
-        buttons: [['Ещё раз', () => this.openMatchGame(mode, st.over === 'win' && level + 1 < MATCH.levels.length && mode === 'level' ? level + 1 : level)], ['К уровням', () => this.openMatch(), true]] }); };
+      sh.close(); this.resultSheet({ icon: win ? '💎' : '🐾', title: win ? Tr('Отлично!') : Tr('Почти!'), main: txt, best: r.best ? Tr('Новый рекорд!') : '',
+        gains: [r.coins ? `+${nw(r.coins, 'монета', 'монеты', 'монет')}` : '', r.decor ? Tr(`Подарок: «{a}» — уже в кладовке.`, { a: DECOR[r.decor].name }) : ''],
+        cap: DayCap.text('match') + (r.cut ? Tr('. Дальше сегодня — четверть цены, завтра снова полная.') : Tr('. Первый проход уровня — всегда полностью.')),
+        buttons: [[Tr('Ещё раз'), () => this.openMatchGame(mode, st.over === 'win' && level + 1 < MATCH.levels.length && mode === 'level' ? level + 1 : level)], [Tr('К уровням'), () => this.openMatch(), true]] }); };
     // управление: свайп или два касания
     let start = null;
     board.addEventListener('pointerdown', e => { const g = e.target.closest('.gem'); if (!g || busy) return; start = { i: +g.dataset.i, x: e.clientX, y: e.clientY }; board.setPointerCapture && board.setPointerCapture(e.pointerId); e.preventDefault(); });
@@ -224,27 +224,27 @@ Object.assign(UI, {
       if (sel >= 0 && Match3.adj(sel, i)) return move(sel, i);
       board.querySelectorAll('.gem.sel').forEach(e => e.classList.remove('sel')); if (sel === i){ sel = -1; return; } sel = i; const g = st.g[i], e = g && els.get(g.id); if (e) e.classList.add('sel'); Sound.play('tap'); });
     render(st.g); upd(); hint();
-    sh = this.sheet(el('div', { class: 'title', text: L ? `Сокровища: ${L.name}` : 'Сокровища: расслабленный режим' }), hud, board,
-      el('p', { class: 'muted', style: 'text-align:center', text: 'Проведи пальцем по фишке или нажми две соседние фишки.' }),
-      el('div', { class: 'row' }, el('button', { class: 'btn alt', text: mode === 'relax' ? 'Закончить и забрать монеты' : 'Сдаться (без штрафа)', onclick: () => { if (busy) return; if (mode === 'level') st.over = 'out'; end(); } })));
+    sh = this.sheet(el('div', { class: 'title', text: L ? Tr(`Сокровища: {name}`, { name: L.name }) : Tr('Сокровища: расслабленный режим') }), hud, board,
+      el('p', { class: 'muted', style: 'text-align:center', text: Tr('Проведи пальцем по фишке или нажми две соседние фишки.') }),
+      el('div', { class: 'row' }, el('button', { class: 'btn alt', text: mode === 'relax' ? Tr('Закончить и забрать монеты') : Tr('Сдаться (без штрафа)'), onclick: () => { if (busy) return; if (mode === 'level') st.over = 'out'; end(); } })));
     sh.bg.addEventListener('click', e => { if (e.target === sh.bg){ alive = false; clearTimeout(hintT); } });
     this._m3 = st; return sh; },
   /** Рыбная лавка / рынок: продать рыбу или угостить котов. */
   openFishShop(){ let sh; const box = el('div');
-    const note = el('p', { class: 'muted', style: 'text-align:center;font-weight:800' }), allBtn = el('button', { class: 'btn', text: 'Продать всё', onclick: () => { const r = Fishing.sellAll(); if (r.coins) this.toast(`+${r.coins} монет`); draw(); } });
+    const note = el('p', { class: 'muted', style: 'text-align:center;font-weight:800' }), allBtn = el('button', { class: 'btn', text: Tr('Продать всё'), onclick: () => { const r = Fishing.sellAll(); if (r.coins) this.toast(`+${nw(r.coins, 'монета', 'монеты', 'монет')}`); draw(); } });
     const draw = () => { const ids = FISH_IDS.filter(id => S.fish.bag[id]), q = Fishing.quoteAll(); // правки 2.2: перед продажей видно, сколько заплатит лавка
-      note.textContent = DayCap.text('fish') + (DayCap.left('fish') ? '' : '. Рыбная лавка сегодня уже закупилась — платит четверть, завтра снова полная цена. Рыба может полежать в ведёрке.');
-      allBtn.textContent = q.raw ? `Продать всё · ${q.pay} мон.` : 'Продать всё'; allBtn.disabled = !q.raw;
+      note.textContent = DayCap.text('fish') + (DayCap.left('fish') ? '' : Tr('. Рыбная лавка сегодня уже закупилась — платит четверть, завтра снова полная цена. Рыба может полежать в ведёрке.'));
+      allBtn.textContent = q.raw ? Tr(`Продать всё · {pay} мон.`, { pay: q.pay }) : Tr('Продать всё'); allBtn.disabled = !q.raw;
       box.replaceChildren(...(ids.length ? ids.map(id => { const pic = el('div', { class: 'fishpic sm' }); pic.innerHTML = drawFish(id);
-        return el('div', { class: 'lvrow' }, pic, el('span', { style: 'flex:1', text: `${FISH[id].name} ×${S.fish.bag[id]} · ${DayCap.quote('fish', FISH[id].price)}${DayCap.quote('fish', FISH[id].price) < FISH[id].price ? ' из ' + FISH[id].price : ''} мон.` }),
-          el('button', { class: 'btn small', text: 'Продать', onclick: () => { Fishing.sell(id, 1); draw(); } }),
-          el('button', { class: 'btn small alt', text: 'Угостить', onclick: () => { const list = Cats.list().filter(c => c.home === 'house' || c.home === 'town' || c.home === 'retired');
-            this.pickCat('Кого угостить рыбкой?', list, cid => { const c = Cats.get(cid); Fishing.feed(c, id); Sound.catPurr(c, 1.4, .7); this.toast(`${c.name} доволен и сияет! «Ухоженный» на ${CONFIG.treat.hours} часов.`); }); } })); })
-        : [el('p', { class: 'muted', text: 'Ведёрко пустое. Рыбачить можно на причале в порту или у пруда в парке.' })])); };
+        return el('div', { class: 'lvrow' }, pic, el('span', { style: 'flex:1', text: Tr(`{a} ×{b} · {c}{d} мон.`, { a: FISH[id].name, b: S.fish.bag[id], c: DayCap.quote('fish', FISH[id].price), d: DayCap.quote('fish', FISH[id].price) < FISH[id].price ? Tr(' из ') + FISH[id].price : '' }) }),
+          el('button', { class: 'btn small', text: Tr('Продать'), onclick: () => { Fishing.sell(id, 1); draw(); } }),
+          el('button', { class: 'btn small alt', text: Tr('Угостить'), onclick: () => { const list = Cats.list().filter(c => c.home === 'house' || c.home === 'town' || c.home === 'retired');
+            this.pickCat(Tr('Кого угостить рыбкой?'), list, cid => { const c = Cats.get(cid); Fishing.feed(c, id); Sound.catPurr(c, 1.4, .7); this.toast(Tr(`{name} доволен и сияет! «Ухоженный» на {a}.`, { name: c.name, a: nw(CONFIG.treat.hours, 'час', 'часа', 'часов') })); }); } })); })
+        : [el('p', { class: 'muted', text: Tr('Ведёрко пустое. Рыбачить можно на причале в порту или у пруда в парке.') })])); };
     draw();
-    sh = this.sheet(el('div', { class: 'title', text: 'Продать рыбу' }), el('div', { class: 'sub', text: 'Рыбалка — приятный приработок. Рыбой можно и угостить кота: он засияет «Ухоженным».' }), note, box,
+    sh = this.sheet(el('div', { class: 'title', text: Tr('Продать рыбу') }), el('div', { class: 'sub', text: Tr('Рыбалка — приятный приработок. Рыбой можно и угостить кота: он засияет «Ухоженным».') }), note, box,
       el('div', { class: 'row' }, allBtn,
-        el('button', { class: 'btn alt', text: 'Закрыть', onclick: () => sh.close() }))); },
+        el('button', { class: 'btn alt', text: Tr('Закрыть'), onclick: () => sh.close() }))); },
   // ---------- Головоломка ----------
   /** catIds — один кот или пара; ctx — { orderId, weekly } для награды. */
   startPuzzle(levelId, catIds, ctx = {}){
@@ -332,30 +332,30 @@ Object.assign(UI, {
       const who = P.cats.length > 1 ? P.cats[i].name + ': ' : '';
       if (d.length && who) chips.append(el('span', { class: 'chip', text: who + acts.filter(a => info.traits[a]).map(a => info.traits[a].split(':')[0]).filter((x, j, A) => A.indexOf(x) === j).join(', ') }));
       else if (d.length) d.forEach(t => chips.append(el('span', { class: 'chip', text: t })));
-      else chips.append(el('span', { class: 'chip', text: who + 'особых черт для этого места нет — пойдёт длинным путём' })); });
-    const btns = el('div', { class: 'row' }), lbl = { meow: 'Мяукнуть', knock: 'Столкнуть книгу', scare: 'МЯУ на крыс', warm: 'Согреть тесто', switch: '' };
+      else chips.append(el('span', { class: 'chip', text: who + Tr('особых черт для этого места нет — пойдёт длинным путём') })); });
+    const btns = el('div', { class: 'row' }), lbl = { meow: Tr('Мяукнуть'), knock: Tr('Столкнуть книгу'), scare: Tr('МЯУ на крыс'), warm: Tr('Согреть тесто'), switch: '' };
     opts.filter(o => o.x == null).forEach(o => btns.append(el('button', { class: 'btn small' + (P.hintMove && P.hintMove.t === o.t ? '' : ' alt'),
-      text: o.t === 'switch' ? `Ходит ${P.cats[st.a].name} ⇄ ${P.cats[(st.a + 1) % P.cats.length].name}` : lbl[o.t], onclick: () => this.puzzleDo(o) })));
-    btns.append(el('button', { class: 'btn small alt', text: P.hint < 3 ? `Подсказка ${P.hint + 1}/3` : 'Подсказки', onclick: () => this.puzzleHint() }),
-      el('button', { class: 'btn small alt', text: 'Заново', onclick: () => { P.st = Puzzle.init(L, P.acts); P.hintMove = null; this.renderPuzzle(); } }),
-      el('button', { class: 'btn small alt', text: 'Выйти', onclick: () => { P.wrap.remove(); this.pz = null; this.refresh(); } }));
+      text: o.t === 'switch' ? Tr(`Ходит {a} ⇄ {b}`, { a: P.cats[st.a].name, b: P.cats[(st.a + 1) % P.cats.length].name }) : lbl[o.t], onclick: () => this.puzzleDo(o) })));
+    btns.append(el('button', { class: 'btn small alt', text: P.hint < 3 ? Tr(`Подсказка {a}/3`, { a: P.hint + 1 }) : Tr('Подсказки'), onclick: () => this.puzzleHint() }),
+      el('button', { class: 'btn small alt', text: Tr('Заново'), onclick: () => { P.st = Puzzle.init(L, P.acts); P.hintMove = null; this.renderPuzzle(); } }),
+      el('button', { class: 'btn small alt', text: Tr('Выйти'), onclick: () => { P.wrap.remove(); this.pz = null; this.refresh(); } }));
     const hintText = P.hint >= 1 ? el('div', { class: 'coach' }, el('div', { text: P.hint >= 2 ? L.hints[1] : L.hints[0] })) : null;
-    const keyTxt = st.P.keys.length ? ` Ключей в лапах: ${st.held}.` : '';
-    const status0 = st.stalls.length ? `Прилавков заполнено: ${st.stalls.filter(m => m[2]).length} из ${st.stalls.length}. В лапах: ${Puzzle.cur(st).carry || 0} из ${Puzzle.carryCap(Puzzle.cur(st))}.` : st.rats.length ? `Крыс осталось: ${st.rats.length}.` : st.dough.length ? `Тесто подошло: ${st.dough.filter(d => d[2]).length} из ${st.dough.length}.` : st.away && st.P.guard ? 'Сторож ушёл пить чай.' : '';
+    const keyTxt = st.P.keys.length ? Tr(` Ключей в лапах: {held}.`, { held: st.held }) : '';
+    const status0 = st.stalls.length ? Tr(`Прилавков заполнено: {a} из {n}. В лапах: {b} из {c}.`, { a: st.stalls.filter(m => m[2]).length, n: st.stalls.length, b: Puzzle.cur(st).carry || 0, c: Puzzle.carryCap(Puzzle.cur(st)) }) : st.rats.length ? Tr(`Крыс осталось: {n}.`, { n: st.rats.length }) : st.dough.length ? Tr(`Тесто подошло: {a} из {n}.`, { a: st.dough.filter(d => d[2]).length, n: st.dough.length }) : st.away && st.P.guard ? Tr('Сторож ушёл пить чай.') : '';
     inner.replaceChildren(...[
-      el('div', { class: 'hdr' + (P.cats.length > 1 ? ' two' : '') }, ...P.cats.map(c => this.catArt(c, 'pa')), el('div', {}, el('div', { class: 'nm', text: `${BUILDINGS[b]}: ${L.hard ? 'Сложно · ' : ''}${L.name}` }), el('div', { class: 'muted', text: L.intro }))),
-      el('div', { class: 'muted', style: 'margin:6px 0', text: `${info.goal} Ходов: ${st.moves}. ★★★ — до ${L.par[3]} ходов, ★★ — до ${L.par[2]}, ★ — любой путь. Нажимай на клетки в зелёной рамке.` +
-        (P.cats.length > 1 ? ' Переключайся между котами кнопкой или касанием кота — это бесплатно.' : '') }),
+      el('div', { class: 'hdr' + (P.cats.length > 1 ? ' two' : '') }, ...P.cats.map(c => this.catArt(c, 'pa')), el('div', {}, el('div', { class: 'nm', text: `${BUILDINGS[b]}: ${L.hard ? Tr('Сложно · ') : ''}${L.name}` }), el('div', { class: 'muted', text: L.intro }))),
+      el('div', { class: 'muted', style: 'margin:6px 0', text: Tr(`{goal} Ходов: {moves}. ★★★ — до {a}, ★★ — до {b}, ★ — любой путь. Нажимай на клетки в зелёной рамке.`, { goal: info.goal, moves: st.moves, a: nw(L.par[3], 'хода', 'ходов', 'ходов'), b: L.par[2] }) +
+        (P.cats.length > 1 ? Tr(' Переключайся между котами кнопкой или касанием кота — это бесплатно.') : '') }),
       chips, board, (status0 || keyTxt) ? el('div', { class: 'muted', text: (status0 || '') + keyTxt }) : null, btns, hintText].filter(Boolean));
   },
   puzzleDo(o){
     const P = this.pz, C = Puzzle.cur(P.st), fx = C.x, fy = C.y, ai = P.st.a, ev = Puzzle.apply(P.st, o); P.hintMove = null;
-    const say = { key: 'Ключ! Теперь можно открыть дверь.', unlock: 'Щёлк! Дверь открыта.', pick: 'Взял товар!', drop: 'Товар на прилавке. Покупатели уже выстраиваются.', meow: 'МЯУ! Сторож проснулся и ушёл пить чай.', knock: 'Бум! Книга упала, сторож пошёл разбираться — и заодно пить чай.', smother: 'Пф-ф. Свеча погасла от смущения.',
-      search: 'Тут потайной ход!', catch: 'Поймал!', fluff: 'Кот сел на тесто. Тесто подошло от уюта.', warm: 'Тёплый кот обнял миски — тесто пыхтит и поднимается.',
-      scare: 'МЯУ! Крысы бросились наутёк — прямо до первого препятствия.', pull: 'Тесто прилипло и едет следом.', shove: 'Ух! Сильный кот сдвинул ящик.' };
+    const say = { key: Tr('Ключ! Теперь можно открыть дверь.'), unlock: Tr('Щёлк! Дверь открыта.'), pick: Tr('Взял товар!'), drop: Tr('Товар на прилавке. Покупатели уже выстраиваются.'), meow: Tr('МЯУ! Сторож проснулся и ушёл пить чай.'), knock: Tr('Бум! Книга упала, сторож пошёл разбираться — и заодно пить чай.'), smother: Tr('Пф-ф. Свеча погасла от смущения.'),
+      search: Tr('Тут потайной ход!'), catch: Tr('Поймал!'), fluff: Tr('Кот сел на тесто. Тесто подошло от уюта.'), warm: Tr('Тёплый кот обнял миски — тесто пыхтит и поднимается.'),
+      scare: Tr('МЯУ! Крысы бросились наутёк — прямо до первого препятствия.'), pull: Tr('Тесто прилипло и едет следом.'), shove: Tr('Ух! Сильный кот сдвинул ящик.') };
     if (ev === 'meow' || ev === 'scare') Sound.catMeow(P.cats[ai], 1.2);
     else Sound.play(ev === 'woke' ? 'woke' : ev === 'catch' || ev === 'pick' ? 'pop' : ev === 'drop' ? 'coin' : ev === 'key' ? 'star' : ev === 'unlock' ? 'chime' : o.t === 'jump' ? 'pop' : ev === 'knock' ? 'soft' : ev === 'switch' ? 'blip' : ev === 'fluff' || ev === 'warm' ? 'chime' : 'step');
-    if (ev === 'woke') this.toast(P.st.rule === 'hush' ? 'Сторож проснулся от подозрительной тишины и отнёс кота ко входу. Топай погромче!' : 'Сторож проснулся, вздохнул и отнёс кота ко входу. И снова уснул.');
+    if (ev === 'woke') this.toast(P.st.rule === 'hush' ? Tr('Сторож проснулся от подозрительной тишины и отнёс кота ко входу. Топай погромче!') : Tr('Сторож проснулся, вздохнул и отнёс кота ко входу. И снова уснул.'));
     else if (say[ev]) this.toast(say[ev]);
     const moved = ev !== 'woke' && (fx !== C.x || fy !== C.y), hopH = o.t === 'jump' ? 30 : 10;
     // Кот прыгает в новую клетку по дуге; после «сторож отнёс ко входу» — мягко появляется.
@@ -375,21 +375,21 @@ Object.assign(UI, {
     [...st.children].forEach((sp, i) => { sp.style.transform = 'scale(0)';
       setTimeout(() => { Juice.appear(sp, 0, 500); if (i < stars){ Sound.play('star'); const [x, y] = Juice.center(sp); FX.sparkle(x, y, 6, 24); } }, 700 + i * 320); });
     if (res.gift && res.gift.cat) setTimeout(() => Sound.catMeow(res.gift.cat), 1800); // подарок-кот: одно мяуканье
-    const names = res.moved.map(c => c.name).join(' и ');
-    const msg = [`Ходов: ${P.st.moves}.`, res.coins ? `+${res.coins} монет.` : '', res.kind === 'weekly' ? 'Странный заказ недели выполнен!' : '',
-      names ? `${names} теперь ${res.moved.length > 1 ? 'работают' : 'работает'} ${info.job} и ${res.moved.length > 1 ? 'живут' : 'живёт'} в городе.` : '',
-      res.kind === 'order' && !res.moved.length && Places.freeAt(P.L.building) < 1 ? 'В здании нет свободных рабочих мест, поэтому кот вернулся домой.' : '',
+    const names = res.moved.map(c => c.name).join(Tr(' и '));
+    const msg = [Tr(`Ходов: {moves}.`, { moves: P.st.moves }), res.coins ? `+${nw(res.coins, 'монета', 'монеты', 'монет')}.` : '', res.kind === 'weekly' ? Tr('Странный заказ недели выполнен!') : '',
+      names ? Tr(`{names} теперь {a} {job} и {b} в городе.`, { names, a: res.moved.length > 1 ? Tr('работают') : Tr('работает'), job: info.job, b: res.moved.length > 1 ? Tr('живут') : Tr('живёт') }) : '',
+      res.kind === 'order' && !res.moved.length && Places.freeAt(P.L.building) < 1 ? Tr('В здании нет свободных рабочих мест, поэтому кот вернулся домой.') : '',
       Orders.giftText(res.gift),
-      stars < 3 ? 'Есть путь короче — может, другой кот или подсказка помогут?' : 'Изящно!'].filter(Boolean).join(' ');
+      stars < 3 ? Tr('Есть путь короче — может, другой кот или подсказка помогут?') : Tr('Изящно!')].filter(Boolean).join(' ');
     const tutDone = S.flags.tutorial === TUTORIAL.done && !S.flags.tutShown;
     P.inner.append(el('div', { class: 'box', style: 'text-align:center' }, el('h3', { text: info.win }), st, el('p', { text: msg }),
       tutDone ? el('div', { class: 'reveal', text: TUTORIAL.say.done }) : null,
-      el('div', { class: 'row' }, el('button', { class: 'btn', text: 'Готово', onclick: () => { P.wrap.remove(); this.pz = null; this.show('home'); } }))));
+      el('div', { class: 'row' }, el('button', { class: 'btn', text: Tr('Готово'), onclick: () => { P.wrap.remove(); this.pz = null; this.show('home'); } }))));
     if (tutDone){ S.flags.tutShown = 1; Save.schedule(); }
     P.inner.lastChild.scrollIntoView({ behavior: 'smooth' });
   },
   puzzleHint(){ const P = this.pz; P.hint = Math.min(3, P.hint + 1);
     if (P.hint === 3){ const sol = Puzzle.solve(P.L, P.acts, P.st); P.hintMove = sol ? sol.path[0] : null;
-      this.toast(!sol ? 'Отсюда не выйдет — нажми «Заново».' : P.hintMove.x != null ? 'Первый ход подсвечен розовым' : 'Подсказка: нажми кнопку, выделенную ярко'); }
+      this.toast(!sol ? Tr('Отсюда не выйдет — нажми «Заново».') : P.hintMove.x != null ? Tr('Первый ход подсвечен розовым') : Tr('Подсказка: нажми кнопку, выделенную ярко')); }
     this.renderPuzzle(); },
 });

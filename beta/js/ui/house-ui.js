@@ -11,11 +11,11 @@ const HOUSE_LAYOUT = {
 };
 /** Что можно сделать в комнате (связь с другими механиками). Только то, что уже есть в игре. */
 const ROOM_ACTIONS = {
-  kitchen:     { text:'🍳 Готовить', ok: () => typeof UI.openGarden === 'function' && (typeof CityGate === 'undefined' || CityGate.open('garden')), go: () => UI.openGarden('kitchen'), lock:'Готовка откроется вместе с садом.' },
-  study:       { text:'📖 Котопедия', ok: () => true, go: () => UI.show('codex') },
-  spa:         { text:'🛁 Уход за котами', ok: () => typeof UI.openGroom === 'function' && Cats.atHome().some(c => !c.myth), go: () => { const c = Cats.atHome().find(x => !x.myth && Places.roomOf(x) === 'spa') || Cats.atHome().find(x => !x.myth); if (c) UI.openGroom(c); } },
-  workshop:    { text:'🔨 Магазин декора', ok: () => true, go: () => UI.openShop() },
-  observatory: { text:'🔭 Посмотреть в телескоп', ok: () => true, go: () => UI.stargaze() },
+  kitchen:     { text:Tr('🍳 Готовить'), ok: () => typeof UI.openGarden === 'function' && (typeof CityGate === 'undefined' || CityGate.open('garden')), go: () => UI.openGarden('kitchen'), lock:Tr('Готовка откроется вместе с садом.') },
+  study:       { text:Tr('📖 Котопедия'), ok: () => true, go: () => UI.show('codex') },
+  spa:         { text:Tr('🛁 Уход за котами'), ok: () => typeof UI.openGroom === 'function' && Cats.atHome().some(c => !c.myth), go: () => { const c = Cats.atHome().find(x => !x.myth && Places.roomOf(x) === 'spa') || Cats.atHome().find(x => !x.myth); if (c) UI.openGroom(c); } },
+  workshop:    { text:Tr('🔨 Магазин декора'), ok: () => true, go: () => UI.openShop() },
+  observatory: { text:Tr('🔭 Посмотреть в телескоп'), ok: () => true, go: () => UI.stargaze() },
 };
 const HouseArt = {
   _c: new Map(),
@@ -103,7 +103,7 @@ const HouseArt = {
   hits(){ return Object.keys(HOUSE_LAYOUT).filter(r => ROOMS[r]).map(r => `<path class="hroom" data-r="${r}" d="${this.cellPath(r)}" fill="#fff" fill-opacity="0"><title>${ROOMS[r].name}</title></path>`).join(''); },
   svg(phase){ const open = Places.openRooms();
     return `<svg class="hs hsbg" viewBox="0 0 ${HOUSE_W} ${HOUSE_H}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${this.shell(phase, open)}</svg>` +
-      `<svg class="hs hsfg" viewBox="0 0 ${HOUSE_W} ${HOUSE_H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Кошатник в разрезе">${this.cats(open)}${this.hits()}</svg>`; },
+      `<svg class="hs hsfg" viewBox="0 0 ${HOUSE_W} ${HOUSE_H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${Tr(`Кошатник в разрезе`)}">${this.cats(open)}${this.hits()}</svg>`; },
 };
 
 /* Встраивание в экран «Дом»: по умолчанию — весь дом; комната — по нажатию. Режим «Обустроить» всегда внутри комнаты. */
@@ -115,14 +115,14 @@ UI.houseBlock = function(){ const open = Places.openRooms(), phase = Town.phase(
   const wrap = el('div', { class: 'house' + (this._zoomOut ? ' zoomout' : '') }); this._zoomOut = false; wrap.innerHTML = HouseArt.svg(phase);
   wrap.addEventListener('click', e => { const h = e.target.closest('.hroom'); if (h) this.enterRoom(h.dataset.r); });
   const locked = ROOM_IDS.filter(r => !open.includes(r)), next = locked.map(r => ROOMS[r]).sort((a, b) => a.orders - b.orders)[0];
-  const out = [el('h2', { text: 'Кошатник' }), wrap,
-    el('p', { class: 'muted', text: `Нажми на комнату, чтобы зайти. Комнат открыто: ${open.length} из ${ROOM_IDS.length}. Спальных мест занято: ${Places.used()} из ${Places.total()}.` + (next ? ` Следующая — «${next.name}»: ${next.price} монет${next.orders > Rooms.doneOrders() ? `, нужно заказов: ${next.orders}` : ''}.` : '') })];
-  out.push(el('div', { class: 'row', style: 'margin-top:0' }, el('button', { class: 'btn small alt', text: 'Магазин декора', onclick: () => this.openShop() })));
+  const out = [el('h2', { text: Tr('Кошатник') }), wrap,
+    el('p', { class: 'muted', text: Tr(`Нажми на комнату, чтобы зайти. Комнат открыто: {n} из {n2}. Спальных мест занято: {a} из {b}.`, { n: open.length, n2: ROOM_IDS.length, a: Places.used(), b: Places.total() }) + (next ? Tr(` Следующая — «{name}»: {a}{b}.`, { name: next.name, a: nw(next.price, 'монета', 'монеты', 'монет'), b: next.orders > Rooms.doneOrders() ? Tr(`, нужно заказов: {orders}`, { orders: next.orders }) : '' }) : '') })];
+  out.push(el('div', { class: 'row', style: 'margin-top:0' }, el('button', { class: 'btn small alt', text: Tr('Магазин декора'), onclick: () => this.openShop() })));
   return out; };
 (function(){ const orig = UI.roomBlock;
   UI.roomBlock = function(){ if (this.houseView && !this.deco.edit) return this.houseBlock();
     const out = orig.call(this), isEl = n => n && n.nodeType === 1, has = (n, c) => isEl(n) && n.classList.contains(c);
-    const nav = out.find(n => has(n, 'roomnav')); if (nav){ const b = el('button', { class: 'btn small alt hback', text: '⌂ Дом', title: 'Весь дом', onclick: () => this.toHouse() }); b.setAttribute('aria-label', 'Весь дом'); nav.prepend(b); }
+    const nav = out.find(n => has(n, 'roomnav')); if (nav){ const b = el('button', { class: 'btn small alt hback', text: Tr('⌂ Дом'), title: Tr('Весь дом'), onclick: () => this.toHouse() }); b.setAttribute('aria-label', Tr('Весь дом')); nav.prepend(b); }
     const room = out.find(n => has(n, 'room')); if (room && this._zoom){ room.style.transformOrigin = this._zoom; room.classList.add('zoomin'); this._zoom = null; }
     const A = ROOM_ACTIONS[this.room]; if (A && Places.openRooms().includes(this.room) && !this.deco.edit){ const i = out.findIndex(n => has(n, 'rdots')), ok = A.ok();
       const row = el('div', { class: 'row roomact', style: 'margin:2px 0 4px' }, ok ? el('button', { class: 'btn small', text: A.text, onclick: () => A.go() }) : el('p', { class: 'muted', text: A.lock || '' }));
@@ -130,8 +130,8 @@ UI.houseBlock = function(){ const open = Places.openRooms(), phase = Town.phase(
     return out; };
 })();
 /** Телескоп в обсерватории: небо по игровым суткам; ночью — созвездие дня (просто красиво, без наград). */
-const STAR_SIGNS = [['Большая Миска', 'Говорят, если смотреть долго, в ней появляется сметана.'], ['Хвост Кометы', 'Летит куда-то по делам. Кошачьим, конечно.'], ['Спящий Кот', 'Свернулся клубком и светит вполсилы, чтобы никого не будить.'],
-  ['Клубок', 'Если провести пальцем по звёздам, нитка никогда не кончается.'], ['Рыбка', 'Самое любимое созвездие у всех котов Мурграда.'], ['Лапка', 'Четыре звёздочки-подушечки и одна — коготок.'], ['Мышиный Ус', 'Его видно только тем, кто очень терпеливо ждёт.']];
+const STAR_SIGNS = [[Tr('Большая Миска'), Tr('Говорят, если смотреть долго, в ней появляется сметана.')], [Tr('Хвост Кометы'), Tr('Летит куда-то по делам. Кошачьим, конечно.')], [Tr('Спящий Кот'), Tr('Свернулся клубком и светит вполсилы, чтобы никого не будить.')],
+  [Tr('Клубок'), Tr('Если провести пальцем по звёздам, нитка никогда не кончается.')], [Tr('Рыбка'), Tr('Самое любимое созвездие у всех котов Мурграда.')], [Tr('Лапка'), Tr('Четыре звёздочки-подушечки и одна — коготок.')], [Tr('Мышиный Ус'), Tr('Его видно только тем, кто очень терпеливо ждёт.')]];
 UI.stargaze = function(){ const phase = Town.phase(), night = phase === 'night', d = Math.floor(Date.now() / 864e5), sign = STAR_SIGNS[d % STAR_SIGNS.length], R = mulberry32(d + 7);
   const pts = Array.from({ length: 6 }, (_, i) => [40 + i * 40 + R() * 20, 50 + R() * 90]);
   let svg = `<svg viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg" style="width:100%;display:block;border-radius:50%;max-width:260px;margin:0 auto"><circle cx="150" cy="100" r="100" fill="${night ? '#221D4A' : RoomArt.SKY[phase][1]}"/>`;
@@ -140,5 +140,5 @@ UI.stargaze = function(){ const phase = Town.phase(), night = phase === 'night',
   else svg += `<circle cx="210" cy="70" r="40" fill="url(#aGlowWarm)"/><path d="M60 90 q8 -12 20 -6 q8 -10 20 0 q10 2 8 8 z" fill="#fff" opacity=".9"/>`;
   svg += `<circle cx="150" cy="100" r="98" fill="none" stroke="${THEME.outline}" stroke-width="5"/></svg>`;
   const box = el('div'); box.innerHTML = svg; Sound.play('chime');
-  const sh = this.sheet(el('h2', { text: night ? `Созвездие «${sign[0]}»` : 'Телескоп' }), box, el('p', { text: night ? sign[1] : 'Днём звёзд не видно. Загляни сюда ночью — небо в Мурграде очень красивое.' }),
-    el('div', { class: 'row' }, el('button', { class: 'btn alt', text: 'Закрыть', onclick: () => sh.close() }))); };
+  const sh = this.sheet(el('h2', { text: night ? Tr(`Созвездие «{a}»`, { a: sign[0] }) : Tr('Телескоп') }), box, el('p', { text: night ? sign[1] : Tr('Днём звёзд не видно. Загляни сюда ночью — небо в Мурграде очень красивое.') }),
+    el('div', { class: 'row' }, el('button', { class: 'btn alt', text: Tr('Закрыть'), onclick: () => sh.close() }))); };

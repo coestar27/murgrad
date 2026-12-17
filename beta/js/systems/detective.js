@@ -3,7 +3,7 @@
    Догадка в блокноте может стать «делом» (не больше BALANCE.core.detective.slots одновременно). Награда — только когда догадку подтвердили
    котята (полная) или ветеринар (малая). В момент записи догадки игра ничего не сообщает по настоящему генотипу (перебором не вычислить):
    «дело» и его цена (шанс по сведениям игрока) считаются только из playerView. Опровергнутая пара «кот+ген» второй раз делом не станет. */
-DYN_LABELS.detective = 'раскрытое дело детектива'; DYN_LABELS.detectiveVet = 'дело, подтверждённое ветеринаром';
+DYN_LABELS.detective = Tr('раскрытое дело детектива'); DYN_LABELS.detectiveVet = Tr('дело, подтверждённое ветеринаром');
 const Detective = {
   _src: null,
   st(){ if (!isObj(S.det)) S.det = { no: [], n: 0 }; if (!Array.isArray(S.det.no)) S.det.no = []; return S.det; },
@@ -24,7 +24,7 @@ const Detective = {
   Notebook.verify = function(cat, gid){ const h = Cats.hypo(cat, gid), hc = h && h.c === 1 ? { ...h } : null, r = ver(cat, gid);
     if (hc && r === 'confirmed'){ const xp = Detective.reward(hc, Detective._src), D = Detective.st(); D.n++;
       Dynasty.add(Detective._src === 'kitten' ? 'detective' : 'detectiveVet', xp / ((Detective._src === 'kitten' ? BALANCE.xp.per.detective : BALANCE.xp.per.detectiveVet) || 1));
-      if (typeof UI !== 'undefined' && UI.toast) UI.toast(`🔍 Дело раскрыто: ${cat.name}! +${xp} опыта династии`); }
+      if (typeof UI !== 'undefined' && UI.toast) UI.toast(Tr(`🔍 Дело раскрыто: {name}! +{xp} опыта династии`, { name: cat.name, xp })); }
     if (hc && r === 'refuted'){ const D = Detective.st(), k = Detective.key(cat, gid); if (!D.no.includes(k)){ D.no.push(k); if (D.no.length > 300) D.no.shift(); } }
     return r; };
   Know.addFact = function(cat, gid, a){ const prev = Detective._src; Detective._src = 'kitten'; try { return af(cat, gid, a); } finally { Detective._src = prev; } };

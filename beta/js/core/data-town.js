@@ -2,169 +2,171 @@
 const WEIRD = ['weird_library', 'weird_port', 'weird_bakery', 'weird_market2', 'weird_bakery2', 'weird_library2'];
 
 /* Здания с заказами. Цель и подсказки по чертам для экрана головоломки. */
-const BUILDINGS = { library:'Библиотека', port:'Порт', bakery:'Пекарня', vet:'Ветеринар', market:'Рынок', post:'Почта', park:'Парк с фонтаном',
-  cafe:'Кафе «Сливки»', salon:'Салон груминга', fish:'Рыбная лавка', casino:'Казино «Мурлюкс»', townhall:'Ратуша' };
+const BUILDINGS = { library:Tr('Библиотека'), port:Tr('Порт'), bakery:Tr('Пекарня'), vet:Tr('Ветеринар'), market:Tr('Рынок'), post:Tr('Почта'), park:Tr('Парк с фонтаном'),
+  cafe:Tr('Кафе «Сливки»'), salon:Tr('Салон груминга'), fish:Tr('Рыбная лавка'), casino:Tr('Казино «Мурлюкс»'), townhall:Tr('Ратуша') };
 const BUILDING_INFO = {
-  library:{ goal:'Доберись до книги.', win:'Книга добыта!', job:'в библиотеке',
-    traits:{ sneak:'Тихий: крадётся мимо сторожа', read:'Шептун: крадётся и видит потайные ходы', jump:'Ловкий: перепрыгивает свечу', jump2:'Пружинка: перепрыгивает свечу',
-      knock:'Ловкий: может столкнуть книгу и отвлечь сторожа', command:'Боцман: командует шумом', smother:'Пушистый: гасит свечу', warm:'Тёплый: гасит свечу',
-      search:'Любопытный: находит потайной ход', see:'Видит невидимое: находит потайной ход', meow:'Громкий: может разбудить сторожа заранее' } },
-  port:{ goal:'Поймай всех крыс: наступи на крысу. Испуганная крыса отбегает — загоняй её в тупик.', win:'Все крысы пойманы!', job:'в порту',
-    traits:{ sneak:'Тихий: подкрадывается — крысы не убегают', read:'Шептун: подкрадывается бесшумно', jump:'Ловкий: перепрыгивает ящики и воду', jump2:'Пружинка: перепрыгивает ящики и воду',
-      meow:'Громкий: «МЯУ» гонит крыс на одной линии до препятствия', command:'Боцман: командует — крысы бегут по линии', search:'Любопытный: находит спрятанные сходни', see:'Видит невидимое: находит сходни' } },
-  bakery:{ goal:'Подними всё тесто: дотолкай миски до тёплых клеток у печки.', win:'Тесто подошло!', job:'в пекарне',
-    traits:{ smother:'Пушистый: укрывает тесто пухом — оно поднимается', warm:'Тёплый: греет всё тесто вокруг за один ход', jump:'Ловкий: перепрыгивает миски',
-      jump2:'Пружинка: перепрыгивает миски', search:'Любопытный: находит дверь кладовой', see:'Видит невидимое: находит дверь кладовой', read:'Шептун: находит дверь кладовой' } },
+  library:{ goal:Tr('Доберись до книги.'), win:Tr('Книга добыта!'), job:Tr('в библиотеке'),
+    traits:{ sneak:Tr('Тихий: крадётся мимо сторожа'), read:Tr('Шептун: крадётся и видит потайные ходы'), jump:Tr('Ловкий: перепрыгивает свечу'), jump2:Tr('Пружинка: перепрыгивает свечу'),
+      knock:Tr('Ловкий: может столкнуть книгу и отвлечь сторожа'), command:Tr('Боцман: командует шумом'), smother:Tr('Пушистый: гасит свечу'), warm:Tr('Тёплый: гасит свечу'),
+      search:Tr('Любопытный: находит потайной ход'), see:Tr('Видит невидимое: находит потайной ход'), meow:Tr('Громкий: может разбудить сторожа заранее') } },
+  port:{ goal:Tr('Поймай всех крыс: наступи на крысу. Испуганная крыса отбегает — загоняй её в тупик.'), win:Tr('Все крысы пойманы!'), job:Tr('в порту'),
+    traits:{ sneak:Tr('Тихий: подкрадывается — крысы не убегают'), read:Tr('Шептун: подкрадывается бесшумно'), jump:Tr('Ловкий: перепрыгивает ящики и воду'), jump2:Tr('Пружинка: перепрыгивает ящики и воду'),
+      meow:Tr('Громкий: «МЯУ» гонит крыс на одной линии до препятствия'), command:Tr('Боцман: командует — крысы бегут по линии'), search:Tr('Любопытный: находит спрятанные сходни'), see:Tr('Видит невидимое: находит сходни') } },
+  bakery:{ goal:Tr('Подними всё тесто: дотолкай миски до тёплых клеток у печки.'), win:Tr('Тесто подошло!'), job:Tr('в пекарне'),
+    traits:{ smother:Tr('Пушистый: укрывает тесто пухом — оно поднимается'), warm:Tr('Тёплый: греет всё тесто вокруг за один ход'), jump:Tr('Ловкий: перепрыгивает миски'),
+      jump2:Tr('Пружинка: перепрыгивает миски'), search:Tr('Любопытный: находит дверь кладовой'), see:Tr('Видит невидимое: находит дверь кладовой'), read:Tr('Шептун: находит дверь кладовой') } },
 };
 // дополнение 1: рынок и новые здания (job — «работает где», для подписи)
 Object.assign(BUILDING_INFO, {
-  market:{ goal:'Разложи товары: подбери товар и отнеси к пустому прилавку (нажми на прилавок рядом).', win:'Все прилавки полны!', job:'на рынке',
-    traits:{ shove:'Сильный: несёт два товара сразу и двигает ящики', jump:'Ловкий: перепрыгивает ящики', jump2:'Пружинка: перепрыгивает ящики',
-      sneak:'Тихий: крадётся мимо сторожа', read:'Шептун: крадётся и находит проходы', search:'Любопытный: находит проход в стене', see:'Видит невидимое: находит проход',
-      meow:'Громкий: отправляет сторожа пить чай', command:'Боцман: командует — сторож уходит', knock:'Ловкий: роняет ящик — сторож идёт разбираться' } },
-  vet:{ job:'у ветеринара' }, post:{ job:'на почте' }, park:{ job:'в парке' }, cafe:{ job:'в кафе' }, salon:{ job:'в салоне груминга' },
-  fish:{ job:'в рыбной лавке' }, casino:{ job:'в казино' }, townhall:{ job:'в ратуше' } });
+  market:{ goal:Tr('Разложи товары: подбери товар и отнеси к пустому прилавку (нажми на прилавок рядом).'), win:Tr('Все прилавки полны!'), job:Tr('на рынке'),
+    traits:{ shove:Tr('Сильный: несёт два товара сразу и двигает ящики'), jump:Tr('Ловкий: перепрыгивает ящики'), jump2:Tr('Пружинка: перепрыгивает ящики'),
+      sneak:Tr('Тихий: крадётся мимо сторожа'), read:Tr('Шептун: крадётся и находит проходы'), search:Tr('Любопытный: находит проход в стене'), see:Tr('Видит невидимое: находит проход'),
+      meow:Tr('Громкий: отправляет сторожа пить чай'), command:Tr('Боцман: командует — сторож уходит'), knock:Tr('Ловкий: роняет ящик — сторож идёт разбираться') } },
+  vet:{ job:Tr('у ветеринара') }, post:{ job:Tr('на почте') }, park:{ job:Tr('в парке') }, cafe:{ job:Tr('в кафе') }, salon:{ job:Tr('в салоне груминга') },
+  fish:{ job:Tr('в рыбной лавке') }, casino:{ job:Tr('в казино') }, townhall:{ job:Tr('в ратуше') } });
 // дополнение 1: новые черты в головоломках
-Object.assign(BUILDING_INFO.library.traits, { shove:'Сильный: двигает ящики с книгами', swim:'Водоплавающий: переплывает лужи' });
-Object.assign(BUILDING_INFO.port.traits, { shove:'Сильный: двигает ящики', swim:'Водоплавающий: плывёт по воде' });
-Object.assign(BUILDING_INFO.bakery.traits, { shove:'Сильный: двигает мешки с мукой', swim:'Водоплавающий: не боится мойки' });
+Object.assign(BUILDING_INFO.library.traits, { shove:Tr('Сильный: двигает ящики с книгами'), swim:Tr('Водоплавающий: переплывает лужи') });
+Object.assign(BUILDING_INFO.port.traits, { shove:Tr('Сильный: двигает ящики'), swim:Tr('Водоплавающий: плывёт по воде') });
+Object.assign(BUILDING_INFO.bakery.traits, { shove:Tr('Сильный: двигает мешки с мукой'), swim:Tr('Водоплавающий: не боится мойки') });
 /* Жители, которые делают заказы (b — здание). Генератор берёт их отсюда. */
 const RESIDENTS = [
-  { name:'Сова Ухоух', b:'library' }, { name:'Ёжиха Иголочка', b:'library' },
-  { name:'Альбатрос-капитан', b:'port' }, { name:'Барсук Топотун', b:'port' },
-  { name:'Мишка Крендель', b:'bakery' }, { name:'Мышка Безе', b:'bakery' },
+  { name:Tr('Сова Ухоух'), b:'library' }, { name:Tr('Ёжиха Иголочка'), b:'library' },
+  { name:Tr('Альбатрос-капитан'), b:'port' }, { name:Tr('Барсук Топотун'), b:'port' },
+  { name:Tr('Мишка Крендель'), b:'bakery' }, { name:Tr('Мышка Безе'), b:'bakery' },
   // дополнение 1
-  { name:'Коровка Ряженка', b:'market' }, { name:'Кролик Кабачок', b:'market' }, { name:'Зайчиха Пилюлька', b:'vet' },
-  { name:'Болонка Чёлка', b:'salon' }, { name:'Ослик Латте', b:'cafe' }, { name:'Пингвин Окунёк', b:'fish' },
-  { name:'Морж Усатик', b:'townhall' }, { name:'Лягушонок Лопушок', b:'park' }, { name:'Голубь Штемпель', b:'post' },
+  { name:Tr('Коровка Ряженка'), b:'market' }, { name:Tr('Кролик Кабачок'), b:'market' }, { name:Tr('Зайчиха Пилюлька'), b:'vet' },
+  { name:Tr('Болонка Чёлка'), b:'salon' }, { name:Tr('Ослик Латте'), b:'cafe' }, { name:Tr('Пингвин Окунёк'), b:'fish' },
+  { name:Tr('Морж Усатик'), b:'townhall' }, { name:Tr('Лягушонок Лопушок'), b:'park' }, { name:Tr('Голубь Штемпель'), b:'post' },
 ];
 /* Заказы. type: puzzle — головоломка (проходима всегда), breed — цель разведения без срока (need — видимые признаки).
    Одновременно открыто CONFIG.ordersVisible заказов каждого типа — по порядку этого списка.
    Выполнивший заказ-головоломку кот переезжает работать в здание. Когда ручные заказы кончаются, их место занимает генератор. */
 const ORDERS = [
-  { id:'breed_quiet', type:'breed', need:{ quiet:'quiet' }, from:'Сова Ухоух', building:'Библиотека',
-    text:'Мне бы тихого котика. Говорят, в роду у {A} и {B} были тихони…' },
-  { id:'library1', type:'puzzle', level:'library1', from:'Сова Ухоух', building:'Библиотека',
-    text:'Достаньте книгу с верхней полки. Только тихо — сторож спит!' },
-  { id:'port1', type:'puzzle', gift:'stray', level:'port1', from:'Альбатрос-капитан', building:'Порт', text:'Крысы утащили сухари! Поймайте разбойниц на причале.' },
-  { id:'breed_fluffy', gift:'cat', type:'breed', need:{ fluffy:'fluffy' }, from:'Мишка Крендель', building:'Пекарня', text:'Ищу пушистого помощника. Тесто любит мягких.' },
-  { id:'bakery1', gift:'cat', type:'puzzle', level:'bakery1', from:'Мишка Крендель', building:'Пекарня', text:'Тесто сидит и не поднимается. Нужен кто-то тёплый!' },
-  { id:'market1', gift:'cat', type:'puzzle', level:'market1', from:'Коровка Ряженка', building:'Рынок', text:'Привезли яблоки и сыр, а прилавки пустые! Кто поможет разложить?' },
-  { id:'breed_strong', type:'breed', need:{ strong:'strong' }, from:'Кролик Кабачок', building:'Рынок', text:'Нужен сильный кот. Ящики с кабачками сами себя не носят.' },
-  { id:'breed_orange_tail', gift:'stray', type:'breed', need:{ color:'orange', tail:'long' }, from:'Альбатрос-капитан', building:'Порт', text:'На корабль нужен рыжий кот с длинным хвостом. Для солидности.' },
-  { id:'library2', gift:'cat', type:'puzzle', level:'library2', from:'Сова Ухоух', building:'Библиотека', text:'В читальном зале горят свечи. Книгу бы достать…' },
-  { id:'breed_curious_blue', type:'breed', need:{ curious:'curious', eyes:'blue' }, from:'Ёжиха Иголочка', building:'Библиотека', text:'Хочу любопытного котика с голубыми глазами — чтобы читал со мной детективы.' },
-  { id:'port2', gift:'stray', type:'puzzle', level:'port2', from:'Альбатрос-капитан', building:'Порт', text:'Крысы бегают по пирсу и хихикают. Загоните их в угол!' },
-  { id:'market2', gift:'stray', type:'puzzle', level:'market2', from:'Кролик Кабачок', building:'Рынок', text:'Грузчики оставили ящики прямо у прилавков и ушли обедать. Надолго.' },
-  { id:'breed_loud_socks', type:'breed', need:{ loud:'loud', paws:'socks' }, from:'Барсук Топотун', building:'Порт', text:'Нужен громкий кот в носочках — будить адресатов.' },
-  { id:'bakery2', gift:'cat', type:'puzzle', level:'bakery2', from:'Мишка Крендель', building:'Пекарня', text:'У меня теперь две печки. И две миски. И ни одной идеи.' },
-  { id:'breed_cream', type:'breed', need:{ color:'cream' }, from:'Мышка Безе', building:'Пекарня', text:'Мечтаю о кремовом котике. В тон безе!' },
-  { id:'library3', gift:'stray', type:'puzzle', level:'library3', from:'Сова Ухоух', building:'Библиотека', text:'Сторож уснул прямо у двери в редкий фонд. Проберётесь?' },
-  { id:'market3', gift:'cat', type:'puzzle', level:'market3', from:'Коровка Ряженка', building:'Рынок', text:'Сторож рыбного ряда уснул у прохода. Разбудим — расскажет про щуку. Опять.' },
-  { id:'breed_swim', type:'breed', need:{ swim:'swim' }, from:'Пингвин Окунёк', building:'Рыбная лавка', text:'Ищу водоплавающего кота. Сети сами себя не распутают, а он не боится мокнуть.' },
-  { id:'breed_agile_bob', type:'breed', need:{ agile:'agile', tail:'bob' }, from:'Альбатрос-капитан', building:'Порт', text:'Юнга нужен: ловкий и с коротким хвостом, чтобы не цеплялся за канаты.' },
-  { id:'port3', gift:'cat', type:'puzzle', level:'port3', from:'Альбатрос-капитан', building:'Порт', text:'Прибыл груз печенья. Крысы прибыли раньше.' },
-  { id:'breed_tortie', gift:'cat', type:'breed', need:{ color:'tortie' }, from:'Ёжиха Иголочка', building:'Библиотека', text:'Черепаховую кошечку бы! Говорят, нужен угольный папа и рыжая мама. Или наоборот.' },
-  { id:'bakery3', type:'puzzle', level:'bakery3', from:'Мишка Крендель', building:'Пекарня', text:'Мука в кладовой, тесто в зале, я в отчаянии.' },
-  { id:'breed_ears_quiet', type:'breed', need:{ ears:'long', quiet:'quiet' }, from:'Сова Ухоух', building:'Библиотека', text:'Тихий котик с длинными ушами — чтобы слышал, о чём шепчут книги.' },
-  { id:'library4', type:'puzzle', level:'library4', from:'Сова Ухоух', building:'Библиотека', text:'Нужны двое: один отвлекает сторожа, другой несёт книгу.' },
-  { id:'breed_small_mittens', type:'breed', need:{ size:'small', paws:'mittens' }, from:'Мышка Безе', building:'Пекарня', text:'Маленький котик в варежках! Будет лепить пельмени. Ну, или спать на них.' },
-  { id:'port4', type:'puzzle', level:'port4', from:'Альбатрос-капитан', building:'Порт', text:'Облава! Нужны два кота с разных сторон причала.' },
-  { id:'breed_patches_green', type:'breed', need:{ pattern:'patches', eyes:'green' }, from:'Барсук Топотун', building:'Порт', text:'Трёхцветного с зелёными глазами — на счастье. Посылки теряются реже.' },
-  { id:'bakery4', type:'puzzle', level:'bakery4', from:'Мишка Крендель', building:'Пекарня', text:'Сто булочек к празднику! Нужны два кота сразу.' },
-  { id:'breed_big_fur', type:'breed', need:{ size:'big', fur:'long' }, from:'Мишка Крендель', building:'Пекарня', text:'Большой длинношёрстный кот — греть пекарню зимой. Как шуба, только мурчит.' },
-  { id:'breed_whisperer', type:'breed', need:{ quiet:'quiet', curious:'curious', ears:'long' }, from:'Сова Ухоух', building:'Библиотека', text:'Мечта всей жизни — настоящий Библиотечный шептун.' },
-  { id:'breed_bun', type:'breed', need:{ fluffy:'fluffy', size:'small', fur:'long' }, from:'Мышка Безе', building:'Пекарня', text:'Пекарская плюшка! Маленькая, пушистая, длинношёрстная. Я уже купила противень.' },
-  { id:'breed_boatswain', type:'breed', need:{ loud:'loud', agile:'agile', tail:'bob' }, from:'Альбатрос-капитан', building:'Порт', text:'Флоту нужен Портовый боцман: громкий, ловкий, хвост коротким.' },
+  { id:'breed_quiet', type:'breed', need:{ quiet:'quiet' }, from:Tr('Сова Ухоух'), building:Tr('Библиотека'),
+    text:Tr('Мне бы тихого котика. {A} и {B}? Говорят, в их роду были тихони…') },
+  { id:'library1', type:'puzzle', level:'library1', from:Tr('Сова Ухоух'), building:Tr('Библиотека'),
+    text:Tr('Достаньте книгу с верхней полки. Только тихо — сторож спит!') },
+  { id:'port1', type:'puzzle', gift:'stray', level:'port1', from:Tr('Альбатрос-капитан'), building:Tr('Порт'), text:Tr('Крысы утащили сухари! Поймайте разбойниц на причале.') },
+  { id:'breed_fluffy', gift:'cat', type:'breed', need:{ fluffy:'fluffy' }, from:Tr('Мишка Крендель'), building:Tr('Пекарня'), text:Tr('Ищу пушистого помощника. Тесто любит мягких.') },
+  { id:'bakery1', gift:'cat', type:'puzzle', level:'bakery1', from:Tr('Мишка Крендель'), building:Tr('Пекарня'), text:Tr('Тесто сидит и не поднимается. Нужен кто-то тёплый!') },
+  { id:'market1', gift:'cat', type:'puzzle', level:'market1', from:Tr('Коровка Ряженка'), building:Tr('Рынок'), text:Tr('Привезли яблоки и сыр, а прилавки пустые! Кто поможет разложить?') },
+  { id:'breed_strong', type:'breed', need:{ strong:'strong' }, from:Tr('Кролик Кабачок'), building:Tr('Рынок'), text:Tr('Нужен сильный кот. Ящики с кабачками сами себя не носят.') },
+  { id:'breed_orange_tail', gift:'stray', type:'breed', need:{ color:'orange', tail:'long' }, from:Tr('Альбатрос-капитан'), building:Tr('Порт'), text:Tr('На корабль нужен рыжий кот с длинным хвостом. Для солидности.') },
+  { id:'library2', gift:'cat', type:'puzzle', level:'library2', from:Tr('Сова Ухоух'), building:Tr('Библиотека'), text:Tr('В читальном зале горят свечи. Книгу бы достать…') },
+  { id:'breed_curious_blue', type:'breed', need:{ curious:'curious', eyes:'blue' }, from:Tr('Ёжиха Иголочка'), building:Tr('Библиотека'), text:Tr('Хочу любопытного котика с голубыми глазами — чтобы читал со мной детективы.') },
+  { id:'port2', gift:'stray', type:'puzzle', level:'port2', from:Tr('Альбатрос-капитан'), building:Tr('Порт'), text:Tr('Крысы бегают по пирсу и хихикают. Загоните их в угол!') },
+  { id:'market2', gift:'stray', type:'puzzle', level:'market2', from:Tr('Кролик Кабачок'), building:Tr('Рынок'), text:Tr('Грузчики оставили ящики прямо у прилавков и ушли обедать. Надолго.') },
+  { id:'breed_loud_socks', type:'breed', need:{ loud:'loud', paws:'socks' }, from:Tr('Барсук Топотун'), building:Tr('Порт'), text:Tr('Нужен громкий кот в носочках — будить адресатов.') },
+  { id:'bakery2', gift:'cat', type:'puzzle', level:'bakery2', from:Tr('Мишка Крендель'), building:Tr('Пекарня'), text:Tr('У меня теперь две печки. И две миски. И ни одной идеи.') },
+  { id:'breed_cream', type:'breed', need:{ color:'cream' }, from:Tr('Мышка Безе'), building:Tr('Пекарня'), text:Tr('Мечтаю о кремовом котике. В тон безе!') },
+  { id:'library3', gift:'stray', type:'puzzle', level:'library3', from:Tr('Сова Ухоух'), building:Tr('Библиотека'), text:Tr('Сторож уснул прямо у двери в редкий фонд. Проберётесь?') },
+  { id:'market3', gift:'cat', type:'puzzle', level:'market3', from:Tr('Коровка Ряженка'), building:Tr('Рынок'), text:Tr('Сторож рыбного ряда уснул у прохода. Разбудим — расскажет про щуку. Опять.') },
+  { id:'breed_swim', type:'breed', need:{ swim:'swim' }, from:Tr('Пингвин Окунёк'), building:Tr('Рыбная лавка'), text:Tr('Ищу водоплавающего кота. Сети сами себя не распутают, а он не боится мокнуть.') },
+  { id:'breed_agile_bob', type:'breed', need:{ agile:'agile', tail:'bob' }, from:Tr('Альбатрос-капитан'), building:Tr('Порт'), text:Tr('Юнга нужен: ловкий и с коротким хвостом, чтобы не цеплялся за канаты.') },
+  { id:'port3', gift:'cat', type:'puzzle', level:'port3', from:Tr('Альбатрос-капитан'), building:Tr('Порт'), text:Tr('Прибыл груз печенья. Крысы прибыли раньше.') },
+  { id:'breed_tortie', gift:'cat', type:'breed', need:{ color:'tortie' }, from:Tr('Ёжиха Иголочка'), building:Tr('Библиотека'), text:Tr('Черепаховую кошечку бы! Говорят, нужен угольный папа и рыжая мама. Или наоборот.') },
+  { id:'bakery3', type:'puzzle', level:'bakery3', from:Tr('Мишка Крендель'), building:Tr('Пекарня'), text:Tr('Мука в кладовой, тесто в зале, я в отчаянии.') },
+  { id:'breed_ears_quiet', type:'breed', need:{ ears:'long', quiet:'quiet' }, from:Tr('Сова Ухоух'), building:Tr('Библиотека'), text:Tr('Тихий котик с длинными ушами — чтобы слышал, о чём шепчут книги.') },
+  { id:'library4', type:'puzzle', level:'library4', from:Tr('Сова Ухоух'), building:Tr('Библиотека'), text:Tr('Нужны двое: один отвлекает сторожа, другой несёт книгу.') },
+  { id:'breed_small_mittens', type:'breed', need:{ size:'small', paws:'mittens' }, from:Tr('Мышка Безе'), building:Tr('Пекарня'), text:Tr('Маленький котик в варежках! Будет лепить пельмени. Ну, или спать на них.') },
+  { id:'port4', type:'puzzle', level:'port4', from:Tr('Альбатрос-капитан'), building:Tr('Порт'), text:Tr('Облава! Нужны два кота с разных сторон причала.') },
+  { id:'breed_patches_green', type:'breed', need:{ pattern:'patches', eyes:'green' }, from:Tr('Барсук Топотун'), building:Tr('Порт'), text:Tr('Трёхцветного с зелёными глазами — на счастье. Посылки теряются реже.') },
+  { id:'bakery4', type:'puzzle', level:'bakery4', from:Tr('Мишка Крендель'), building:Tr('Пекарня'), text:Tr('Сто булочек к празднику! Нужны два кота сразу.') },
+  { id:'breed_big_fur', type:'breed', need:{ size:'big', fur:'long' }, from:Tr('Мишка Крендель'), building:Tr('Пекарня'), text:Tr('Большой длинношёрстный кот — греть пекарню зимой. Как шуба, только мурчит.') },
+  { id:'breed_whisperer', type:'breed', need:{ quiet:'quiet', curious:'curious', ears:'long' }, from:Tr('Сова Ухоух'), building:Tr('Библиотека'), text:Tr('Мечта всей жизни — настоящий Библиотечный шептун.') },
+  { id:'breed_bun', type:'breed', need:{ fluffy:'fluffy', size:'small', fur:'long' }, from:Tr('Мышка Безе'), building:Tr('Пекарня'), text:Tr('Пекарская плюшка! Маленькая, пушистая, длинношёрстная. Я уже купила противень.') },
+  { id:'breed_boatswain', type:'breed', need:{ loud:'loud', agile:'agile', tail:'bob' }, from:Tr('Альбатрос-капитан'), building:Tr('Порт'), text:Tr('Флоту нужен Портовый боцман: громкий, ловкий, хвост коротким.') },
   // ---- дополнение 1: сложные уровни (появляются, когда пройдены все обычные уровни здания) и новые заказы ----
-  { id:'library_h1', type:'puzzle', level:'library_h1', gift:'cat', from:'Сова Ухоух', building:'Библиотека', text:'Сложно! Редкий фонд заперт, ключ потерян, сторож не спит. Чай будет потом.' },
-  { id:'port_h1', type:'puzzle', level:'port_h1', from:'Альбатрос-капитан', building:'Порт', text:'Сложно! После шторма крысы засели за лужами. Нужен кот, который не боится мокрых лап.' },
-  { id:'breed_strong_big', type:'breed', need:{ strong:'strong', size:'big' }, from:'Кролик Кабачок', building:'Рынок', text:'Нужен грузчик: большой и сильный. Кабачки этого года — как поросята.' },
-  { id:'bakery_h1', type:'puzzle', level:'bakery_h1', gift:'stray', from:'Мишка Крендель', building:'Пекарня', text:'Сложно! Две печи, две миски и один очень нервный пекарь.' },
-  { id:'market_h1', type:'puzzle', level:'market_h1', from:'Коровка Ряженка', building:'Рынок', text:'Сложно! Сторож ходит по рядам, а товар надо разложить до открытия.' },
-  { id:'breed_white_fluffy', type:'breed', need:{ color:'white', fluffy:'fluffy' }, from:'Зайчиха Пилюлька', building:'Ветеринар', text:'Мне бы белого пушистого котика. Пациенты успокаиваются от одного его вида.' },
-  { id:'library_h2', type:'puzzle', level:'library_h2', from:'Ёжиха Иголочка', building:'Библиотека', text:'Сложно! Книга про вязание упала в нишу. Вход — через всю галерею.' },
-  { id:'port_h2', type:'puzzle', level:'port_h2', gift:'cat', from:'Барсук Топотун', building:'Порт', text:'Сложно! Посылка на складе, склад заперт, внутри — крысы.' },
-  { id:'breed_silver', type:'breed', need:{ color:'silver' }, from:'Болонка Чёлка', building:'Салон груминга', text:'Серебристого кота бы — для витрины салона. Он будет сиять даже без расчёски.' },
-  { id:'bakery_h2', type:'puzzle', level:'bakery_h2', from:'Мышка Безе', building:'Пекарня', text:'Сложно! Кладовая заперта, тесто скучает, ключ где-то в муке.' },
-  { id:'market_h2', type:'puzzle', level:'market_h2', gift:'stray', from:'Пингвин Окунёк', building:'Рынок', text:'Сложно! Рыбный ряд затопило. Прилавок за дверью, ключ — у бочки.' },
-  { id:'breed_cinnamon_curious', type:'breed', need:{ color:'cinnamon', curious:'curious' }, from:'Ослик Латте', building:'Кафе «Сливки»', text:'Ищу любопытного котика цвета корицы. Будет нюхать каждую чашку — мне нужен дегустатор.' },
-  { id:'library_h3', type:'puzzle', level:'library_h3', gift:'cat', from:'Сова Ухоух', building:'Библиотека', text:'Сложно! Ключ в одном крыле, книга в другом. Нужны двое — один не успеет.' },
-  { id:'port_h3', type:'puzzle', level:'port_h3', from:'Альбатрос-капитан', building:'Порт', text:'Сложно! Облава на два причала сразу. Нужна команда из двух котов.' },
-  { id:'breed_bicolor_loud', type:'breed', need:{ pattern:'bicolor', loud:'loud' }, from:'Голубь Штемпель', building:'Почта', text:'Громкий биколор нужен: будет объявлять, что пришла почта. Колокольчик сломался.' },
-  { id:'bakery_h3', type:'puzzle', level:'bakery_h3', from:'Мишка Крендель', building:'Пекарня', text:'Сложно! Ночная выпечка: две миски, две печи, два кота.' },
-  { id:'breed_ticked_agile', type:'breed', need:{ pattern:'ticked', agile:'agile' }, from:'Лягушонок Лопушок', building:'Парк с фонтаном', text:'Ловкого тикированного кота бы — гонять голубей с клумб. Вежливо.' },
-  { id:'market_h3', type:'puzzle', level:'market_h3', gift:'cat', from:'Коровка Ряженка', building:'Рынок', text:'Сложно! Ярмарка: товар с двух сторон, дверь между рядами заперта.' },
-  { id:'breed_swim_bob', type:'breed', need:{ swim:'swim', tail:'bob' }, from:'Пингвин Окунёк', building:'Рыбная лавка', text:'Водоплавающий кот с коротким хвостом — идеальный юнга для лодки. Хвост не намокнет.' },
-  { id:'breed_point_blue', type:'breed', need:{ pattern:'point', eyes:'blue' }, from:'Морж Усатик', building:'Ратуша', text:'Ратуше нужен представительный кот: колорпойнт с голубыми глазами. Для портрета.' },
+  { id:'library_h1', type:'puzzle', level:'library_h1', gift:'cat', from:Tr('Сова Ухоух'), building:Tr('Библиотека'), text:Tr('Сложно! Редкий фонд заперт, ключ потерян, сторож не спит. Чай будет потом.') },
+  { id:'port_h1', type:'puzzle', level:'port_h1', from:Tr('Альбатрос-капитан'), building:Tr('Порт'), text:Tr('Сложно! После шторма крысы засели за лужами. Нужен кот, который не боится мокрых лап.') },
+  { id:'breed_strong_big', type:'breed', need:{ strong:'strong', size:'big' }, from:Tr('Кролик Кабачок'), building:Tr('Рынок'), text:Tr('Нужен грузчик: большой и сильный. Кабачки этого года — как поросята.') },
+  { id:'bakery_h1', type:'puzzle', level:'bakery_h1', gift:'stray', from:Tr('Мишка Крендель'), building:Tr('Пекарня'), text:Tr('Сложно! Две печи, две миски и один очень нервный пекарь.') },
+  { id:'market_h1', type:'puzzle', level:'market_h1', from:Tr('Коровка Ряженка'), building:Tr('Рынок'), text:Tr('Сложно! Сторож ходит по рядам, а товар надо разложить до открытия.') },
+  { id:'breed_white_fluffy', type:'breed', need:{ color:'white', fluffy:'fluffy' }, from:Tr('Зайчиха Пилюлька'), building:Tr('Ветеринар'), text:Tr('Мне бы белого пушистого котика. Пациенты успокаиваются от одного его вида.') },
+  { id:'library_h2', type:'puzzle', level:'library_h2', from:Tr('Ёжиха Иголочка'), building:Tr('Библиотека'), text:Tr('Сложно! Книга про вязание упала в нишу. Вход — через всю галерею.') },
+  { id:'port_h2', type:'puzzle', level:'port_h2', gift:'cat', from:Tr('Барсук Топотун'), building:Tr('Порт'), text:Tr('Сложно! Посылка на складе, склад заперт, внутри — крысы.') },
+  { id:'breed_silver', type:'breed', need:{ color:'silver' }, from:Tr('Болонка Чёлка'), building:Tr('Салон груминга'), text:Tr('Серебристого кота бы — для витрины салона. Он будет сиять даже без расчёски.') },
+  { id:'bakery_h2', type:'puzzle', level:'bakery_h2', from:Tr('Мышка Безе'), building:Tr('Пекарня'), text:Tr('Сложно! Кладовая заперта, тесто скучает, ключ где-то в муке.') },
+  { id:'market_h2', type:'puzzle', level:'market_h2', gift:'stray', from:Tr('Пингвин Окунёк'), building:Tr('Рынок'), text:Tr('Сложно! Рыбный ряд затопило. Прилавок за дверью, ключ — у бочки.') },
+  { id:'breed_cinnamon_curious', type:'breed', need:{ color:'cinnamon', curious:'curious' }, from:Tr('Ослик Латте'), building:Tr('Кафе «Сливки»'), text:Tr('Ищу любопытного котика цвета корицы. Будет нюхать каждую чашку — мне нужен дегустатор.') },
+  { id:'library_h3', type:'puzzle', level:'library_h3', gift:'cat', from:Tr('Сова Ухоух'), building:Tr('Библиотека'), text:Tr('Сложно! Ключ в одном крыле, книга в другом. Нужны двое — один не успеет.') },
+  { id:'port_h3', type:'puzzle', level:'port_h3', from:Tr('Альбатрос-капитан'), building:Tr('Порт'), text:Tr('Сложно! Облава на два причала сразу. Нужна команда из двух котов.') },
+  { id:'breed_bicolor_loud', type:'breed', need:{ pattern:'bicolor', loud:'loud' }, from:Tr('Голубь Штемпель'), building:Tr('Почта'), text:Tr('Громкий биколор нужен: будет объявлять, что пришла почта. Колокольчик сломался.') },
+  { id:'bakery_h3', type:'puzzle', level:'bakery_h3', from:Tr('Мишка Крендель'), building:Tr('Пекарня'), text:Tr('Сложно! Ночная выпечка: две миски, две печи, два кота.') },
+  { id:'breed_ticked_agile', type:'breed', need:{ pattern:'ticked', agile:'agile' }, from:Tr('Лягушонок Лопушок'), building:Tr('Парк с фонтаном'), text:Tr('Ловкого тикированного кота бы — гонять голубей с клумб. Вежливо.') },
+  { id:'market_h3', type:'puzzle', level:'market_h3', gift:'cat', from:Tr('Коровка Ряженка'), building:Tr('Рынок'), text:Tr('Сложно! Ярмарка: товар с двух сторон, дверь между рядами заперта.') },
+  { id:'breed_swim_bob', type:'breed', need:{ swim:'swim', tail:'bob' }, from:Tr('Пингвин Окунёк'), building:Tr('Рыбная лавка'), text:Tr('Водоплавающий кот с коротким хвостом — идеальный юнга для лодки. Хвост не намокнет.') },
+  { id:'breed_point_blue', type:'breed', need:{ pattern:'point', eyes:'blue' }, from:Tr('Морж Усатик'), building:Tr('Ратуша'), text:Tr('Ратуше нужен представительный кот: колорпойнт с голубыми глазами. Для портрета.') },
 ];
 /* ---- Волна 2: новые районы на востоке города ----
    Районы — не здания с работниками: в них живут жители с заказами, есть места для рыбалки и прогулок.
    Жители дописаны в КОНЕЦ RESIDENTS: в сохранении заказ генератора помнит номер жителя, порядок старых не меняется. */
 const DISTRICTS = {
-  fair:{ name:'Ярмарка', desc:'Палатки, флажки и карусель. Торговцы каждый день привозят новый товар.' },
-  pond:{ name:'Парк у пруда', desc:'Продолжение парка с фонтаном: пруд с утками и кувшинками, мостик, скамейки. Здесь гуляют и рыбачат.' },
-  cape:{ name:'Маяк и набережная', desc:'Причал, лодки, чайки и большой маяк. С конца причала отлично клюёт.' },
-  hill:{ name:'Холм', desc:'Тропинка, старые камни и красивый вид на город. Наверху — старая башня, запертая на замок.' },
-  street:{ name:'Улица Флюгеров', desc:'Домики жителей, сушится бельё, на крышах крутятся флюгеры.' },
+  fair:{ name:Tr('Ярмарка'), desc:Tr('Палатки, флажки и карусель. Торговцы каждый день привозят новый товар.') },
+  pond:{ name:Tr('Парк у пруда'), desc:Tr('Продолжение парка с фонтаном: пруд с утками и кувшинками, мостик, скамейки. Здесь гуляют и рыбачат.') },
+  cape:{ name:Tr('Маяк и набережная'), desc:Tr('Причал, лодки, чайки и большой маяк. С конца причала отлично клюёт.') },
+  hill:{ name:Tr('Холм'), desc:Tr('Тропинка, старые камни и красивый вид на город. Наверху — старая башня, запертая на замок.') },
+  street:{ name:Tr('Улица Флюгеров'), desc:Tr('Домики жителей, сушится бельё, на крышах крутятся флюгеры.') },
 };
+/* Жители 2026-12: на карте стоят пятеро (хомяк, белка, енот, медведь, бобр). У жителей с post:true фигурки нет — на их месте почтовый ящик,
+   нажатие открывает их заказы. Порядок и число жителей не меняются: заказ генератора помнит номер жителя. Медведь Медок — бывший Крот Копуша (тот же номер). */
 RESIDENTS.push(
-  { name:'Хомяк Пончик', b:'fair', kind:'hamster' }, { name:'Белка Юла', b:'fair', kind:'squirrel' }, { name:'Ласточка Чирик', b:'fair', kind:'bird' },
-  { name:'Утка Кряк-Кряк', b:'pond', kind:'duck' }, { name:'Енот Шнырь', b:'pond', kind:'raccoon' },
-  { name:'Тюлень Бульк', b:'cape', kind:'seal' }, { name:'Выдра Плюх', b:'cape', kind:'otter' },
-  { name:'Барашек Кудряш', b:'hill', kind:'sheep' }, { name:'Крот Копуша', b:'hill', kind:'mole' },
-  { name:'Гусыня Гагуша', b:'street', kind:'goose' }, { name:'Бобр Грызь', b:'street', kind:'beaver' });
+  { name:Tr('Хомяк Пончик'), b:'fair', kind:'hamster' }, { name:Tr('Белка Юла'), b:'fair', kind:'squirrel' }, { name:Tr('Ласточка Чирик'), b:'fair', kind:'bird', post:true },
+  { name:Tr('Утка Кряк-Кряк'), b:'pond', kind:'duck', post:true }, { name:Tr('Енот Шнырь'), b:'pond', kind:'raccoon' },
+  { name:Tr('Тюлень Бульк'), b:'cape', kind:'seal', post:true }, { name:Tr('Выдра Плюх'), b:'cape', kind:'otter', post:true },
+  { name:Tr('Барашек Кудряш'), b:'hill', kind:'sheep', post:true }, { name:Tr('Медведь Медок'), b:'hill', kind:'bear' },
+  { name:Tr('Гусыня Гагуша'), b:'street', kind:'goose', post:true }, { name:Tr('Бобр Грызь'), b:'street', kind:'beaver' });
 /* Разовые заказы жителей районов (цели разведения без срока). Награды — BALANCE.income.district. */
 ORDERS.push(
-  { id:'d_fair_orange', type:'breed', need:{ color:'orange', loud:'loud' }, reward:BALANCE.income.district.order2, from:'Хомяк Пончик', building:'Ярмарка', text:'Нужен громкий рыжий кот — зазывать покупателей. «Свежие семечки!» — и все бегут.' },
-  { id:'d_fair_agile', type:'breed', need:{ agile:'agile' }, reward:BALANCE.income.district.order, gift:'stray', from:'Белка Юла', building:'Ярмарка', text:'Ищу ловкого кота: карусель крутится, а кто-то должен ловить улетевшие шарики.' },
-  { id:'d_pond_swim', type:'breed', need:{ swim:'swim', eyes:'green' }, reward:BALANCE.income.district.order2, from:'Утка Кряк-Кряк', building:'Парк у пруда', text:'Утята заплыли за кувшинки. Нужен водоплавающий кот с зелёными глазами — под цвет тины.' },
-  { id:'d_pond_calm', type:'breed', need:{ quiet:'quiet', fur:'long' }, reward:BALANCE.income.district.order2, from:'Енот Шнырь', building:'Парк у пруда', text:'Пишу картину «Тихий вечер». Нужна натура: тихий длинношёрстный кот. Сидеть смирно — пять минут.' },
-  { id:'d_cape_bob', type:'breed', need:{ tail:'bob', strong:'strong' }, reward:BALANCE.income.district.order2, from:'Тюлень Бульк', building:'Маяк и набережная', text:'На маяке сто ступенек. Нужен сильный кот с коротким хвостом — дверь закрывается быстро.' },
-  { id:'d_cape_curious', type:'breed', need:{ curious:'curious' }, reward:BALANCE.income.district.order, gift:'cat', from:'Выдра Плюх', building:'Маяк и набережная', text:'Любопытный кот нужен — проверять, что попалось в сеть. Я сама боюсь крабов.' },
-  { id:'d_hill_big', type:'breed', need:{ size:'big', fluffy:'fluffy' }, reward:BALANCE.income.district.order2, from:'Барашек Кудряш', building:'Холм', text:'Овцы разбегаются. Большой пушистый кот — почти овчарка. Только мурчит.' },
-  { id:'d_hill_ears', type:'breed', need:{ ears:'long' }, reward:BALANCE.income.district.order, from:'Крот Копуша', building:'Холм', text:'Кот с длинными ушами услышит, что шепчут старые камни. Я записываю каждое слово.' },
-  { id:'d_street_socks', type:'breed', need:{ paws:'socks', size:'small' }, reward:BALANCE.income.district.order2, from:'Гусыня Гагуша', building:'Улица Флюгеров', text:'Носки с верёвки опять пропали! Маленький кот в носочках — главный подозреваемый. Хочу с ним дружить.' },
-  { id:'d_street_strong', type:'breed', need:{ strong:'strong', curious:'curious' }, reward:BALANCE.income.district.order2, from:'Бобр Грызь', building:'Улица Флюгеров', text:'Мне нужен помощник: сильный и любопытный. Будем строить вечный двигатель. Опять.' });
+  { id:'d_fair_orange', type:'breed', need:{ color:'orange', loud:'loud' }, reward:BALANCE.income.district.order2, from:Tr('Хомяк Пончик'), building:Tr('Ярмарка'), text:Tr('Нужен громкий рыжий кот — зазывать покупателей. «Свежие семечки!» — и все бегут.') },
+  { id:'d_fair_agile', type:'breed', need:{ agile:'agile' }, reward:BALANCE.income.district.order, gift:'stray', from:Tr('Белка Юла'), building:Tr('Ярмарка'), text:Tr('Ищу ловкого кота: карусель крутится, а кто-то должен ловить улетевшие шарики.') },
+  { id:'d_pond_swim', type:'breed', need:{ swim:'swim', eyes:'green' }, reward:BALANCE.income.district.order2, from:Tr('Утка Кряк-Кряк'), building:Tr('Парк у пруда'), text:Tr('Утята заплыли за кувшинки. Нужен водоплавающий кот с зелёными глазами — под цвет тины.') },
+  { id:'d_pond_calm', type:'breed', need:{ quiet:'quiet', fur:'long' }, reward:BALANCE.income.district.order2, from:Tr('Енот Шнырь'), building:Tr('Парк у пруда'), text:Tr('Пишу картину «Тихий вечер». Нужна натура: тихий длинношёрстный кот. Сидеть смирно — пять минут.') },
+  { id:'d_cape_bob', type:'breed', need:{ tail:'bob', strong:'strong' }, reward:BALANCE.income.district.order2, from:Tr('Тюлень Бульк'), building:Tr('Маяк и набережная'), text:Tr('На маяке сто ступенек. Нужен сильный кот с коротким хвостом — дверь закрывается быстро.') },
+  { id:'d_cape_curious', type:'breed', need:{ curious:'curious' }, reward:BALANCE.income.district.order, gift:'cat', from:Tr('Выдра Плюх'), building:Tr('Маяк и набережная'), text:Tr('Любопытный кот нужен — проверять, что попалось в сеть. Я сама боюсь крабов.') },
+  { id:'d_hill_big', type:'breed', need:{ size:'big', fluffy:'fluffy' }, reward:BALANCE.income.district.order2, from:Tr('Барашек Кудряш'), building:Tr('Холм'), text:Tr('Овцы разбегаются. Большой пушистый кот — почти овчарка. Только мурчит.') },
+  { id:'d_hill_ears', type:'breed', need:{ ears:'long' }, reward:BALANCE.income.district.order, from:Tr('Медведь Медок'), building:Tr('Холм'), text:Tr('Кот с длинными ушами услышит, что шепчут старые камни. Я записываю каждое слово.') },
+  { id:'d_street_socks', type:'breed', need:{ paws:'socks', size:'small' }, reward:BALANCE.income.district.order2, from:Tr('Гусыня Гагуша'), building:Tr('Улица Флюгеров'), text:Tr('Носки с верёвки опять пропали! Маленький кот в носочках — главный подозреваемый. Хочу с ним дружить.') },
+  { id:'d_street_strong', type:'breed', need:{ strong:'strong', curious:'curious' }, reward:BALANCE.income.district.order2, from:Tr('Бобр Грызь'), building:Tr('Улица Флюгеров'), text:Tr('Мне нужен помощник: сильный и любопытный. Будем строить вечный двигатель. Опять.') });
 /* Что говорят жители и что видно в сценках. Только текст игры (выводится через textContent). */
 const CITY_TALK = {
-  hi:['Мур-привет!', 'Хорошего дня!', 'Как ваши котики?', 'Добрый вечер… или утро?', 'Чудесная погода!', 'Здравствуйте, соседи!'],
-  fair:['Свежие семечки!', 'Шарики, шарики!', 'Карусель — всего за улыбку!', 'Сегодня новый товар!'],
-  pond:['Кря! Утята, за мной!', 'Какой свет на воде…', 'Кувшинки цветут!'],
-  cape:['Маяк в порядке!', 'Клёв сегодня — сказка!', 'Чайки опять стащили бутерброд.'],
-  hill:['Отсюда виден весь город!', 'Эти камни старше Мурграда.', 'Башня молчит. Пока.'],
-  street:['Бельё сохнет — красота!', 'Флюгер показывает на пирожки.', 'Я изобрёл новую мурчалку!'],
-  chat:[['Видели новую карусель?', 'Ещё бы! Кот катался три раза.'], ['Говорят, маяк ночью поёт.', 'Это ветер. Наверное.'], ['Утки опять заняли мою скамейку.', 'Им тоже надо отдыхать.'],
-    ['Что в старой башне?', 'Говорят, тайна старого Мурграда.'], ['Пирожки уже остыли?', 'Мишка Крендель печёт новые!']],
+  hi:[Tr('Мур-привет!'), Tr('Хорошего дня!'), Tr('Как ваши котики?'), Tr('Добрый вечер… или утро?'), Tr('Чудесная погода!'), Tr('Здравствуйте, соседи!')],
+  fair:[Tr('Свежие семечки!'), Tr('Шарики, шарики!'), Tr('Карусель — всего за улыбку!'), Tr('Сегодня новый товар!')],
+  pond:[Tr('Какой свет на воде… Надо нарисовать.'), Tr('Кувшинки цветут!'), Tr('Утки опять позируют. Рисую!')],
+  cape:[Tr('Маяк в порядке!'), Tr('Клёв сегодня — сказка!'), Tr('Чайки опять стащили бутерброд.')],
+  hill:[Tr('Отсюда виден весь город!'), Tr('Эти камни старше Мурграда.'), Tr('Башня молчит. Пока.'), Tr('Мёд и вид на город — что ещё нужно?')],
+  street:[Tr('Бельё сохнет — красота!'), Tr('Флюгер показывает на пирожки.'), Tr('Я изобрёл новую мурчалку!')],
+  chat:[[Tr('Видели новую карусель?'), Tr('Ещё бы! Кот катался три раза.')], [Tr('Говорят, маяк ночью поёт.'), Tr('Это ветер. Наверное.')], [Tr('Утки опять заняли мою скамейку.'), Tr('Им тоже надо отдыхать.')],
+    [Tr('Что в старой башне?'), Tr('Говорят, тайна старого Мурграда.')], [Tr('Пирожки уже остыли?'), Tr('Мишка Крендель печёт новые!')]],
 };
-CITY_TALK.cat = ['Кис-кис!', 'Какой пушистый!', 'Привет, котик!', 'Ой, кто это у нас?', 'Мур-мур, красавец!'];
+CITY_TALK.cat = [Tr('Кис-кис!'), Tr('Какой пушистый!'), Tr('Привет, котик!'), Tr('Ой, кто это у нас?'), Tr('Мур-мур, красавец!')];
 /* Игра 2.1: короткие кошачьи мысли (облачко над гуляющим котом) и голоса из окон и дверей (житель говорит, его самого не видно). */
-CITY_TALK.think = ['Мур, тут пахнет рыбой.', 'Солнышко!', 'Где-то шуршит мышка…', 'Голубь. Голубь! ГОЛУБЬ!', 'Посижу тут. Это теперь моё место.', 'Пахнет пирожками.', 'А что за тем углом?', 'Хвост на месте. Хорошо.', 'Ещё кружочек — и домой.', 'Эта лужа — моя.'];
-CITY_TALK.thinkNight = ['Луна — как большая миска молока.', 'Тихо… Все спят. Кроме меня.', 'Звёзды мигают. Я тоже умею.', 'Фонарь тёплый. Посижу рядом.'];
-CITY_TALK.thinkSnow = ['Снег холодный! Но красивый.', 'Мои следы — самые красивые.', 'Снежинка на усах!'];
-CITY_TALK.thinkRain = ['Мокро. Не одобряю.', 'Переждём под крышей.', 'Кап. Кап. Кап на нос.'];
-CITY_TALK.win = ['Котик, заходи на чай!', 'Ой, какие ушки!', 'Кто тут мяукает под окном?', 'Пирожки готовы!', 'Не топчи клумбу, пушистик!', 'Доброе утро, котик!', 'Кис-кис-кис! Есть сметанка.'];
-CITY_TALK.winNight = ['Спокойной ночи, котики!', 'Тише, малыши уже спят.', 'Кто там бродит так поздно?', 'Свет не гашу — вдруг котик заглянет.'];
+CITY_TALK.think = [Tr('Мур, тут пахнет рыбой.'), Tr('Солнышко!'), Tr('Где-то шуршит мышка…'), Tr('Голубь. Голубь! ГОЛУБЬ!'), Tr('Посижу тут. Это теперь моё место.'), Tr('Пахнет пирожками.'), Tr('А что за тем углом?'), Tr('Хвост на месте. Хорошо.'), Tr('Ещё кружочек — и домой.'), Tr('Эта лужа — моя.')];
+CITY_TALK.thinkNight = [Tr('Луна — как большая миска молока.'), Tr('Тихо… Все спят. Кроме меня.'), Tr('Звёзды мигают. Я тоже умею.'), Tr('Фонарь тёплый. Посижу рядом.')];
+CITY_TALK.thinkSnow = [Tr('Снег холодный! Но красивый.'), Tr('Мои следы — самые красивые.'), Tr('Снежинка на усах!')];
+CITY_TALK.thinkRain = [Tr('Мокро. Не одобряю.'), Tr('Переждём под крышей.'), Tr('Кап. Кап. Кап на нос.')];
+CITY_TALK.win = [Tr('Котик, заходи на чай!'), Tr('Ой, какие ушки!'), Tr('Кто тут мяукает под окном?'), Tr('Пирожки готовы!'), Tr('Не топчи клумбу, пушистик!'), Tr('Доброе утро, котик!'), Tr('Кис-кис-кис! Есть сметанка.'), Tr('Кря! Утята, обедать!'), Tr('Га-га! Опять носок пропал!'), Tr('Чирик! Кто видел мою шляпку?')];
+CITY_TALK.winNight = [Tr('Спокойной ночи, котики!'), Tr('Тише, малыши уже спят.'), Tr('Кто там бродит так поздно?'), Tr('Свет не гашу — вдруг котик заглянет.')];
 /* Старая башня на холме: видна, но заперта до следующей волны. */
-const TOWER = { name:'Старая башня', sign:'Тайна старого Мурграда', locked:true, text:'Дверь заперта на старинный замок. На табличке: «Тайна старого Мурграда». Говорят, ключ найдётся — нужно только подождать.' };
+const TOWER = { name:Tr('Старая башня'), sign:Tr('Тайна старого Мурграда'), locked:true, text:Tr('Дверь заперта на старинный замок. На табличке: «Тайна старого Мурграда». Говорят, ключ найдётся — нужно только подождать.') };
 /* Тексты генератора заказов: {need} — список признаков, {level} — название поля. */
 const GEN_TEXTS = {
-  breed:['Хочу котика, чтобы был: {need}.', 'Мечтаю о коте: {need}. Без спешки!', 'Нужен помощник: {need}. Буду ждать сколько надо.', 'Ищу кота: {need}. Обещаю вкусняшки.'],
-  puzzle:['Пусть придёт кот: {need} — и пройдёт «{level}».', 'Нужен кот ({need}) для задания «{level}».'],
+  breed:[Tr('Хочу котика, чтобы был: {need}.'), Tr('Мечтаю о коте: {need}. Без спешки!'), Tr('Нужен помощник: {need}. Буду ждать сколько надо.'), Tr('Ищу кота: {need}. Обещаю вкусняшки.')],
+  puzzle:[Tr('Пусть придёт кот: {need} — и пройдёт «{level}».'), Tr('Нужен кот ({need}) для задания «{level}».')],
 };
 
 /* Обучение действием (первые 10 минут): шаги и подсказки-«совы». */
 const TUTORIAL = {
-  pair:[ { name:'Тень', alt:'Тенёк', char:'sly', quirk:2 }, { name:'Пирожок', alt:'Пирожочек', char:'goof', quirk:1 } ],
+  pair:[ { name:Tr('Тень'), alt:Tr('Тенёк'), char:'sly', quirk:2 }, { name:Tr('Пирожок'), alt:Tr('Пирожочек'), char:'goof', quirk:1 } ],
   carrier:{ gene:'quiet', allele:'quiet', other:'none' }, // оба стартовых кота — тайные носители «Тихого»
   done: 3,
   say:{
-    home0:'Сове Ухоух нужен кот, который тихо достанет книгу. {A} и {B} шумные… но у котов бывают семейные тайны. Загляни в «Разведение».',
-    breed0:'Выбери {A} и {B}. «?» — гены, которые пока загадка. Попробуй: открой {A}, нажми «?» у гена «Тихий» и запиши догадку — прогноз изменится.',
-    breed1:'Если оба тайно несут «Тихий», примерно каждый четвёртый котёнок будет тихим. Скрести и проверь!',
-    again:'Тихих не родилось — это не неудача, а ещё четыре котика. Скрести пару ещё раз, ждать не нужно.',
-    home2:'Семейная тайна раскрыта! Теперь отправь тихого котёнка в библиотеку — заказ наверху.',
-    done:'Обучение пройдено! Котята теперь растут по-настоящему (15–30 минут). Взрослых можно скрещивать без ожидания — лишь бы котятам было где спать.',
+    home0:Tr('Сове Ухоух нужен кот, который тихо достанет книгу. {A} и {B} шумные… но у котов бывают семейные тайны. Загляни в «Разведение».'),
+    breed0:Tr('Выбери {A} и {B}. «?» — гены, которые пока загадка. Попробуй: открой {A}, нажми «?» у гена «Тихий» и запиши догадку — прогноз изменится.'),
+    breed1:Tr('Если оба тайно несут «Тихий», примерно каждый четвёртый котёнок будет тихим. Скрести и проверь!'),
+    again:Tr('Тихих не родилось — это не неудача, а ещё четыре котика. Скрести пару ещё раз, ждать не нужно.'),
+    home2:Tr('Семейная тайна раскрыта! Теперь отправь тихого котёнка в библиотеку — заказ наверху.'),
+    done:Tr('Обучение пройдено! Котята теперь растут по-настоящему (15–30 минут). Взрослых можно скрещивать без ожидания — лишь бы котятам было где спать.'),
   },
 };
 

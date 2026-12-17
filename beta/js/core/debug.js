@@ -282,7 +282,13 @@ const Debug = {
     const once = (typeof TEAM_LEVELS !== 'undefined' ? Object.keys(TEAM_LEVELS).length : 0) * two(M.team.first) + (typeof GUEST_CLIENTS !== 'undefined' ? GUEST_CLIENTS.length : 0) * two(M.guest.first)
       + (typeof TRACE_CASES !== 'undefined' ? TRACE_CASES.length : 0) * two(M.trace.first) + (typeof PHOTO_TASKS !== 'undefined' ? PHOTO_TASKS.length * M.errands.photo + MUSEUM_ITEMS.length * M.errands.museum : 0)
       + (typeof FRIEND_CHAINS !== 'undefined' ? FRIEND_CHAINS.reduce((s, c) => s + c.steps.length * M.long.step + M.long.chain, 0) : 0);
-    return { perH: Math.round(perH), once: Math.round(once) }; },  casinoSim(N = 10000, seed = 2024){ const R = mulberry32(seed), C = CONFIG.casino, tot = C.wheel.reduce((n, x) => n + x.w, 0), cnt = {};
+    return { perH: Math.round(perH), once: Math.round(once) }; },  /** «Новые игры»: «Мокрые лапки» по настоящей логике. d — сложность, take — после скольких прыжков забирать (0 — идти до другого берега). Возврат = выплаты / ставки. */
+  brookSim(N = 20000, seed = 11, d = 0, take = 0){ const R = mulberry32(seed), keep = S, uc = UI.updateCoins, ss = Save.schedule; S = newState(); S.coins = 1e9; UI.updateCoins = () => {}; Save.schedule = () => {}; let bet = 0, pay = 0, jumps = 0; try {
+    const n = CONFIG.casino.brook.modes[d].n, want = take ? Math.min(take, n) : n;
+    for (let i = 0; i < N; i++){ Casino.brookStart(10, d, R); bet += 10; while (S.casino.brook){ if (S.casino.brook.k >= want){ pay += Casino.brookCash(R).pay; break; } const r = Casino.brookJump(R); jumps++; if (r.end) pay += r.end.pay; } } }
+    finally { S = keep; UI.updateCoins = uc; Save.schedule = ss; } return { ret: pay / bet, jumps: jumps / N }; },
+  /** brookN — партий «Мокрых лапок» на каждую сложность и тактику (забирать после 1, 3, 5, 10 прыжков и в конце); по умолчанию столько же, сколько прокрутов. */
+  casinoSim(N = 10000, seed = 2024, brookN = N){ const R = mulberry32(seed), C = CONFIG.casino, tot = C.wheel.reduce((n, x) => n + x.w, 0), cnt = {};
     const decAvg = (() => { const l = Object.keys(DECOR).filter(id => !DECOR[id].ny && DECOR[id].price <= C.decorMaxPrice); return l.reduce((n, id) => n + DECOR[id].price, 0) / l.length; })();
     let val = 0, again = 0; for (let i = 0; i < N; i++){ const x = Casino.wheelPick(R); cnt[x.id] = (cnt[x.id] || 0) + 1;
       if (x.kind === 'coins') val += x.n; else if (x.kind === 'decor') val += decAvg; else if (x.kind === 'treat') val += C.treatValue * (x.n || 1); else if (x.kind === 'again') again++; }
@@ -292,7 +298,8 @@ const Debug = {
       const g = Array.from({ length: 9 }, () => Casino.reelPick(R)), p = Casino.slotPrize(g);
       if (p){ any++; if (p.cat) jack++; coins += p.coins; dec += p.decor; if (p.free){ fr += p.free; freeGot += p.free; } } }
     return { N, wheel, wheelLegendary: (cnt.legendary || 0) / N, wheelReturn: val / N / (1 - again / N) / C.wheelPrice,
-      slotAny: any / spins, slotJackpot: jack / spins, slotJackpotPerPaid: jack / N, slotReturn: coins / N / C.slotPrice, slotDecor: dec / N, slotFree: freeGot, slotSpins: spins }; },
+      slotAny: any / spins, slotJackpot: jack / spins, slotJackpotPerPaid: jack / N, slotReturn: coins / N / C.slotPrice, slotDecor: dec / N, slotFree: freeGot, slotSpins: spins,
+      brook: brookN ? C.brook.modes.map((M, d) => ({ id: M.id, p: M.p, n: M.n, max: Casino.brookMul(d, M.n), take: Object.fromEntries([1, 3, 5, 10, 0].map(t => [t || 'end', this.brookSim(brookN, seed + 101 * d + t, d, t).ret])) })) : null }; },
   /** Проверки этапа 1. Генетика (точный перебор, 1000+ симуляций) — этап 2. */
   /** Пункт 16: самопроверки (tests.js) игрокам не нужны — файл подгружается только по запросу:
       в режиме разработчика, на экране отладки и из tools/run-tests.ps1. Тот же сайт, поэтому CSP (script-src 'self') не мешает,
@@ -302,5 +309,5 @@ const Debug = {
     if (this._tests) return this._tests;
     // игра 6: сначала образцы старых сохранений (test-saves.js), потом сами проверки
     return this._tests = new Promise((res, rej) => { const add = (src, next) => { const s = document.createElement('script'); s.src = src; s.onload = next;
-        s.onerror = () => { this._tests = null; rej(new Error(src.split('/').pop() + ' не загрузился')); }; document.head.append(s); };
-      add('js/core/test-saves.js', () => add('js/core/tests.js', () => res(true))); }); },};
+        s.onerror = () => { this._tests = null; rej(new Error(src.split('?')[0].split('/').pop() + ' не загрузился')); }; document.head.append(s); };
+      add('js/core/test-saves.js?v=' + ASSET_V, () => add('js/core/tests.js?v=' + ASSET_V, () => res(true))); }); },};
