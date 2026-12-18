@@ -438,6 +438,16 @@ Object.assign(Debug, {
       const code = CatCode.encode(gc.cat), dp = CatCode.decode(code); ok(dp.dev === true, 'А7: пометка 🛠 передаётся в коде обмена');
       ok(Orders.levelOpen(Object.keys(LEVELS).find(k => LEVELS[k].hard)), 'А7: сложные уровни открыты');
       Dev.disable(); ok(!Dev.on() && Places.openRooms().length === ROOM_IDS.length && Cats.get(gc.cat.id) || S.wait.includes(gc.cat), 'А7: выключение не откатывает прогресс');
+      { const realCh = CONFIG.cheat.hash; ok(/^[0-9a-f]{64}$/.test(realCh) && realCh !== CONFIG.dev.hash && Object.keys(CONFIG.cheat).join() === 'hash,coins' && CONFIG.cheat.coins === 1000, 'Чит-код: в файле только SHA-256 (сам код не хранится), +1000 монет');
+        CONFIG.cheat.hash = Dev.sha256('ПРОВЕРКАМУР'); const strip = () => { const o = JSON.parse(JSON.stringify(S)); delete o.coins; return JSON.stringify(o); };
+        const c0 = S.coins, s0 = strip(), dev0 = S.flags.dev, rooms0 = Places.openRooms().join(), town0 = JSON.stringify(S.town.open);
+        ok(Dev.cheat('неверно') === null && Dev.cheat('') === null && S.coins === c0, 'Чит-код: неверный код ничего не даёт');
+        ok(Dev.cheat(' проверка мур ') === 1000 && S.coins === c0 + 1000 && strip() === s0, 'Чит-код: +1000 монет, остальное сохранение не меняется');
+        ok(S.flags.dev === dev0 && !Dev.on() && Places.openRooms().join() === rooms0 && JSON.stringify(S.town.open) === town0, 'Чит-код: режим разработчика не включается, ничего не открывается');
+        ok(Dev.cheat('Проверка Мур') === 1000 && S.coins === c0 + 2000, 'Чит-код: можно вводить снова, регистр и пробелы не важны');
+        ok(!Dev.check(' проверка мур ') && Dev.cheat(' проверка ёж ') === null, 'Чит-код и код разработчика не путаются');
+        S.coins = 1e9 - 300; ok(Dev.cheat('проверкамур') === 300 && S.coins === 1e9, 'Чит-код: монет не больше предела сохранения');
+        CONFIG.cheat.hash = realCh; S.coins = c0; Save.schedule(); }
       const kid = brd.kittens[0]; ok(Cats.age(kid) >= 1 && pa.lt === 1 && Cats.age(pa) === Math.floor(CONFIG.age.adult + CONFIG.age.litter), 'А8: помёт — шаг взросления');
       const young = Cats.make({ g: Genetics.wildGenotype(mulberry32(7)), grownAt: Date.now() + 1e6 }); ok(Cats.age(young) === 0 && Cats.lifeText(young).includes(LN('Котёнок', 'Кошеня')), 'А8: котёнок — 0 лет');
       const old = Cats.make({ g: Genetics.wildGenotype(mulberry32(8)) }); old.lt = 7; ok(Cats.age(old) >= 10 && Cats.age(old) <= 12 && Cats.lifeText(old).includes(LN('пенсию', 'пенсію')), 'А8: ~7 помётов — около 10–12 лет, мягкая подсказка о пенсии');

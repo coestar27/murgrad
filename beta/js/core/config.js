@@ -41,5 +41,6 @@ const CONFIG = {
   dynasty: { xp: BALANCE.xp.per, // опыт и кривая уровней — в таблице баланса
     levels: BALANCE.xp.levels },
   dev: { hash:'aa054172639eec13f2b0897f40dc1c79f02a9c7f59761da9fc7d7fa62849445d', coins:10000 },
+  cheat: { hash:'a9b6cc5d533fabf2b69ac4dea04593568d13830411ac977ecdc8e67632135ce1', coins:1000 }, // чит-код в поле «Код разработчика»: только +1000 монет (в файле — только хеш)
 };
 

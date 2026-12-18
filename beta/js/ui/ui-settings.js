@@ -78,13 +78,15 @@ Object.assign(UI, {
     const nameIn = el('input', { class: 'name', maxlength: String(CONFIG.limits.owner), placeholder: Tr('например, Котолюб'), value: S.playerName });
     nameIn.addEventListener('change', () => { S.playerName = sanitizeText(nameIn.value, CONFIG.limits.owner); nameIn.value = S.playerName; Save.schedule(); this.toast(Tr('Имя сохранено: ') + (S.playerName || Tr('друг'))); });
     // дополнение 2: код разработчика (в файле хранится только его хеш)
-    const devIn = el('input', { class: 'name', maxlength: '40', placeholder: Tr('Код разработчика'), autocomplete: 'off' });
+    const devIn = el('input', { class: 'name', maxlength: '40', placeholder: Tr('Код разработчика'), autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false' });
     const devBox = el('div', { class: 'box' });
     const devFill = () => devBox.replaceChildren(...(Dev.on()
       ? [el('h3', { text: Tr('🛠 Режим разработчика включён') }), el('p', { class: 'muted', text: Tr('Плашка вверху экрана: +10 000 монет, выдать кота нужной редкости, выключить. Все здания и комнаты открыты, котята растут мгновенно. Коты, полученные сейчас, помечены 🛠.') }),
         el('div', { class: 'row' }, el('button', { class: 'btn alt', text: Tr('Выключить режим'), onclick: () => { Dev.disable(); this.devBar(); devFill(); this.refresh(); this.toast(Tr('Режим разработчика выключен. Прогресс остался.')); } }))]
       : [el('h3', { text: Tr('Код разработчика') }), el('div', { class: 'setrow' }, devIn, el('button', { class: 'btn small', text: Tr('Ввести'), onclick: () => {
-          const r = Dev.enable(devIn.value); devIn.value = ''; if (r.error){ Sound.play('soft'); return this.toast(r.error); }
+          const code = devIn.value; devIn.value = '';
+          const got = Dev.cheat(code); if (got != null){ Sound.play('coin'); this.refresh(); return this.toast(Tr('🪙 +{a}! Тсс, это секрет.', { a: nw(got, 'монета', 'монеты', 'монет') })); }
+          const r = Dev.enable(code); if (r.error){ Sound.play('soft'); return this.toast(Tr('Код не подошёл')); }
           Sound.play('fanfare'); this.devBar(); devFill(); this.refresh(); this.toast(Tr('🛠 Режим разработчика включён')); } }))]));
     devFill();
     const sh = this.sheet(el('div', { class: 'title', text: Tr('Настройки') }),

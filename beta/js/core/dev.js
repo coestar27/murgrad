@@ -16,7 +16,13 @@ const Dev = {
         h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = bb; bb = a; a = (t1 + t2) | 0; }
       H[0] = (H[0] + a) >>> 0; H[1] = (H[1] + bb) >>> 0; H[2] = (H[2] + c) >>> 0; H[3] = (H[3] + d) >>> 0; H[4] = (H[4] + e) >>> 0; H[5] = (H[5] + f) >>> 0; H[6] = (H[6] + g) >>> 0; H[7] = (H[7] + h) >>> 0; }
     return H.map(x => (x >>> 0).toString(16).padStart(8, '0')).join(''); },
-  check(code){ const n = String(code || '').replace(/\s+/g, '').toUpperCase().replace(/Ё/g, 'Е').slice(0, 40); return !!n && this.sha256(n) === CONFIG.dev.hash; },
+  /** Код из поля: без пробелов, заглавными, Ё = Е, не длиннее 40 знаков. */
+  norm(code){ return String(code || '').replace(/\s+/g, '').toUpperCase().replace(/Ё/g, 'Е').slice(0, 40); },
+  check(code){ const n = this.norm(code); return !!n && this.sha256(n) === CONFIG.dev.hash; },
+  /** Чит-код в том же поле: только +1000 монет. Режим разработчика не включается, ничего не открывается, пометок 🛠 и следов в сохранении нет.
+      В файле только хеш (CONFIG.cheat.hash). Не подошёл → null, подошёл → сколько монет добавлено (не выше предела сохранения 1e9). */
+  cheat(code){ const n = this.norm(code); if (!n || this.sha256(n) !== CONFIG.cheat.hash) return null;
+    const add = Math.max(0, Math.min(CONFIG.cheat.coins, 1e9 - S.coins)); if (add) Economy.addCoins(add); return add; },
   enable(code){ if (!this.check(code)) return { error:'Код не подошёл.' }; S.flags.dev = 1; if (typeof Debug !== 'undefined' && Debug.loadTests) Debug.loadTests().catch(() => {}); this.unlockAll(); this.growAll(); Save.schedule(); return { ok:true }; },
   disable(){ S.flags.dev = 0; Holiday.force = null; Save.schedule(); return { ok:true }; },
   /** Дополнение 3: «Включить праздник сейчас / Выключить» — только в режиме разработчика и только до перезагрузки (в сохранение не пишется). */

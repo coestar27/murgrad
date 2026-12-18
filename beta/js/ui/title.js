@@ -57,7 +57,7 @@ const Title = {
   stepReset(){ this.set(el('div', { class: 'tq', text: Tr('Начать новую игру?') }), el('div', { class: 'tsub', text: Tr('Текущая игра сохранится в резервной копии — её можно вернуть в настройках.') }),
       el('button', { class: 'btn warn', text: Tr('Да, начать сначала'), onclick: () => { Save.reset(); location.reload(); } }), el('button', { class: 'btn alt', text: Tr('Отмена'), onclick: () => this.stepMain() })); },
   /** Перевод: при первом запуске — выбор языка (до выбора режима). Кнопка языка браузера — первой. Названия языков не переводятся. */
-  stepLang(){ const pick = l => { Sound.unlock(); Sound.play('tap'); if (l === I18N.lang){ I18N.set(l, false); this.stepNew(); } else I18N.set(l); };
+  stepLang(){ const pick = l => { Sound.unlock(); Sound.play('tap'); if (l === I18N.lang){ I18N.set(l, false); this.stepNew(); } else { I18N.set(l, false); Save.broken = true; try { if (!Cats.list().length) localStorage.removeItem(KEYS.save); } catch {} location.reload(); } };
     const order = I18N.guess() === 'uk' ? ['uk', 'ru'] : ['ru', 'uk'];
     /*i18n-off*/ this.set(el('div', { class: 'tq', text: 'Мова · Язык' }), ...order.map((l, i) => el('button', { class: 'btn big ' + (i ? 'alt' : 'tgo'), lang: l, text: LANGS[l], onclick: () => pick(l) }))); /*i18n-on*/ },
   stepNew(){ if (!I18N.chosen()) return this.stepLang(); this.set(el('div', { class: 'tsub', text: Tr('Уютная игра про котов, их семьи и тайны.') }), el('button', { class: 'btn big tgo', text: Tr('Новая игра'), onclick: () => { Sound.unlock(); Sound.play('tap'); this.stepMode(); } })); },
